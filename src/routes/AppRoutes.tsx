@@ -15,7 +15,10 @@ import { ErrorPage } from "@/pages/ErrorPage";
 import { PatientDashboardPage } from "@/pages/patient/PatientDashboardPage";
 import { PatientProfilePage } from "@/pages/patient/PatientProfilePage";
 import { RelativesPage } from "@/pages/patient/RelativesPage";
+import { SpecialtyListPage } from "@/pages/patient/SpecialtyListPage";
+import { AllDoctorsListPage } from "@/pages/patient/AllDoctorsListPage";
 import { DoctorListPage } from "@/pages/patient/DoctorListPage";
+import { DoctorDetailPage } from "@/pages/patient/DoctorDetailPage";
 import { DoctorSlotsPage } from "@/pages/patient/DoctorSlotsPage";
 import { BookingConfirmPage } from "@/pages/patient/BookingConfirmPage";
 import { PaymentResultPage } from "@/pages/patient/PaymentResultPage";
@@ -80,8 +83,11 @@ export function AppRoutes() {
           <Route path="/app" element={<PatientDashboardPage />} />
           <Route path="/profile" element={<PatientProfilePage />} />
           <Route path="/relatives" element={<RelativesPage />} />
+          <Route path="/specialties" element={<SpecialtyListPage />} />
           <Route path="/doctors" element={<DoctorListPage />} />
+          <Route path="/doctors/all" element={<AllDoctorsListPage />} />
           <Route path="/doctors/:id" element={<DoctorSlotsPage />} />
+          <Route path="/doctors/:id/detail" element={<DoctorDetailPage />} />
           <Route path="/booking/confirm" element={<BookingConfirmPage />} />
           <Route path="/payment/result" element={<PaymentResultPage />} />
           <Route path="/appointments" element={<AppointmentListPage />} />

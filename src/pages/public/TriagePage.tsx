@@ -57,7 +57,7 @@ export function TriagePage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retryPayload, setRetryPayload] = useState<TriageRequest | null>(null);
 
-  const hasInitializedRef = useRef(false);
+  const anonymousInitRef = useRef(false);
 
   const sendTriageStep = useCallback(
     async (payload: TriageRequest, options?: { resetHistory?: boolean }) => {
@@ -83,7 +83,6 @@ export function TriagePage() {
           const nextQ = data.question;
           setQuestionHistory((prev) => {
             const base = options?.resetHistory ? [] : prev;
-            // Không push trùng code câu hỏi vào questionHistory
             if (base.some((q) => q.code === nextQ.code)) {
               return base.map((q) => (q.code === nextQ.code ? nextQ : q));
             }
@@ -117,10 +116,11 @@ export function TriagePage() {
 
   // Đợi AuthContext isLoading === false trước khi quyết định ẩn danh hay chọn hồ sơ
   useEffect(() => {
-    if (authLoading || hasInitializedRef.current) return;
-    hasInitializedRef.current = true;
+    if (authLoading) return;
 
     if (!token) {
+      if (anonymousInitRef.current) return;
+      anonymousInitRef.current = true;
       setSelectedPatientId(null);
       setHasAvailableProfiles(false);
       void sendTriageStep({ answers: {} }, { resetHistory: true });

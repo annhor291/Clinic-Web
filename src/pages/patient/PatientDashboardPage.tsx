@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  Award,
   Bell,
   CalendarCheck,
   CalendarPlus,
   Clock,
+  Eye,
   HelpCircle,
   Hash,
   Stethoscope,
@@ -16,6 +18,7 @@ import axiosClient from "@/api/axiosClient";
 import {
   patientService,
   type AppointmentItem,
+  type DoctorItem,
   type SpecialtyItem,
 } from "@/api/patientService";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +26,13 @@ import {
   AppointmentStatusBadge,
   PaymentStatusBadge,
 } from "@/components/common/StatusBadge";
+import { ConfirmModal } from "@/components/common/ConfirmModal";
+
+function formatDoctorDisplayName(doc: DoctorItem): string {
+  const name = doc.fullName?.trim() || "";
+  if (/^BS\./i.test(name)) return name;
+  return `${doc.degree ? `${doc.degree}. ` : "BS. "}${name}`;
+}
 
 export function PatientDashboardPage() {
   const { user } = useAuth();
@@ -30,8 +40,10 @@ export function PatientDashboardPage() {
 
   const [upcoming, setUpcoming] = useState<AppointmentItem[]>([]);
   const [specialties, setSpecialties] = useState<SpecialtyItem[]>([]);
+  const [featuredDoctors, setFeaturedDoctors] = useState<DoctorItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [confirmDoctor, setConfirmDoctor] = useState<DoctorItem | null>(null);
 
   const greetingName =
     user?.profileId == null
@@ -43,6 +55,7 @@ export function PatientDashboardPage() {
     Promise.all([
       patientService.getMyAppointments({ size: 20 }).catch(() => []),
       patientService.getSpecialties().catch(() => []),
+      patientService.getDoctors().catch(() => []),
       axiosClient
         .get("/notifications/unread-count")
         .then((res) =>
@@ -50,7 +63,7 @@ export function PatientDashboardPage() {
         )
         .catch(() => 0),
     ])
-      .then(([apptRaw, specList, unread]) => {
+      .then(([apptRaw, specList, docList, unread]) => {
         if (!active) return;
         const list: AppointmentItem[] = Array.isArray(apptRaw)
           ? apptRaw
@@ -63,6 +76,7 @@ export function PatientDashboardPage() {
         );
         setUpcoming(activeAppts.slice(0, 3));
         setSpecialties(specList.slice(0, 6));
+        setFeaturedDoctors(docList.slice(0, 6));
         setUnreadCount(Number(unread) || 0);
       })
       .finally(() => {
@@ -340,10 +354,33 @@ export function PatientDashboardPage() {
 
       {/* Specialties Quick Browse */}
       {specialties.length > 0 && (
-        <div>
-          <h2 style={{ fontSize: "1.2rem", marginBottom: "0.85rem" }}>
-            Chuyên khoa nổi bật
-          </h2>
+        <div style={{ marginBottom: "2rem" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: "0.85rem",
+            }}
+          >
+            <h2 style={{ fontSize: "1.2rem", margin: 0 }}>
+              Chuyên khoa nổi bật
+            </h2>
+            <Link
+              to="/specialties"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                fontSize: "0.88rem",
+                fontWeight: 600,
+                color: "var(--color-primary)",
+                textDecoration: "none",
+              }}
+            >
+              Xem tất cả <ArrowRight size={15} />
+            </Link>
+          </div>
           <div className="grid-3">
             {specialties.map((sp) => (
               <div
@@ -366,6 +403,174 @@ export function PatientDashboardPage() {
           </div>
         </div>
       )}
+
+      {/* Featured Doctors Quick Browse */}
+      {featuredDoctors.length > 0 && (
+        <div>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: "0.85rem",
+            }}
+          >
+            <h2 style={{ fontSize: "1.2rem", margin: 0 }}>Bác sĩ nổi bật</h2>
+            <Link
+              to="/doctors/all"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                fontSize: "0.88rem",
+                fontWeight: 600,
+                color: "var(--color-primary)",
+                textDecoration: "none",
+              }}
+            >
+              Xem tất cả <ArrowRight size={15} />
+            </Link>
+          </div>
+          <div className="grid-3">
+            {featuredDoctors.map((doc) => (
+              <div
+                key={doc.id}
+                className="ui-card ui-card-hover"
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.85rem",
+                      marginBottom: "0.75rem",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 46,
+                        height: 46,
+                        borderRadius: "50%",
+                        background: "var(--color-primary-light)",
+                        color: "var(--color-primary-dark)",
+                        fontWeight: 800,
+                        fontSize: "1.05rem",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {doc.fullName?.charAt(0) || "B"}
+                    </div>
+                    <div>
+                      <span
+                        className="ui-badge ui-badge-teal"
+                        style={{ marginBottom: 4 }}
+                      >
+                        {doc.specialtyName || "Chuyên khoa"}
+                      </span>
+                      <div style={{ fontWeight: 700, fontSize: "0.98rem" }}>
+                        {formatDoctorDisplayName(doc)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {doc.experienceYears != null && (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.35rem",
+                        fontSize: "0.83rem",
+                        color: "var(--color-text-muted)",
+                        marginBottom: "0.35rem",
+                      }}
+                    >
+                      <Award size={14} color="var(--color-primary)" />
+                      <span>{doc.experienceYears} năm kinh nghiệm</span>
+                    </div>
+                  )}
+
+                  {doc.consultationFee != null && (
+                    <div
+                      style={{ fontSize: "0.85rem", marginBottom: "0.85rem" }}
+                    >
+                      Phí khám:{" "}
+                      <strong style={{ color: "var(--color-primary-dark)" }}>
+                        {doc.consultationFee.toLocaleString("vi-VN")} đ
+                      </strong>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.5rem",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    style={{ flex: "1 1 auto" }}
+                    onClick={() =>
+                      navigate(`/doctors/${doc.id}/detail`, {
+                        state: {
+                          backTo: "/app",
+                          backLabel: "Quay lại trang chủ",
+                        },
+                      })
+                    }
+                  >
+                    <Eye size={15} /> Xem chi tiết
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-teal btn-sm"
+                    style={{ flex: "1 1 auto" }}
+                    onClick={() => setConfirmDoctor(doc)}
+                  >
+                    <CalendarPlus size={15} /> Đặt lịch khám
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={Boolean(confirmDoctor)}
+        variant="primary"
+        headerTone="primary"
+        title="Xác nhận đặt lịch khám"
+        description={
+          confirmDoctor
+            ? `Bạn muốn đặt lịch khám bệnh với ${formatDoctorDisplayName(confirmDoctor)} thuộc ${confirmDoctor.specialtyName || "Chuyên khoa"} đúng chứ?`
+            : ""
+        }
+        cancelText="Bỏ qua"
+        confirmText="Xác nhận"
+        onConfirm={() => {
+          if (!confirmDoctor) return;
+          const targetId = confirmDoctor.id;
+          setConfirmDoctor(null);
+          navigate(`/doctors/${targetId}`, {
+            state: {
+              backTo: "/app",
+              backLabel: "Quay lại trang chủ",
+            },
+          });
+        }}
+        onClose={() => setConfirmDoctor(null)}
+      />
     </div>
   );
 }

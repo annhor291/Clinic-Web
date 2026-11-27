@@ -27,13 +27,47 @@ export interface AuthUserResponse {
   };
 }
 
+function findJwtRecursively(obj: unknown, depth = 0): string {
+  if (!obj || depth > 4) return "";
+  if (
+    typeof obj === "string" &&
+    obj.startsWith("eyJ") &&
+    obj.split(".").length === 3
+  ) {
+    return obj;
+  }
+  if (typeof obj === "object") {
+    const record = obj as Record<string, unknown>;
+    const candidateKeys = [
+      "token",
+      "accessToken",
+      "access_token",
+      "jwt",
+      "jwtToken",
+    ];
+    for (const key of candidateKeys) {
+      const val = record[key];
+      if (typeof val === "string" && val.trim().length > 0) {
+        return val.trim();
+      }
+    }
+    for (const val of Object.values(record)) {
+      const found = findJwtRecursively(val, depth + 1);
+      if (found) return found;
+    }
+  }
+  return "";
+}
+
 function unwrapAuthResponse(raw: Record<string, unknown>): AuthUserResponse {
   const payload = (
     raw?.data && typeof raw.data === "object" ? raw.data : raw
   ) as Record<string, unknown>;
 
-  const token = String(payload.token ?? payload.accessToken ?? "");
-  const refreshToken = String(payload.refreshToken ?? "");
+  const token = findJwtRecursively(raw);
+  const refreshToken = String(
+    payload.refreshToken ?? payload.refresh_token ?? "",
+  );
   const u = (
     payload.user && typeof payload.user === "object" ? payload.user : payload
   ) as Record<string, unknown>;

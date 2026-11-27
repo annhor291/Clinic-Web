@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Award, CalendarPlus, Search, Stethoscope } from "lucide-react";
+import { Award, CalendarPlus, Eye, Search, Stethoscope } from "lucide-react";
 import {
   patientService,
   type DoctorItem,
@@ -70,6 +70,10 @@ export function DoctorListPage() {
     });
   }, [doctors, selectedSpecId, keyword]);
 
+  const currentListUrl = selectedSpecId
+    ? `/doctors?specialtyId=${selectedSpecId}`
+    : "/doctors";
+
   return (
     <div className="page-container">
       <div className="page-header">
@@ -114,7 +118,7 @@ export function DoctorListPage() {
             className={`btn btn-sm ${selectedSpecId === null ? "btn-teal" : "btn-outline"}`}
             onClick={() => handleSelectSpec(null)}
           >
-            Tất cả chuyên khoa ({doctors.length})
+            Tất cả chuyên khoa
           </button>
           {specialties.map((sp) => (
             <button
@@ -241,13 +245,44 @@ export function DoctorListPage() {
                 )}
               </div>
 
-              <button
-                type="button"
-                className="btn btn-teal btn-block"
-                onClick={() => navigate(`/doctors/${doc.id}`)}
+              <div
+                style={{
+                  display: "flex",
+                  gap: "0.5rem",
+                  flexWrap: "wrap",
+                }}
               >
-                <CalendarPlus size={16} /> Xem lịch & Đặt khám
-              </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  style={{ flex: "1 1 auto" }}
+                  onClick={() =>
+                    navigate(`/doctors/${doc.id}/detail`, {
+                      state: {
+                        backTo: currentListUrl,
+                        backLabel: "Quay lại danh sách bác sĩ",
+                      },
+                    })
+                  }
+                >
+                  <Eye size={15} /> Xem chi tiết
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-teal btn-sm"
+                  style={{ flex: "1 1 auto" }}
+                  onClick={() =>
+                    navigate(`/doctors/${doc.id}`, {
+                      state: {
+                        backTo: currentListUrl,
+                        backLabel: "Quay lại danh sách bác sĩ",
+                      },
+                    })
+                  }
+                >
+                  <CalendarPlus size={15} /> Xem lịch & Đặt khám
+                </button>
+              </div>
             </div>
           ))}
         </div>
