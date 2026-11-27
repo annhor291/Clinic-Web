@@ -1,26 +1,443 @@
-import { Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import {
+  Activity,
+  Bell,
+  Building2,
+  CalendarCheck,
+  CalendarClock,
+  CalendarDays,
+  ClipboardCheck,
+  FileClock,
+  FileText,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  Menu,
+  Search,
+  Settings,
+  ShieldAlert,
+  Stethoscope,
+  User,
+  UserCheck,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { NotificationBell } from "@/components/common/NotificationBell";
+import { CompleteProfileModal } from "@/components/patient/CompleteProfileModal";
+import { getHomeRouteByRole, getRoleLabel } from "@/utils/apiError";
+import type { UserRole } from "@/types/common";
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: React.ReactNode;
+  end?: boolean;
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+function getMenuByRole(role?: string): NavGroup[] {
+  const r = role?.toUpperCase() as UserRole;
+
+  if (r === "PATIENT") {
+    return [
+      {
+        title: "Khám chữa bệnh",
+        items: [
+          {
+            to: "/app",
+            label: "Trang chủ",
+            icon: <Home size={18} />,
+            end: true,
+          },
+          {
+            to: "/doctors",
+            label: "Tìm bác sĩ & Đặt lịch",
+            icon: <Stethoscope size={18} />,
+          },
+          {
+            to: "/appointments",
+            label: "Lịch hẹn của tôi",
+            icon: <CalendarCheck size={18} />,
+          },
+        ],
+      },
+      {
+        title: "Cá nhân",
+        items: [
+          {
+            to: "/profile",
+            label: "Hồ sơ bệnh nhân",
+            icon: <User size={18} />,
+          },
+          {
+            to: "/relatives",
+            label: "Hồ sơ người thân",
+            icon: <Users size={18} />,
+          },
+          {
+            to: "/notifications",
+            label: "Hộp thông báo",
+            icon: <Bell size={18} />,
+          },
+          {
+            to: "/account",
+            label: "Tài khoản & Bảo mật",
+            icon: <Settings size={18} />,
+          },
+        ],
+      },
+    ];
+  }
+
+  if (r === "DOCTOR") {
+    return [
+      {
+        title: "Khám bệnh",
+        items: [
+          {
+            to: "/doctor",
+            label: "Tổng quan hôm nay",
+            icon: <LayoutDashboard size={18} />,
+            end: true,
+          },
+          {
+            to: "/doctor/appointments",
+            label: "Lịch hẹn khám",
+            icon: <CalendarCheck size={18} />,
+          },
+        ],
+      },
+      {
+        title: "Lịch làm việc",
+        items: [
+          {
+            to: "/doctor/schedule",
+            label: "Lịch làm việc tuần",
+            icon: <CalendarDays size={18} />,
+          },
+          {
+            to: "/doctor/registrations",
+            label: "Đăng ký ca làm",
+            icon: <CalendarClock size={18} />,
+          },
+          {
+            to: "/doctor/leave",
+            label: "Đơn xin nghỉ",
+            icon: <FileText size={18} />,
+          },
+          {
+            to: "/doctor/profile",
+            label: "Hồ sơ chuyên môn",
+            icon: <User size={18} />,
+          },
+        ],
+      },
+    ];
+  }
+
+  const receptionGroups: NavGroup[] = [
+    {
+      title: "Tiếp đón & Lịch hẹn",
+      items: [
+        {
+          to: "/staff",
+          label: "Bảng điều khiển",
+          icon: <LayoutDashboard size={18} />,
+          end: true,
+        },
+        {
+          to: "/staff/appointments",
+          label: "Quản lý lịch hẹn",
+          icon: <CalendarCheck size={18} />,
+        },
+        {
+          to: "/staff/appointments/new",
+          label: "Đặt lịch hộ",
+          icon: <CalendarClock size={18} />,
+        },
+        {
+          to: "/staff/patients",
+          label: "Hồ sơ bệnh nhân",
+          icon: <Users size={18} />,
+        },
+      ],
+    },
+    {
+      title: "Điều phối nhân sự",
+      items: [
+        {
+          to: "/staff/registrations",
+          label: "Duyệt đăng ký ca",
+          icon: <ClipboardCheck size={18} />,
+        },
+        {
+          to: "/staff/leave-requests",
+          label: "Duyệt đơn nghỉ",
+          icon: <FileText size={18} />,
+        },
+        {
+          to: "/staff/schedules",
+          label: "Lịch làm việc BS",
+          icon: <CalendarDays size={18} />,
+        },
+        {
+          to: "/staff/work-audit",
+          label: "Nhật ký lịch làm",
+          icon: <FileClock size={18} />,
+        },
+      ],
+    },
+  ];
+
+  if (r === "RECEPTIONIST") {
+    return receptionGroups;
+  }
+
+  // ADMIN dùng toàn bộ menu REC + menu Quản trị
+  return [
+    {
+      title: "Quản trị hệ thống",
+      items: [
+        {
+          to: "/admin",
+          label: "Dashboard tổng quan",
+          icon: <LayoutDashboard size={18} />,
+          end: true,
+        },
+        {
+          to: "/admin/users",
+          label: "Người dùng & Phân quyền",
+          icon: <UserCheck size={18} />,
+        },
+        {
+          to: "/admin/doctors",
+          label: "Quản lý bác sĩ",
+          icon: <Stethoscope size={18} />,
+        },
+        {
+          to: "/admin/specialties",
+          label: "Chuyên khoa",
+          icon: <Building2 size={18} />,
+        },
+        {
+          to: "/admin/schedules",
+          label: "Lịch & Khung giờ",
+          icon: <CalendarClock size={18} />,
+        },
+        {
+          to: "/admin/payments",
+          label: "Thanh toán & Hoàn tiền",
+          icon: <Wallet size={18} />,
+        },
+        {
+          to: "/admin/notifications",
+          label: "Thông báo chung",
+          icon: <Megaphone size={18} />,
+        },
+        {
+          to: "/admin/audit-logs",
+          label: "Nhật ký hệ thống",
+          icon: <ShieldAlert size={18} />,
+        },
+      ],
+    },
+    ...receptionGroups,
+  ];
+}
 
 export function MainLayout() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+
+  const isPatientWithoutProfile =
+    user?.role?.toUpperCase() === "PATIENT" && user?.profileId == null;
+
+  useEffect(() => {
+    if (
+      isPatientWithoutProfile &&
+      sessionStorage.getItem("promptPatientProfile") === "1"
+    ) {
+      sessionStorage.removeItem("promptPatientProfile");
+      setProfileModalOpen(true);
+    }
+  }, [isPatientWithoutProfile]);
+
+  const displayName = isPatientWithoutProfile
+    ? user?.email || "Tài khoản"
+    : user?.username || user?.email || "Tài khoản";
+
+  const menuGroups = getMenuByRole(user?.role);
+  const homePath = getHomeRouteByRole(user?.role);
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
 
   return (
-    <div>
-      <header className="app-header">
-        <span className="app-header-brand">Clinic Management</span>
-        <div className="app-header-user">
-          <span>
-            {user?.username} ({user?.role})
-          </span>
-          <button className="btn btn-ghost" onClick={logout}>
-            Đăng xuất
+    <div className="app-shell">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="sidebar-overlay"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside className={`app-sidebar ${sidebarOpen ? "open" : ""}`}>
+        <div className="sidebar-brand-row">
+          <button
+            type="button"
+            className="brand-logo-btn"
+            onClick={() => navigate(homePath)}
+          >
+            <span className="brand-icon">
+              <Activity size={20} />
+            </span>
+            <span className="brand-name">
+              Clinic<span>Care</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="icon-btn mobile-only"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <X size={20} />
           </button>
         </div>
-      </header>
 
-      <main>
-        <Outlet />
-      </main>
+        <div className="sidebar-user-card">
+          <div className="user-avatar">
+            {displayName.charAt(0).toUpperCase()}
+          </div>
+          <div className="user-meta">
+            <div className="user-name">{displayName}</div>
+            <div className="user-role-tag">{getRoleLabel(user?.role)}</div>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav">
+          {menuGroups.map((group) => (
+            <div key={group.title} className="nav-group">
+              <div className="nav-group-title">{group.title}</div>
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  onClick={() => setSidebarOpen(false)}
+                  className={({ isActive }) =>
+                    `nav-link ${isActive ? "active" : ""}`
+                  }
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="sidebar-footer">
+          <button
+            type="button"
+            className="nav-link logout-btn"
+            onClick={handleLogout}
+          >
+            <LogOut size={18} />
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="app-main-wrap">
+        <header className="app-topbar">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="icon-btn mobile-only"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Mở menu"
+            >
+              <Menu size={20} />
+            </button>
+            {user?.role === "PATIENT" && (
+              <button
+                type="button"
+                className="topbar-search-trigger"
+                onClick={() => navigate("/doctors")}
+              >
+                <Search size={16} />
+                <span>Tìm bác sĩ, chuyên khoa để đặt khám...</span>
+              </button>
+            )}
+          </div>
+
+          <div className="topbar-right">
+            <NotificationBell />
+            <button
+              type="button"
+              className="topbar-profile-pill"
+              onClick={() =>
+                navigate(user?.role === "PATIENT" ? "/profile" : homePath)
+              }
+            >
+              <span className="pill-dot" />
+              <span>{displayName}</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="app-content">
+          {isPatientWithoutProfile && (
+            <div
+              className="alert-banner alert-warning"
+              style={{
+                maxWidth: 1180,
+                margin: "0 auto 1rem",
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "0.75rem",
+              }}
+            >
+              <span>
+                <strong>Hãy hoàn thiện hồ sơ để đặt lịch nhanh chóng.</strong>{" "}
+                Bạn cần có hồ sơ bệnh nhân trước khi xác nhận đặt lịch khám.
+              </span>
+              <button
+                type="button"
+                className="btn btn-teal btn-sm"
+                onClick={() => setProfileModalOpen(true)}
+              >
+                Hoàn thiện hồ sơ
+              </button>
+            </div>
+          )}
+
+          <Outlet />
+        </main>
+      </div>
+
+      <CompleteProfileModal
+        open={profileModalOpen}
+        mode="onboarding"
+        onClose={() => setProfileModalOpen(false)}
+      />
     </div>
   );
 }

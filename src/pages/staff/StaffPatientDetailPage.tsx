@@ -1,0 +1,233 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Calendar, Mail, MapPin, Phone, User } from "lucide-react";
+import { staffService } from "@/api/staffService";
+import type { AppointmentItem, PatientProfile } from "@/api/patientService";
+import {
+  AppointmentStatusBadge,
+  PaymentStatusBadge,
+} from "@/components/common/StatusBadge";
+import { extractApiError } from "@/utils/apiError";
+
+export function StaffPatientDetailPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+
+  const [patient, setPatient] = useState<PatientProfile | null>(null);
+  const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    setLoading(true);
+    setErrorMsg(null);
+
+    Promise.all([
+      staffService.getPatientById(id),
+      staffService
+        .getAppointments({ patientId: id, size: 100 })
+        .catch(() => []),
+    ])
+      .then(([pat, apptRaw]) => {
+        if (!active) return;
+        setPatient(pat);
+        const list: AppointmentItem[] = Array.isArray(apptRaw)
+          ? apptRaw
+          : Array.isArray((apptRaw as { content?: AppointmentItem[] })?.content)
+            ? (apptRaw as { content: AppointmentItem[] }).content
+            : [];
+        setAppointments(list);
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMsg(
+            extractApiError(err, "Không thể tải thông tin bệnh nhân."),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="page-container page-narrow">
+        <div className="ui-card">
+          <div className="skeleton-line" style={{ height: 120 }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (errorMsg || !patient) {
+    return (
+      <div className="page-container page-narrow">
+        <div className="alert-banner alert-danger">
+          {errorMsg || "Không tìm thấy hồ sơ bệnh nhân."}
+        </div>
+        <Link to="/staff/patients" className="btn btn-secondary">
+          Quay lại danh sách bệnh nhân
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-container page-narrow">
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm"
+        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
+        onClick={() => navigate("/staff/patients")}
+      >
+        <ArrowLeft size={16} /> Quay lại danh sách bệnh nhân
+      </button>
+
+      <div className="ui-card" style={{ marginBottom: "1.5rem" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.9rem",
+            marginBottom: "1.25rem",
+          }}
+        >
+          <div
+            style={{
+              width: 54,
+              height: 54,
+              borderRadius: "50%",
+              background: "var(--color-primary-light)",
+              color: "var(--color-primary-dark)",
+              fontWeight: 800,
+              fontSize: "1.25rem",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {patient.fullName?.charAt(0) || <User size={22} />}
+          </div>
+          <div>
+            <h1 style={{ fontSize: "1.4rem", marginBottom: 4 }}>
+              {patient.fullName}
+            </h1>
+            <span className="ui-badge ui-badge-teal">
+              {patient.gender === "MALE"
+                ? "Nam"
+                : patient.gender === "FEMALE"
+                  ? "Nữ"
+                  : "Khác"}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid-2" style={{ gap: "0.85rem", fontSize: "0.92rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Calendar size={16} color="var(--color-primary)" />
+            <span>
+              Ngày sinh:{" "}
+              <strong>{patient.dateOfBirth?.slice(0, 10) || "—"}</strong>
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Phone size={16} color="var(--color-primary)" />
+            <span>
+              Điện thoại: <strong>{patient.phone || "—"}</strong>
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Mail size={16} color="var(--color-primary)" />
+            <span>
+              Email: <strong>{patient.email || "—"}</strong>
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <MapPin size={16} color="var(--color-primary)" />
+            <span>
+              Địa chỉ: <strong>{patient.address || "—"}</strong>
+            </span>
+          </div>
+        </div>
+
+        {(patient.medicalHistory || patient.allergies) && (
+          <div
+            style={{
+              marginTop: "1rem",
+              paddingTop: "1rem",
+              borderTop: "1px solid var(--color-border)",
+              display: "grid",
+              gap: "0.5rem",
+              fontSize: "0.9rem",
+            }}
+          >
+            {patient.medicalHistory && (
+              <div>
+                <strong>Tiền sử bệnh lý:</strong> {patient.medicalHistory}
+              </div>
+            )}
+            {patient.allergies && (
+              <div>
+                <strong>Dị ứng:</strong> {patient.allergies}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Lịch sử đặt khám của bệnh nhân */}
+      <div className="ui-card">
+        <h3 style={{ fontSize: "1.1rem", marginBottom: "1rem" }}>
+          Lịch sử đặt khám ({appointments.length})
+        </h3>
+
+        {appointments.length === 0 ? (
+          <p style={{ margin: 0 }}>Bệnh nhân chưa có lịch hẹn nào.</p>
+        ) : (
+          <div className="table-responsive">
+            <table className="ui-table">
+              <thead>
+                <tr>
+                  <th>Mã đặt lịch</th>
+                  <th>Ngày & Giờ</th>
+                  <th>Bác sĩ</th>
+                  <th>Trạng thái</th>
+                  <th>Thanh toán</th>
+                </tr>
+              </thead>
+              <tbody>
+                {appointments.map((appt) => (
+                  <tr key={appt.id}>
+                    <td>
+                      <span className="mono-code">
+                        {appt.bookingCode || `#${appt.id}`}
+                      </span>
+                    </td>
+                    <td>
+                      {appt.appointmentDate} ({appt.startTime?.slice(0, 5)} –{" "}
+                      {appt.endTime?.slice(0, 5)})
+                    </td>
+                    <td>BS. {appt.doctorName}</td>
+                    <td>
+                      <AppointmentStatusBadge status={appt.status} />
+                    </td>
+                    <td>
+                      <PaymentStatusBadge status={appt.paymentStatus} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

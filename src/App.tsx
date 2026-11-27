@@ -1,10 +1,16 @@
 import { BrowserRouter } from "react-router-dom";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ToastProvider } from "@/components/common/ToastProvider";
 import { AppRoutes } from "@/routes/AppRoutes";
 
-function App() {
+export function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      <ToastProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ToastProvider>
     </BrowserRouter>
   );
 }

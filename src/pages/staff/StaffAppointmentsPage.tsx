@@ -1,0 +1,702 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import axios from "axios";
+import {
+  CalendarPlus,
+  CheckCircle,
+  RotateCw,
+  Search,
+  UserX,
+  X,
+  XCircle,
+} from "lucide-react";
+import { staffService } from "@/api/staffService";
+import {
+  patientService,
+  type AppointmentItem,
+  type DoctorItem,
+} from "@/api/patientService";
+import { DataTable, type ColumnDef } from "@/components/common/DataTable";
+import {
+  AppointmentStatusBadge,
+  PaymentStatusBadge,
+} from "@/components/common/StatusBadge";
+import { ConfirmModal } from "@/components/common/ConfirmModal";
+import { useToast } from "@/components/common/useToast";
+import { extractApiError } from "@/utils/apiError";
+
+const MAX_CANCEL_REASON_LEN = 500;
+
+function isBeforeAppointmentStart(
+  appointmentDate?: string,
+  startTime?: string,
+): boolean {
+  if (!appointmentDate || !startTime) return false;
+  const normalizedTime =
+    startTime.length === 5 ? `${startTime}:00` : startTime.slice(0, 8);
+  const startAt = new Date(`${appointmentDate}T${normalizedTime}`);
+  if (Number.isNaN(startAt.getTime())) return false;
+  return new Date() < startAt;
+}
+
+export function StaffAppointmentsPage() {
+  const toast = useToast();
+
+  // Tra cứu nhanh theo mã đặt lịch
+  const [bookingCodeQuery, setBookingCodeQuery] = useState("");
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupResult, setLookupResult] = useState<AppointmentItem | null>(
+    null,
+  );
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  const [dateFilter, setDateFilter] = useState("");
+  const [doctorIdFilter, setDoctorIdFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(0);
+
+  const [doctors, setDoctors] = useState<DoctorItem[]>([]);
+  const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalElements, setTotalElements] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [modalAction, setModalAction] = useState<{
+    type: "CANCEL" | "NO_SHOW";
+    appt: AppointmentItem;
+  } | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelTouched, setCancelTouched] = useState(false);
+  const [onBehalfOfPatient, setOnBehalfOfPatient] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    patientService
+      .getDoctors()
+      .then(setDoctors)
+      .catch(() => {});
+  }, []);
+
+  const fetchAppointments = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const raw = await staffService.getAppointments({
+        fromDate: dateFilter ? `${dateFilter}T00:00:00` : undefined,
+        toDate: dateFilter ? `${dateFilter}T23:59:59` : undefined,
+        doctorId: doctorIdFilter || undefined,
+        status: statusFilter || undefined,
+        page,
+        size: 15,
+      });
+
+      if (Array.isArray(raw)) {
+        setAppointments(raw as AppointmentItem[]);
+        setTotalPages(1);
+        setTotalElements(raw.length);
+      } else if (raw && typeof raw === "object" && "content" in raw) {
+        const paged = raw as {
+          content: AppointmentItem[];
+          totalPages?: number;
+          totalElements?: number;
+        };
+        setAppointments(paged.content || []);
+        setTotalPages(paged.totalPages || 1);
+        setTotalElements(paged.totalElements ?? paged.content.length);
+      }
+    } catch (err) {
+      setErrorMsg(extractApiError(err, "Không thể tải danh sách lịch hẹn."));
+    } finally {
+      setLoading(false);
+    }
+  }, [dateFilter, doctorIdFilter, statusFilter, page]);
+
+  useEffect(() => {
+    fetchAppointments();
+  }, [fetchAppointments]);
+
+  const handleLookupByCode = async (e?: FormEvent) => {
+    e?.preventDefault();
+    const code = bookingCodeQuery.trim();
+    if (!code) return;
+
+    setLookupLoading(true);
+    setLookupError(null);
+    setLookupResult(null);
+    try {
+      const found = await staffService.getAppointmentByCode(code);
+      setLookupResult(found);
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 404) {
+        setLookupError("Không tìm thấy lịch hẹn với mã này");
+      } else {
+        setLookupError(
+          extractApiError(err, "Không tìm thấy lịch hẹn với mã này"),
+        );
+      }
+    } finally {
+      setLookupLoading(false);
+    }
+  };
+
+  const handleClearLookup = () => {
+    setBookingCodeQuery("");
+    setLookupResult(null);
+    setLookupError(null);
+  };
+
+  const refreshAfterMutation = async () => {
+    await fetchAppointments();
+    if (lookupResult?.bookingCode) {
+      try {
+        const refreshed = await staffService.getAppointmentByCode(
+          lookupResult.bookingCode,
+        );
+        setLookupResult(refreshed);
+      } catch {
+        // Giữ nguyên nếu không tải lại được thẻ tra cứu
+      }
+    }
+  };
+
+  const handleConfirm = async (appt: AppointmentItem) => {
+    try {
+      await staffService.confirmAppointment(appt.id);
+      toast.success(
+        `Đã xác nhận lịch hẹn ${appt.bookingCode || `#${appt.id}`}`,
+      );
+      await refreshAfterMutation();
+    } catch (err) {
+      toast.error(extractApiError(err, "Không thể xác nhận lịch hẹn."));
+    }
+  };
+
+  const trimmedCancelReason = cancelReason.trim();
+  const isCancelInvalid =
+    modalAction?.type === "CANCEL" &&
+    (trimmedCancelReason.length === 0 ||
+      trimmedCancelReason.length > MAX_CANCEL_REASON_LEN);
+
+  const handleModalSubmit = async () => {
+    if (!modalAction) return;
+    if (modalAction.type === "CANCEL") {
+      setCancelTouched(true);
+      if (isCancelInvalid) return;
+    }
+
+    setActionLoading(true);
+    try {
+      if (modalAction.type === "CANCEL") {
+        await staffService.cancelAppointment(
+          modalAction.appt.id,
+          trimmedCancelReason,
+          onBehalfOfPatient,
+        );
+        toast.success("Đã huỷ lịch hẹn.");
+      } else {
+        await staffService.markNoShow(modalAction.appt.id);
+        toast.success("Đã đánh dấu bệnh nhân không đến.");
+      }
+      setModalAction(null);
+      setCancelReason("");
+      setCancelTouched(false);
+      setOnBehalfOfPatient(true);
+      await refreshAfterMutation();
+    } catch (err) {
+      toast.error(extractApiError(err, "Thao tác thất bại."));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const renderRowActions = (row: AppointmentItem) => {
+    const st = row.status?.toUpperCase();
+    const notStartedYet = isBeforeAppointmentStart(
+      row.appointmentDate,
+      row.startTime,
+    );
+
+    return (
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "flex-end",
+          gap: "0.35rem",
+          flexWrap: "wrap",
+        }}
+      >
+        {st === "PENDING" && (
+          <button
+            type="button"
+            className="btn btn-teal btn-sm"
+            onClick={() => handleConfirm(row)}
+          >
+            <CheckCircle size={14} /> Xác nhận
+          </button>
+        )}
+        {st === "CONFIRMED" && (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            disabled={notStartedYet}
+            title={notStartedYet ? "Chưa đến giờ khám" : undefined}
+            onClick={() => setModalAction({ type: "NO_SHOW", appt: row })}
+          >
+            <UserX size={14} /> Không đến
+          </button>
+        )}
+        {(st === "PENDING" || st === "CONFIRMED") && (
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => {
+              setCancelReason("");
+              setCancelTouched(false);
+              setOnBehalfOfPatient(true);
+              setModalAction({ type: "CANCEL", appt: row });
+            }}
+          >
+            <XCircle size={14} /> Huỷ
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const columns: ColumnDef<AppointmentItem>[] = [
+    {
+      key: "code",
+      header: "Mã / STT",
+      render: (row) => (
+        <div>
+          <span className="mono-code">{row.bookingCode || `#${row.id}`}</span>
+          {row.queueNumber != null && (
+            <div style={{ fontSize: "0.78rem", fontWeight: 700, marginTop: 3 }}>
+              STT: {row.queueNumber}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "patient",
+      header: "Bệnh nhân",
+      render: (row) => (
+        <div>
+          <div style={{ fontWeight: 700 }}>{row.patientName || "—"}</div>
+          {row.note && (
+            <div
+              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+            >
+              Ghi chú: {row.note}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "doctor",
+      header: "Bác sĩ / Chuyên khoa",
+      render: (row) => (
+        <div>
+          <div style={{ fontWeight: 600 }}>BS. {row.doctorName}</div>
+          <div
+            style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+          >
+            {row.specialtyName}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "time",
+      header: "Ngày & Giờ",
+      render: (row) => (
+        <div>
+          <div style={{ fontWeight: 600 }}>{row.appointmentDate}</div>
+          <div
+            style={{ fontSize: "0.82rem", color: "var(--color-text-muted)" }}
+          >
+            {row.startTime?.slice(0, 5)} – {row.endTime?.slice(0, 5)}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: "Trạng thái",
+      render: (row) => (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+            alignItems: "flex-start",
+          }}
+        >
+          <AppointmentStatusBadge status={row.status} />
+          <PaymentStatusBadge status={row.paymentStatus} />
+        </div>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Thao tác",
+      align: "right",
+      render: renderRowActions,
+    },
+  ];
+
+  return (
+    <div className="page-container">
+      <div className="page-header">
+        <div>
+          <div className="page-eyebrow">Quản lý hàng chờ</div>
+          <h1 className="page-title">Danh sách lịch hẹn</h1>
+        </div>
+        <Link to="/staff/appointments/new" className="btn btn-primary">
+          <CalendarPlus size={17} /> Đặt lịch hộ
+        </Link>
+      </div>
+
+      {/* Tra cứu nhanh theo mã đặt lịch */}
+      <div className="ui-card" style={{ marginBottom: "1rem" }}>
+        <form
+          onSubmit={handleLookupByCode}
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "0.65rem",
+            alignItems: "center",
+          }}
+        >
+          <div style={{ position: "relative", flex: 1, minWidth: 240 }}>
+            <Search
+              size={16}
+              style={{
+                position: "absolute",
+                left: 12,
+                top: "50%",
+                transform: "translateY(-50%)",
+                color: "var(--color-text-muted)",
+              }}
+            />
+            <input
+              type="text"
+              className="form-input"
+              style={{ paddingLeft: 36 }}
+              placeholder="Tra cứu theo mã đặt lịch (VD: APT-2026...)"
+              value={bookingCodeQuery}
+              onChange={(e) => setBookingCodeQuery(e.target.value)}
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="btn btn-teal"
+            disabled={lookupLoading || !bookingCodeQuery.trim()}
+          >
+            <Search size={15} />
+            {lookupLoading ? "Đang tìm..." : "Tra cứu"}
+          </button>
+
+          {(lookupResult || lookupError || bookingCodeQuery) && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={handleClearLookup}
+            >
+              <X size={15} /> Xóa tra cứu
+            </button>
+          )}
+        </form>
+
+        {lookupError && (
+          <div
+            className="alert-banner alert-danger"
+            style={{ marginTop: "0.85rem", marginBottom: 0 }}
+          >
+            {lookupError}
+          </div>
+        )}
+
+        {lookupResult && (
+          <div
+            style={{
+              marginTop: "0.95rem",
+              padding: "1rem 1.15rem",
+              borderRadius: "var(--radius-md)",
+              border: "1.5px solid var(--color-primary)",
+              background: "var(--color-surface-subtle)",
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "1rem",
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "0.55rem",
+                  marginBottom: "0.4rem",
+                }}
+              >
+                <span className="mono-code">
+                  {lookupResult.bookingCode || `#${lookupResult.id}`}
+                </span>
+                {lookupResult.queueNumber != null && (
+                  <span className="ui-badge ui-badge-info">
+                    STT: {lookupResult.queueNumber}
+                  </span>
+                )}
+                <AppointmentStatusBadge status={lookupResult.status} />
+                <PaymentStatusBadge status={lookupResult.paymentStatus} />
+              </div>
+
+              <div style={{ fontWeight: 700, fontSize: "1rem" }}>
+                Bệnh nhân: {lookupResult.patientName || "—"} • BS.{" "}
+                {lookupResult.doctorName || "—"}
+                {lookupResult.specialtyName
+                  ? ` (${lookupResult.specialtyName})`
+                  : ""}
+              </div>
+
+              <div
+                style={{
+                  fontSize: "0.85rem",
+                  color: "var(--color-text-muted)",
+                  marginTop: 3,
+                }}
+              >
+                Ngày: <strong>{lookupResult.appointmentDate}</strong> • Khung
+                giờ:{" "}
+                <strong>
+                  {lookupResult.startTime?.slice(0, 5)} –{" "}
+                  {lookupResult.endTime?.slice(0, 5)}
+                </strong>
+                {lookupResult.note ? ` • Ghi chú: ${lookupResult.note}` : ""}
+              </div>
+            </div>
+
+            {renderRowActions(lookupResult)}
+          </div>
+        )}
+      </div>
+
+      {/* Filters */}
+      <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
+        <div className="grid-4" style={{ alignItems: "end" }}>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Ngày khám</label>
+            <input
+              type="date"
+              className="form-input"
+              value={dateFilter}
+              onChange={(e) => {
+                setPage(0);
+                setDateFilter(e.target.value);
+              }}
+            />
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Bác sĩ</label>
+            <select
+              className="form-select"
+              value={doctorIdFilter}
+              onChange={(e) => {
+                setPage(0);
+                setDoctorIdFilter(e.target.value);
+              }}
+            >
+              <option value="">Tất cả bác sĩ</option>
+              {doctors.map((d) => (
+                <option key={d.id} value={d.id}>
+                  BS. {d.fullName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Trạng thái</label>
+            <select
+              className="form-select"
+              value={statusFilter}
+              onChange={(e) => {
+                setPage(0);
+                setStatusFilter(e.target.value);
+              }}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="PENDING">Chờ xác nhận (PENDING)</option>
+              <option value="CONFIRMED">Đã xác nhận (CONFIRMED)</option>
+              <option value="COMPLETED">Hoàn thành (COMPLETED)</option>
+              <option value="NO_SHOW">Không đến (NO_SHOW)</option>
+              <option value="CANCELLED">Đã huỷ (CANCELLED)</option>
+              <option value="EXPIRED">Hết hạn (EXPIRED)</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              setDateFilter("");
+              setDoctorIdFilter("");
+              setStatusFilter("");
+              setPage(0);
+            }}
+          >
+            <RotateCw size={15} /> Đặt lại bộ lọc
+          </button>
+        </div>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={appointments}
+        rowKey={(r) => r.id}
+        loading={loading}
+        error={errorMsg}
+        onRetry={fetchAppointments}
+        page={page}
+        totalPages={totalPages}
+        totalElements={totalElements}
+        onPageChange={setPage}
+      />
+
+      <ConfirmModal
+        open={Boolean(modalAction)}
+        title={
+          modalAction?.type === "CANCEL"
+            ? "Xác nhận huỷ lịch hẹn"
+            : "Đánh dấu bệnh nhân không đến"
+        }
+        description={
+          modalAction?.type === "CANCEL"
+            ? `Huỷ lịch hẹn của bệnh nhân ${modalAction?.appt.patientName || ""}?`
+            : `Xác nhận bệnh nhân ${modalAction?.appt.patientName || ""} vắng mặt (NO_SHOW)?`
+        }
+        confirmText={
+          modalAction?.type === "CANCEL" ? "Huỷ lịch" : "Xác nhận NO_SHOW"
+        }
+        confirmDisabled={isCancelInvalid}
+        loading={actionLoading}
+        onConfirm={handleModalSubmit}
+        onClose={() => {
+          setModalAction(null);
+          setCancelReason("");
+          setCancelTouched(false);
+          setOnBehalfOfPatient(true);
+        }}
+      >
+        {modalAction?.type === "CANCEL" && (
+          <div style={{ marginTop: "0.75rem" }}>
+            <div className="form-group">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <label className="form-label">Lý do huỷ *</label>
+                <span
+                  style={{
+                    fontSize: "0.78rem",
+                    color: "var(--color-text-muted)",
+                  }}
+                >
+                  {cancelReason.length}/{MAX_CANCEL_REASON_LEN}
+                </span>
+              </div>
+              <textarea
+                required
+                maxLength={MAX_CANCEL_REASON_LEN}
+                className="form-textarea"
+                rows={3}
+                placeholder="Nhập lý do huỷ lịch hẹn (bắt buộc)..."
+                value={cancelReason}
+                onBlur={() => setCancelTouched(true)}
+                onChange={(e) => setCancelReason(e.target.value)}
+              />
+              {cancelTouched && trimmedCancelReason.length === 0 && (
+                <div
+                  style={{
+                    color: "var(--color-danger)",
+                    fontSize: "0.82rem",
+                    marginTop: 4,
+                  }}
+                >
+                  Vui lòng nhập lý do hủy
+                </div>
+              )}
+              {trimmedCancelReason.length > MAX_CANCEL_REASON_LEN && (
+                <div
+                  style={{
+                    color: "var(--color-danger)",
+                    fontSize: "0.82rem",
+                    marginTop: 4,
+                  }}
+                >
+                  Lý do hủy không được vượt quá {MAX_CANCEL_REASON_LEN} ký tự
+                </div>
+              )}
+            </div>
+
+            <div
+              style={{
+                padding: "0.75rem 0.9rem",
+                borderRadius: "var(--radius-sm)",
+                background: "var(--color-surface-subtle)",
+                border: "1px solid var(--color-border)",
+              }}
+            >
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  marginBottom: "0.4rem",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={onBehalfOfPatient}
+                  onChange={(e) => setOnBehalfOfPatient(e.target.checked)}
+                />
+                <span>Hủy theo yêu cầu của bệnh nhân</span>
+              </label>
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: "1.2rem",
+                  fontSize: "0.8rem",
+                  color: "var(--color-text-muted)",
+                  lineHeight: 1.5,
+                }}
+              >
+                <li>
+                  <strong>Tích:</strong> bệnh nhân yêu cầu hủy, slot được mở
+                  lại, áp dụng quy định hủy trước giờ hẹn.
+                </li>
+                <li>
+                  <strong>Bỏ tích:</strong> phòng khám chủ động hủy, slot bị
+                  khóa.
+                </li>
+              </ul>
+            </div>
+          </div>
+        )}
+      </ConfirmModal>
+    </div>
+  );
+}
