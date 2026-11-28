@@ -1,117 +1,217 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Mail } from "lucide-react";
+import {
+  Activity,
+  AlertCircle,
+  ArrowLeft,
+  Mail,
+  MailCheck,
+} from "lucide-react";
 import { authService } from "@/api/authService";
-
-const NEUTRAL_MESSAGE =
-  "Nếu địa chỉ email này tồn tại trong hệ thống (và không đăng ký bằng Google), chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. Vui lòng kiểm tra hộp thư đến hoặc thư rác (link có hiệu lực trong 15 phút).";
+import { extractApiError } from "@/utils/apiError";
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
     setLoading(true);
+
     try {
-      await authService.forgotPassword(email.trim());
-    } catch {
-      // Cố tình không phân biệt lỗi email không tồn tại để chống dò tài khoản (enumeration)
+      const res = await authService.forgotPassword(email.trim());
+      setSubmittedMessage(
+        res?.message ||
+          "Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi tới hộp thư của bạn.",
+      );
+    } catch (err) {
+      setErrorMsg(
+        extractApiError(
+          err,
+          "Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại.",
+        ),
+      );
     } finally {
       setLoading(false);
-      setSubmitted(true);
     }
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "1.5rem",
-        background: "var(--color-bg)",
-      }}
-    >
-      <div className="auth-card">
+    <div className="auth-split">
+      <div className="auth-hero">
         <Link
-          to="/login"
-          className="btn btn-ghost btn-sm"
-          style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
+          to="/"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.6rem",
+            color: "#fff",
+            textDecoration: "none",
+            fontWeight: 800,
+            fontSize: "1.25rem",
+          }}
         >
-          <ArrowLeft size={15} /> Quay lại đăng nhập
+          <Activity size={24} /> ClinicCare
         </Link>
 
-        <h2 style={{ fontSize: "1.45rem" }}>Quên mật khẩu</h2>
-        <p style={{ fontSize: "0.9rem", marginBottom: "1.35rem" }}>
-          Nhập email đăng ký tài khoản để nhận liên kết đặt lại mật khẩu.
-        </p>
+        <div style={{ maxWidth: 440 }}>
+          <h1
+            style={{
+              fontSize: "2.1rem",
+              lineHeight: 1.25,
+              marginBottom: "1rem",
+            }}
+          >
+            Khôi phục quyền truy cập tài khoản
+          </h1>
+          <p style={{ fontSize: "1rem" }}>
+            Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu an toàn và
+            tiếp tục quản lý lịch khám của bạn.
+          </p>
+        </div>
 
-        {submitted ? (
-          <div>
-            <div className="alert-banner alert-teal">
-              <CheckCircle2 size={20} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>{NEUTRAL_MESSAGE}</span>
-            </div>
-            <Link
-              to="/login"
-              className="btn btn-teal btn-block"
-              style={{ marginTop: "1rem" }}
-            >
-              Quay về trang đăng nhập
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label className="form-label" htmlFor="fp-email">
-                Email tài khoản
-              </label>
-              <div style={{ position: "relative" }}>
-                <Mail
-                  size={17}
-                  style={{
-                    position: "absolute",
-                    left: 12,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    color: "var(--color-text-muted)",
-                  }}
-                />
-                <input
-                  id="fp-email"
-                  type="email"
-                  required
-                  className="form-input"
-                  style={{ paddingLeft: 38 }}
-                  placeholder="example@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
+        <div style={{ fontSize: "0.85rem", opacity: 0.8 }}>
+          © 2026 ClinicCare Medical System
+        </div>
+      </div>
+
+      <div className="auth-form-pane">
+        <div className="auth-card">
+          {submittedMessage ? (
+            <div style={{ textAlign: "center", padding: "0.5rem 0" }}>
+              <div
+                style={{
+                  width: 60,
+                  height: 60,
+                  borderRadius: "50%",
+                  background: "var(--color-primary-light)",
+                  color: "var(--color-primary)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  margin: "0 auto 1rem",
+                }}
+              >
+                <MailCheck size={30} />
               </div>
-            </div>
 
-            <div
-              className="alert-banner alert-warning"
-              style={{ fontSize: "0.82rem" }}
-            >
-              Lưu ý: Tài khoản đăng nhập bằng Google không sử dụng chức năng đặt
-              lại mật khẩu này.
-            </div>
+              <h2 style={{ fontSize: "1.45rem", marginBottom: "0.6rem" }}>
+                Kiểm tra email của bạn
+              </h2>
 
-            <button
-              type="submit"
-              className="btn btn-teal btn-block"
-              disabled={loading}
-            >
-              {loading
-                ? "Đang gửi yêu cầu..."
-                : "Gửi liên kết đặt lại mật khẩu"}
-            </button>
-          </form>
-        )}
+              <p
+                style={{
+                  fontSize: "0.95rem",
+                  color: "var(--color-text)",
+                  lineHeight: 1.6,
+                  marginBottom: "1rem",
+                }}
+              >
+                {submittedMessage}
+              </p>
+
+              <div
+                className="alert-banner alert-warning"
+                style={{
+                  textAlign: "left",
+                  fontSize: "0.86rem",
+                  marginBottom: "1.5rem",
+                }}
+              >
+                <AlertCircle
+                  size={17}
+                  style={{ flexShrink: 0, marginTop: 2 }}
+                />
+                <span>
+                  Nếu chưa thấy thư trong hộp thư đến, vui lòng kiểm tra thêm
+                  mục <strong>Thư rác (Spam / Junk)</strong> hoặc{" "}
+                  <strong>Quảng cáo</strong>.
+                </span>
+              </div>
+
+              <Link to="/login" className="btn btn-teal btn-block">
+                <ArrowLeft size={16} /> Quay lại đăng nhập
+              </Link>
+            </div>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="btn btn-ghost btn-sm"
+                style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
+              >
+                <ArrowLeft size={15} /> Quay lại đăng nhập
+              </Link>
+
+              <h2 style={{ fontSize: "1.5rem", marginBottom: "0.3rem" }}>
+                Quên mật khẩu
+              </h2>
+              <p style={{ marginBottom: "1.35rem", fontSize: "0.9rem" }}>
+                Nhập email đăng ký tài khoản để nhận liên kết đặt lại mật khẩu.
+              </p>
+
+              {errorMsg && (
+                <div className="alert-banner alert-danger">{errorMsg}</div>
+              )}
+
+              <form onSubmit={handleSubmit}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="forgot-email">
+                    Email tài khoản
+                  </label>
+                  <div style={{ position: "relative" }}>
+                    <Mail
+                      size={17}
+                      style={{
+                        position: "absolute",
+                        left: 12,
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        color: "var(--color-text-muted)",
+                        pointerEvents: "none",
+                      }}
+                    />
+                    <input
+                      id="forgot-email"
+                      type="email"
+                      required
+                      className="form-input"
+                      style={{ paddingLeft: 38 }}
+                      placeholder="example@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+
+                <div
+                  className="alert-banner alert-warning"
+                  style={{ fontSize: "0.85rem", marginBottom: "1rem" }}
+                >
+                  <span>
+                    Lưu ý: Tài khoản đăng nhập bằng Google không sử dụng chức
+                    năng đặt lại mật khẩu này.
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn-teal btn-block"
+                  style={{ padding: "0.75rem" }}
+                  disabled={loading}
+                >
+                  {loading
+                    ? "Đang gửi liên kết..."
+                    : "Gửi liên kết đặt lại mật khẩu"}
+                </button>
+              </form>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
