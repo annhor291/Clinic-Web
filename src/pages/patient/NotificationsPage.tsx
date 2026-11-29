@@ -2,144 +2,133 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
+  BellOff,
   CalendarCheck,
+  CalendarPlus,
+  CalendarX,
   CheckCheck,
-  CheckCircle2,
-  ChevronLeft,
   ChevronRight,
-  Megaphone,
-  Sparkles,
+  Clock,
+  CreditCard,
+  FileCheck,
+  FilePlus,
+  FileX,
 } from "lucide-react";
-import axiosClient from "@/api/axiosClient";
-import { unwrapData } from "@/api/patientService";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import {
+  emitUnreadCountSync,
+  getNotificationTypeMeta,
+  notificationService,
+  resolveNotificationTargetPath,
+  subscribeIncomingNotifications,
+  type NotificationItem,
+  type NotificationTypeMeta,
+} from "@/service/notificationRealtime";
 
-interface NotificationItem {
-  id: number;
-  title?: string;
-  message: string;
-  type?: string;
-  appointmentId?: number | null;
-  read?: boolean;
-  isRead?: boolean;
-  createdAt?: string;
+function formatDateTime(iso?: string): string {
+  if (!iso) return "";
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return iso;
+  return dt.toLocaleString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 }
 
-const NOTIFICATION_TYPE_META: Record<
-  string,
-  { label: string; badgeClass: string }
-> = {
-  WELCOME: { label: "Chào mừng", badgeClass: "ui-badge-teal" },
-  GENERAL: { label: "Thông báo chung", badgeClass: "ui-badge-info" },
-  APPOINTMENT_CONFIRMED: {
-    label: "Xác nhận lịch hẹn",
-    badgeClass: "ui-badge-teal",
-  },
-  APPOINTMENT_CANCELLED: {
-    label: "Huỷ lịch hẹn",
-    badgeClass: "ui-badge-danger",
-  },
-  APPOINTMENT_REMINDER: {
-    label: "Nhắc lịch khám",
-    badgeClass: "ui-badge-warning",
-  },
-  PAYMENT_SUCCESS: {
-    label: "Thanh toán",
-    badgeClass: "ui-badge-teal",
-  },
-};
-
-function renderNotificationIcon(type?: string) {
-  switch (type?.toUpperCase()) {
-    case "WELCOME":
-      return <Sparkles size={18} color="var(--color-primary)" />;
-    case "GENERAL":
-      return <Megaphone size={18} color="var(--color-info)" />;
-    case "APPOINTMENT_CONFIRMED":
-    case "APPOINTMENT_CANCELLED":
-    case "APPOINTMENT_REMINDER":
-      return <CalendarCheck size={18} color="var(--color-primary)" />;
+function renderNotificationIcon(iconKey: NotificationTypeMeta["iconKey"]) {
+  switch (iconKey) {
+    case "calendar_plus":
+      return <CalendarPlus size={18} />;
+    case "calendar_check":
+      return <CalendarCheck size={18} />;
+    case "calendar_x":
+      return <CalendarX size={18} />;
+    case "file_plus":
+      return <FilePlus size={18} />;
+    case "file_check":
+      return <FileCheck size={18} />;
+    case "file_x":
+      return <FileX size={18} />;
+    case "credit_card":
+      return <CreditCard size={18} />;
+    case "bell":
     default:
-      return <Bell size={18} color="var(--color-text-muted)" />;
+      return <Bell size={18} />;
   }
 }
 
 export function NotificationsPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const toast = useToast();
-  const [items, setItems] = useState<NotificationItem[]>([]);
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [filterUnread, setFilterUnread] = useState(false);
   const [loading, setLoading] = useState(true);
   const [markingAll, setMarkingAll] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
-      const res = await axiosClient.get("/notifications", {
-        params: {
-          page,
-          size: 15,
-          unreadOnly: unreadOnly ? true : undefined,
-          isRead: unreadOnly ? false : undefined,
-        },
+      const list = await notificationService.getMyNotifications({
+        unreadOnly: filterUnread,
+        size: 50,
       });
-      const payload = unwrapData<unknown>(res.data);
-      if (Array.isArray(payload)) {
-        setItems(payload);
-        setTotalPages(1);
-      } else if (
-        payload &&
-        typeof payload === "object" &&
-        "content" in payload
-      ) {
-        const paged = payload as {
-          content: NotificationItem[];
-          totalPages?: number;
-        };
-        setItems(paged.content || []);
-        setTotalPages(paged.totalPages || 1);
-      }
+      setNotifications(list);
     } catch (err) {
-      toast.error(extractApiError(err, "Không thể tải danh sách thông báo."));
+      setErrorMsg(extractApiError(err, "Không thể tải danh sách thông báo."));
     } finally {
       setLoading(false);
     }
-  }, [page, unreadOnly, toast]);
+  }, [filterUnread]);
 
   useEffect(() => {
-    loadNotifications();
+    void loadNotifications();
   }, [loadNotifications]);
 
-  const markAsReadOnly = async (item: NotificationItem) => {
-    const alreadyRead = item.read ?? item.isRead;
-    if (alreadyRead) return;
-    try {
-      await axiosClient.put(`/notifications/${item.id}/read`);
-      setItems((prev) =>
-        prev.map((n) =>
-          n.id === item.id ? { ...n, read: true, isRead: true } : n,
-        ),
-      );
-    } catch (err) {
-      toast.error(extractApiError(err, "Không thể đánh dấu đã đọc."));
-    }
-  };
+  useEffect(() => {
+    return subscribeIncomingNotifications((incoming) => {
+      setNotifications((prev) => {
+        if (incoming.id && prev.some((x) => x.id === incoming.id)) {
+          return prev;
+        }
+        return [incoming, ...prev];
+      });
+    });
+  }, []);
 
-  const handleClickNotification = async (item: NotificationItem) => {
-    await markAsReadOnly(item);
-    if (item.appointmentId != null) {
-      navigate(`/appointments/${item.appointmentId}`);
+  const handleOpenNotification = async (item: NotificationItem) => {
+    if (!item.read) {
+      try {
+        await notificationService.markAsRead(item.id);
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)),
+        );
+        emitUnreadCountSync({ delta: -1 });
+      } catch {
+        // Vẫn điều hướng ngay cả khi đánh dấu đọc lỗi mạng tạm thời
+      }
+    }
+
+    const targetPath = resolveNotificationTargetPath(item, user?.role);
+    if (targetPath) {
+      navigate(targetPath);
     }
   };
 
   const handleMarkAllRead = async () => {
     setMarkingAll(true);
     try {
-      await axiosClient.put("/notifications/read-all");
-      setItems((prev) => prev.map((n) => ({ ...n, read: true, isRead: true })));
+      await notificationService.markAllAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      emitUnreadCountSync({ exact: 0 });
       toast.success("Đã đánh dấu tất cả thông báo là đã đọc.");
     } catch (err) {
       toast.error(extractApiError(err, "Thao tác thất bại."));
@@ -148,232 +137,200 @@ export function NotificationsPage() {
     }
   };
 
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
   return (
     <div className="page-container page-narrow">
       <div className="page-header">
         <div>
           <div className="page-eyebrow">Trung tâm cập nhật</div>
-          <h1 className="page-title">Hộp thông báo</h1>
+          <h1 className="page-title">Thông báo của bạn</h1>
           <p className="page-subtitle">
-            Thông báo nhắc lịch khám, xác nhận thanh toán và thông báo chung từ
-            phòng khám
+            Cập nhật trạng thái lịch hẹn, lịch làm việc, đơn nghỉ và thanh toán
+            theo thời gian thực
           </p>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={handleMarkAllRead}
-          disabled={markingAll || items.length === 0}
-        >
-          <CheckCheck size={16} />
-          {markingAll ? "Đang xử lý..." : "Đọc tất cả"}
-        </button>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${filterUnread ? "btn-teal" : "btn-outline"}`}
+            onClick={() => setFilterUnread((v) => !v)}
+          >
+            {filterUnread ? "Đang lọc: Chưa đọc" : "Chỉ xem chưa đọc"}
+          </button>
+
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={markingAll}
+              onClick={() => void handleMarkAllRead()}
+            >
+              <CheckCheck size={16} />
+              {markingAll ? "Đang xử lý..." : "Đánh dấu đọc tất cả"}
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Filter */}
-      <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
-        <button
-          type="button"
-          className={`btn btn-sm ${!unreadOnly ? "btn-teal" : "btn-outline"}`}
-          onClick={() => {
-            setPage(0);
-            setUnreadOnly(false);
-          }}
-        >
-          Tất cả thông báo
-        </button>
-        <button
-          type="button"
-          className={`btn btn-sm ${unreadOnly ? "btn-teal" : "btn-outline"}`}
-          onClick={() => {
-            setPage(0);
-            setUnreadOnly(true);
-          }}
-        >
-          Chưa đọc
-        </button>
-      </div>
+      {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
       {loading ? (
         <div
-          style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}
+          style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
         >
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="ui-card">
               <div
                 className="skeleton-line"
-                style={{ width: "60%", height: 18 }}
+                style={{ width: "45%", height: 20, marginBottom: 8 }}
               />
+              <div className="skeleton-line" style={{ width: "80%" }} />
             </div>
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : notifications.length === 0 ? (
         <div className="ui-card state-box">
-          <Bell size={34} />
-          <h3>Không có thông báo nào</h3>
+          <BellOff size={36} />
+          <h3>
+            {filterUnread
+              ? "Không có thông báo nào chưa đọc"
+              : "Hộp thông báo đang trống"}
+          </h3>
           <p>
-            {unreadOnly
-              ? "Bạn đã đọc hết toàn bộ thông báo."
-              : "Hộp thông báo của bạn đang trống."}
+            Các thông báo mới về lịch khám, lịch trực và đơn từ sẽ tự động hiển
+            thị tại đây.
           </p>
         </div>
       ) : (
         <div
           style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}
         >
-          {items.map((item) => {
-            const isRead = Boolean(item.read ?? item.isRead);
-            const hasLink = item.appointmentId != null;
-            const upperType = item.type?.toUpperCase() || "";
-            const typeMeta = NOTIFICATION_TYPE_META[upperType];
+          {notifications.map((item) => {
+            const typeMeta = getNotificationTypeMeta(item.type);
+            const targetPath = resolveNotificationTargetPath(item, user?.role);
 
             return (
               <div
                 key={item.id}
+                onClick={() => void handleOpenNotification(item)}
                 className="ui-card"
-                onClick={() => void handleClickNotification(item)}
                 style={{
-                  borderLeft: isRead
-                    ? "1px solid var(--color-border)"
-                    : "4px solid var(--color-primary)",
-                  background: isRead
-                    ? "var(--color-surface)"
-                    : "var(--color-surface-subtle)",
-                  cursor: !isRead || hasLink ? "pointer" : "default",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  gap: "1rem",
+                  cursor: "pointer",
+                  background: "var(--color-surface, #ffffff)",
+                  border: "1px solid var(--color-border)",
+                  transition: "transform 0.15s ease",
                 }}
               >
                 <div
                   style={{
                     display: "flex",
-                    alignItems: "flex-start",
-                    gap: "0.75rem",
-                    flex: 1,
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "1rem",
                   }}
                 >
                   <div
                     style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 10,
-                      background: "var(--color-surface)",
-                      border: "1px solid var(--color-border)",
                       display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                      marginTop: 2,
+                      alignItems: "flex-start",
+                      gap: "0.75rem",
+                      flex: 1,
+                      minWidth: 0,
                     }}
                   >
-                    {renderNotificationIcon(item.type)}
-                  </div>
-
-                  <div style={{ flex: 1 }}>
                     <div
                       style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: "var(--radius-md)",
+                        background: "var(--color-surface-subtle)",
+                        border: "1px solid var(--color-border)",
+                        color: "var(--color-primary-dark)",
                         display: "flex",
-                        flexWrap: "wrap",
                         alignItems: "center",
-                        gap: "0.5rem",
-                        marginBottom: 4,
+                        justifyContent: "center",
+                        flexShrink: 0,
+                        marginTop: 2,
                       }}
                     >
-                      {typeMeta ? (
+                      {renderNotificationIcon(typeMeta.iconKey)}
+                    </div>
+
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          alignItems: "center",
+                          gap: "0.45rem",
+                          marginBottom: "0.3rem",
+                        }}
+                      >
                         <span className={`ui-badge ${typeMeta.badgeClass}`}>
                           {typeMeta.label}
                         </span>
-                      ) : item.type ? (
-                        <span className="ui-badge ui-badge-neutral">
-                          {item.type}
-                        </span>
-                      ) : null}
+                        {!item.read && (
+                          <span className="ui-badge ui-badge-teal">Mới</span>
+                        )}
+                      </div>
 
-                      {item.title && (
-                        <span style={{ fontWeight: 700, fontSize: "0.96rem" }}>
-                          {item.title}
-                        </span>
+                      <h3
+                        style={{
+                          fontSize: "0.98rem",
+                          fontWeight: item.read ? 600 : 800,
+                          marginBottom: "0.25rem",
+                        }}
+                      >
+                        {item.title}
+                      </h3>
+
+                      {item.message && (
+                        <p
+                          style={{
+                            fontSize: "0.88rem",
+                            color: "var(--color-text-secondary)",
+                            marginBottom: "0.35rem",
+                          }}
+                        >
+                          {item.message}
+                        </p>
                       )}
-                    </div>
 
-                    <div
-                      style={{
-                        fontSize: "0.9rem",
-                        color: "var(--color-text)",
-                        whiteSpace: "pre-line",
-                      }}
-                    >
-                      {item.message}
-                    </div>
-
-                    {item.createdAt && (
                       <div
                         style={{
                           fontSize: "0.78rem",
                           color: "var(--color-text-muted)",
-                          marginTop: 6,
                         }}
                       >
-                        {new Date(item.createdAt).toLocaleString("vi-VN")}
+                        <Clock size={12} style={{ verticalAlign: "-1px" }} />{" "}
+                        {formatDateTime(item.createdAt)}
                       </div>
-                    )}
+                    </div>
                   </div>
-                </div>
 
-                {!isRead && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    title="Đánh dấu đã đọc"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void markAsReadOnly(item);
-                    }}
-                  >
-                    <CheckCircle2 size={16} color="var(--color-primary)" />
-                  </button>
-                )}
+                  {targetPath && (
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 2,
+                        fontSize: "0.82rem",
+                        fontWeight: 600,
+                        color: "var(--color-primary-dark)",
+                        whiteSpace: "nowrap",
+                        flexShrink: 0,
+                      }}
+                    >
+                      Xem chi tiết
+                      <ChevronRight size={15} />
+                    </span>
+                  )}
+                </div>
               </div>
             );
           })}
-        </div>
-      )}
-
-      {totalPages > 1 && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginTop: "1rem",
-          }}
-        >
-          <span
-            style={{ fontSize: "0.85rem", color: "var(--color-text-muted)" }}
-          >
-            Trang {page + 1} / {totalPages}
-          </span>
-          <div style={{ display: "flex", gap: "0.4rem" }}>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={page <= 0}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              <ChevronLeft size={15} /> Trước
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={page + 1 >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Sau <ChevronRight size={15} />
-            </button>
-          </div>
         </div>
       )}
     </div>

@@ -1,101 +1,90 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Client } from "@stomp/stompjs";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { Bell } from "lucide-react";
-import axiosClient from "@/api/axiosClient";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "./useToast";
-
-const REALTIME_TYPE_PREFIX: Record<string, string> = {
-  WELCOME: "Chào mừng: ",
-  GENERAL: "Thông báo chung: ",
-};
+import { useToast } from "@/components/common/useToast";
+import {
+  notificationService,
+  notificationWsManager,
+  subscribeIncomingNotifications,
+  subscribeUnreadCountSync,
+} from "@/service/notificationRealtime";
 
 export function NotificationBell() {
-  const { token } = useAuth();
-  const navigate = useNavigate();
-  const { info } = useToast();
+  const { user, token } = useAuth();
+  const location = useLocation();
+  const toast = useToast();
   const [unreadCount, setUnreadCount] = useState(0);
 
-  useEffect(() => {
-    if (!token) return;
-    let active = true;
-    axiosClient
-      .get("/notifications/unread-count")
-      .then((res) => {
-        if (!active) return;
-        const count =
-          typeof res.data === "number" ? res.data : (res.data?.data ?? 0);
-        setUnreadCount(Number(count) || 0);
-      })
-      .catch(() => {
-        // Bỏ qua lỗi âm thầm
-      });
-    return () => {
-      active = false;
-    };
-  }, [token]);
+  const isAuthenticated = Boolean(user && token);
+
+  const loadUnread = useCallback(async () => {
+    if (!isAuthenticated) {
+      setUnreadCount(0);
+      return;
+    }
+    try {
+      const count = await notificationService.getUnreadCount();
+      setUnreadCount(Number.isFinite(count) ? count : 0);
+    } catch {
+      // Bỏ qua nếu endpoint thông báo tạm thời chưa sẵn sàng
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!token) return;
+    void loadUnread();
+  }, [loadUnread, location.pathname]);
 
-    const baseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(
-      /\/api\/?$/,
-      "",
-    );
-    const wsUrl = baseUrl.replace(/^http/, "ws") + "/ws";
+  // Kết nối WebSocket /user/queue/notifications cho TẤT CẢ các role đã đăng nhập
+  useEffect(() => {
+    if (!isAuthenticated || !token) {
+      notificationWsManager.disconnect();
+      return;
+    }
 
-    const client = new Client({
-      brokerURL: wsUrl,
-      connectHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
-      reconnectDelay: 5000,
-      onConnect: () => {
-        client.subscribe("/user/queue/notifications", (msg) => {
-          setUnreadCount((prev) => prev + 1);
-          try {
-            const payload = JSON.parse(msg.body) as {
-              type?: string;
-              title?: string;
-              message?: string;
-            };
-            const prefix = payload?.type
-              ? REALTIME_TYPE_PREFIX[payload.type.toUpperCase()] || ""
-              : "";
-            const text = payload?.title || payload?.message;
-            if (text) {
-              info(`${prefix}${text}`);
-            } else {
-              info("Bạn có thông báo mới");
-            }
-          } catch {
-            info("Bạn có thông báo mới");
-          }
-        });
-      },
+    notificationWsManager.connect(token);
+
+    const unsubscribeIncoming = subscribeIncomingNotifications((incoming) => {
+      if (!incoming.read) {
+        setUnreadCount((prev) => prev + 1);
+      }
+      const shortText = incoming.title
+        ? `${incoming.title}${incoming.message ? `: ${incoming.message}` : ""}`
+        : incoming.message || "Bạn có thông báo mới";
+      toast.info(shortText);
     });
 
-    client.activate();
+    const unsubscribeSync = subscribeUnreadCountSync(({ delta, exact }) => {
+      if (typeof exact === "number") {
+        setUnreadCount(Math.max(0, exact));
+      } else if (typeof delta === "number") {
+        setUnreadCount((prev) => Math.max(0, prev + delta));
+      }
+    });
+
     return () => {
-      client.deactivate();
+      unsubscribeIncoming();
+      unsubscribeSync();
     };
-  }, [token, info]);
+  }, [isAuthenticated, token, toast]);
+
+  if (!isAuthenticated) return null;
 
   return (
-    <button
-      type="button"
-      className="bell-btn"
-      onClick={() => navigate("/notifications")}
-      title="Hộp thông báo"
-      aria-label="Hộp thông báo"
+    <Link
+      to="/notifications"
+      className="notif-bell-btn"
+      title={
+        unreadCount > 0 ? `${unreadCount} thông báo chưa đọc` : "Thông báo"
+      }
+      aria-label="Thông báo"
     >
       <Bell size={20} />
       {unreadCount > 0 && (
-        <span className="bell-badge">
+        <span className="notif-bell-badge">
           {unreadCount > 99 ? "99+" : unreadCount}
         </span>
       )}
-    </button>
+    </Link>
   );
 }

@@ -25,6 +25,41 @@ export interface DoctorLeavePayload {
   reason: string;
 }
 
+export interface WeeklyScheduleSlotItem {
+  id?: number;
+  slotId?: number;
+  timeSlotId?: number;
+  scheduleId?: number;
+  doctorId?: number;
+  workDate?: string;
+  date?: string;
+  slotDate?: string;
+  startTime: string;
+  endTime: string;
+  status?: string;
+  maxPatients?: number;
+  bookedCount?: number;
+}
+
+export interface WeeklyScheduleResponse {
+  weekStart?: string;
+  weekEnd?: string;
+  schedules?: DoctorScheduleItem[];
+  slots?: WeeklyScheduleSlotItem[];
+  days?: Array<{
+    date?: string;
+    workDate?: string;
+    schedules?: DoctorScheduleItem[];
+    slots?: WeeklyScheduleSlotItem[];
+  }>;
+}
+
+const DOCTOR_APPROVED_APPOINTMENT_STATUSES = new Set([
+  "CONFIRMED",
+  "COMPLETED",
+  "NO_SHOW",
+]);
+
 export const doctorPortalService = {
   // DOC-03: Hồ sơ bác sĩ
   async getMyDoctorProfile(): Promise<DoctorItem> {
@@ -39,7 +74,7 @@ export const doctorPortalService = {
     return unwrapData<DoctorItem>(res.data);
   },
 
-  // DOC-01 & DOC-02: Lịch hẹn khám của bác sĩ — GET /appointments/me (lọc date & status phía server)
+  // DOC-01 & DOC-02: Lịch hẹn khám của bác sĩ (dùng cho danh sách theo ngày)
   async getMyAppointments(params?: {
     date?: string;
     status?: string;
@@ -54,7 +89,39 @@ export const doctorPortalService = {
         ...(params?.status ? { status: params.status } : {}),
       },
     });
-    return unwrapList<AppointmentItem>(res.data);
+    const rawList = unwrapList<AppointmentItem>(res.data);
+    return rawList.filter((item) =>
+      DOCTOR_APPROVED_APPOINTMENT_STATUSES.has(
+        (item.status || "").toUpperCase(),
+      ),
+    );
+  },
+
+  // Lịch hẹn theo tuần của bác sĩ: GET /appointments/doctor/{doctorId}?fromDate=...&toDate=...&page=0&size=200
+  async getDoctorAppointmentsByRange(
+    doctorId: number,
+    fromDateTime: string,
+    toDateTime: string,
+  ): Promise<AppointmentItem[]> {
+    const res = await axiosClient.get(`/appointments/doctor/${doctorId}`, {
+      params: {
+        fromDate: fromDateTime,
+        toDate: toDateTime,
+        page: 0,
+        size: 200,
+      },
+    });
+    const rawList = unwrapList<AppointmentItem>(res.data);
+    return rawList.filter((item) =>
+      DOCTOR_APPROVED_APPOINTMENT_STATUSES.has(
+        (item.status || "").toUpperCase(),
+      ),
+    );
+  },
+
+  async getAppointmentById(id: number | string): Promise<AppointmentItem> {
+    const res = await axiosClient.get(`/appointments/${id}`);
+    return unwrapData<AppointmentItem>(res.data);
   },
   async completeAppointment(id: number) {
     const res = await axiosClient.put(`/appointments/${id}/complete`);
@@ -88,7 +155,21 @@ export const doctorPortalService = {
     return unwrapData<LeaveRequestItem>(res.data);
   },
 
-  // DOC-01 & DOC-06: Lịch làm việc đã duyệt
+  // Ca làm việc và slot theo tuần: GET /doctor-schedules/doctor/{doctorId}/weekly?weekStart=YYYY-MM-DD
+  async getDoctorWeeklySchedule(
+    doctorId: number,
+    weekStart: string,
+  ): Promise<WeeklyScheduleResponse> {
+    const res = await axiosClient.get(
+      `/doctor-schedules/doctor/${doctorId}/weekly`,
+      {
+        params: { weekStart },
+      },
+    );
+    return unwrapData<WeeklyScheduleResponse>(res.data);
+  },
+
+  // DOC-01 & DOC-06: Lịch làm việc đã duyệt (giữ lại cho các màn hình khác nếu cần)
   async getMySchedules(params?: {
     doctorId?: number;
     startDate?: string;

@@ -4,6 +4,7 @@ import axios from "axios";
 import {
   CalendarPlus,
   CheckCircle,
+  Eye,
   RotateCw,
   Search,
   UserX,
@@ -24,6 +25,7 @@ import {
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { isUnder14 } from "@/utils/guardian";
 
 const MAX_CANCEL_REASON_LEN = 500;
 
@@ -61,6 +63,8 @@ export function StaffAppointmentsPage() {
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [detailAppt, setDetailAppt] = useState<AppointmentItem | null>(null);
 
   const [modalAction, setModalAction] = useState<{
     type: "CANCEL" | "NO_SHOW";
@@ -113,7 +117,7 @@ export function StaffAppointmentsPage() {
   }, [dateFilter, doctorIdFilter, statusFilter, page]);
 
   useEffect(() => {
-    fetchAppointments();
+    void fetchAppointments();
   }, [fetchAppointments]);
 
   const handleLookupByCode = async (e?: FormEvent) => {
@@ -226,6 +230,13 @@ export function StaffAppointmentsPage() {
           flexWrap: "wrap",
         }}
       >
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={() => setDetailAppt(row)}
+        >
+          <Eye size={14} /> Chi tiết
+        </button>
         {st === "PENDING" && (
           <button
             type="button"
@@ -260,6 +271,58 @@ export function StaffAppointmentsPage() {
             <XCircle size={14} /> Huỷ
           </button>
         )}
+      </div>
+    );
+  };
+
+  const renderGuardianInfo = (appt: AppointmentItem) => {
+    const gName = (appt.guardianName || "").trim();
+    const gRel = (appt.guardianRelationship || "").trim();
+    const gPhone = (appt.guardianPhone || "").trim();
+    if (!gName && !gRel && !gPhone) return null;
+
+    if (appt.patientDateOfBirth && !isUnder14(appt.patientDateOfBirth)) {
+      return null;
+    }
+
+    return (
+      <div
+        style={{
+          marginTop: "0.85rem",
+          padding: "0.85rem 1rem",
+          borderRadius: "var(--radius-md)",
+          border: "1px solid var(--color-border)",
+          background: "var(--color-surface-subtle)",
+        }}
+      >
+        <div style={{ fontWeight: 700, marginBottom: "0.3rem" }}>
+          Người giám hộ
+        </div>
+        {gName && (
+          <div style={{ fontSize: "0.88rem" }}>
+            Họ tên: <strong>{gName}</strong>
+          </div>
+        )}
+        {gRel && (
+          <div style={{ fontSize: "0.88rem" }}>
+            Quan hệ: <strong>{gRel}</strong>
+          </div>
+        )}
+        {gPhone && (
+          <div style={{ fontSize: "0.88rem" }}>
+            Số điện thoại: <strong>{gPhone}</strong>
+          </div>
+        )}
+        <div
+          style={{
+            marginTop: "0.4rem",
+            fontSize: "0.82rem",
+            color: "var(--color-text-muted)",
+            fontWeight: 600,
+          }}
+        >
+          Gọi người giám hộ để xác nhận lịch
+        </div>
       </div>
     );
   };
@@ -481,6 +544,8 @@ export function StaffAppointmentsPage() {
                 </strong>
                 {lookupResult.note ? ` • Ghi chú: ${lookupResult.note}` : ""}
               </div>
+
+              {renderGuardianInfo(lookupResult)}
             </div>
 
             {renderRowActions(lookupResult)}
@@ -570,6 +635,103 @@ export function StaffAppointmentsPage() {
         totalElements={totalElements}
         onPageChange={setPage}
       />
+
+      {detailAppt && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 28, 26, 0.55)",
+            zIndex: 60,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+          }}
+        >
+          <div
+            className="ui-card"
+            style={{ width: "100%", maxWidth: 520, padding: "1.5rem" }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "0.85rem",
+              }}
+            >
+              <h3 style={{ margin: 0 }}>
+                Chi tiết lịch hẹn{" "}
+                {detailAppt.bookingCode || `#${detailAppt.id}`}
+              </h3>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setDetailAppt(null)}
+                aria-label="Đóng"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.35rem",
+                fontSize: "0.9rem",
+              }}
+            >
+              <div>
+                Bệnh nhân: <strong>{detailAppt.patientName || "—"}</strong>
+              </div>
+              <div>
+                Số điện thoại: <strong>{detailAppt.patientPhone || "—"}</strong>
+              </div>
+              <div>
+                Bác sĩ: <strong>{detailAppt.doctorName || "—"}</strong>
+              </div>
+              <div>
+                Ngày & giờ:{" "}
+                <strong>
+                  {detailAppt.appointmentDate} (
+                  {detailAppt.startTime?.slice(0, 5)} –{" "}
+                  {detailAppt.endTime?.slice(0, 5)})
+                </strong>
+              </div>
+              <div>
+                Trạng thái:{" "}
+                <AppointmentStatusBadge status={detailAppt.status} />
+              </div>
+              {(detailAppt.symptoms || detailAppt.note) && (
+                <div>
+                  Triệu chứng / Ghi chú:{" "}
+                  <strong>{detailAppt.symptoms || detailAppt.note}</strong>
+                </div>
+              )}
+            </div>
+
+            {renderGuardianInfo(detailAppt)}
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                marginTop: "1rem",
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-teal"
+                onClick={() => setDetailAppt(null)}
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmModal
         open={Boolean(modalAction)}

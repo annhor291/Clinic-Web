@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  AlertTriangle,
   Calendar,
   CalendarPlus,
   Clock,
   Eye,
-  FileHeart,
-  Hash,
   Stethoscope,
   User,
   Users,
@@ -16,127 +19,485 @@ import {
   patientService,
   type AppointmentItem,
   type PatientProfile,
+  type RelativeItem,
 } from "@/api/patientService";
-import {
-  AppointmentStatusBadge,
-  PaymentStatusBadge,
-} from "@/components/common/StatusBadge";
+import { classifyAppointmentBucket } from "@/utils/appointmentBucket";
+import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError } from "@/utils/apiError";
 
-const STATUS_TABS = [
-  { value: "", label: "Tất cả" },
-  { value: "PENDING", label: "Chờ xác nhận" },
-  { value: "CONFIRMED", label: "Đã xác nhận" },
-  { value: "COMPLETED", label: "Hoàn thành" },
-  { value: "CANCELLED", label: "Đã huỷ" },
+type StatusFilterValue =
+  | ""
+  | "PENDING"
+  | "CONFIRMED"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "EXPIRED"
+  | "NO_SHOW";
+
+const STATUS_FILTER_OPTIONS: { label: string; value: StatusFilterValue }[] = [
+  { label: "Tất cả", value: "" },
+  { label: "Chờ xác nhận", value: "PENDING" },
+  { label: "Đã xác nhận", value: "CONFIRMED" },
+  { label: "Hoàn thành", value: "COMPLETED" },
+  { label: "Đã huỷ", value: "CANCELLED" },
+  { label: "Hết hạn", value: "EXPIRED" },
+  { label: "Không đến khám", value: "NO_SHOW" },
 ];
 
+function renderBackendStatusBadge(status?: string) {
+  const normalized = (status || "").toUpperCase();
+  const map: Record<string, { label: string; className: string }> = {
+    PENDING: { label: "Chờ xác nhận", className: "ui-badge ui-badge-warning" },
+    CONFIRMED: { label: "Đã xác nhận", className: "ui-badge ui-badge-teal" },
+    COMPLETED: { label: "Hoàn thành", className: "ui-badge ui-badge-success" },
+    CANCELLED: { label: "Đã huỷ", className: "ui-badge ui-badge-danger" },
+    EXPIRED: { label: "Hết hạn", className: "ui-badge" },
+    NO_SHOW: { label: "Không đến khám", className: "ui-badge ui-badge-danger" },
+  };
+  const info = map[normalized] || {
+    label: status || "Không xác định",
+    className: "ui-badge",
+  };
+  return <span className={info.className}>{info.label}</span>;
+}
+
+function formatDoctorDisplayName(appt: AppointmentItem): string {
+  const rawName = (appt.doctorName || "Bác sĩ chuyên khoa").trim();
+  if (/^BS\./i.test(rawName)) return rawName;
+  return `${appt.doctorDegree ? `${appt.doctorDegree}. ` : "BS. "}${rawName}`;
+}
+
 export function AppointmentListPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
 
-  // Bộ chọn hồ sơ: "ALL" | "SELF" | "<patientId người thân>"
-  const [profileFilter, setProfileFilter] = useState<string>("ALL");
-  const [statusFilter, setStatusFilter] = useState("");
-
   const [myProfile, setMyProfile] = useState<PatientProfile | null>(null);
-  const [relatives, setRelatives] = useState<PatientProfile[]>([]);
-  const [profilesLoaded, setProfilesLoaded] = useState(false);
+  const [relatives, setRelatives] = useState<RelativeItem[]>([]);
+
+  // "ALL" | "SELF" | "RELATIVE:<id>"
+  const [selectedProfileFilter, setSelectedProfileFilter] =
+    useState<string>("ALL");
+  const [selectedStatus, setSelectedStatus] = useState<StatusFilterValue>("");
+  const [page, setPage] = useState<number>(0);
 
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [hoveredCardId, setHoveredCardId] = useState<number | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Tải hồ sơ bản thân (GET /patients/me) & người thân (GET /patients/managed)
+  const requestIdRef = useRef(0);
+
   useEffect(() => {
     let active = true;
     Promise.all([
       patientService.getMyProfile().catch(() => null),
-      patientService.getManagedPatients().catch(() => []),
-    ])
-      .then(([me, managed]) => {
-        if (!active) return;
-        setMyProfile(me && me.id ? me : null);
-        setRelatives(Array.isArray(managed) ? managed.filter((r) => r.id) : []);
-      })
-      .finally(() => {
-        if (active) setProfilesLoaded(true);
-      });
-
+      patientService.getRelatives().catch(() => []),
+    ]).then(([profile, relList]) => {
+      if (!active) return;
+      setMyProfile(profile);
+      setRelatives(relList);
+    });
     return () => {
       active = false;
     };
   }, []);
 
-  // Tải danh sách lịch hẹn theo hồ sơ & trạng thái đang chọn
   useEffect(() => {
-    if (!profilesLoaded) return;
-
-    const selfId = myProfile?.id;
-    const hasAnyProfile = Boolean(selfId) || relatives.length > 0;
-    if (!hasAnyProfile) {
-      setAppointments([]);
-      setLoading(false);
-      return;
-    }
-
-    let active = true;
+    const currentReqId = ++requestIdRef.current;
     setLoading(true);
     setErrorMsg(null);
+    setAppointments([]);
 
-    const fetchAppointments = async () => {
-      try {
-        let list: AppointmentItem[] = [];
+    const params: { page: number; size: number; status?: string } = {
+      page,
+      size: 50,
+    };
+    if (selectedStatus) {
+      params.status = selectedStatus;
+    }
 
-        if (profileFilter === "ALL") {
-          // "Tất cả" -> gọi GET /appointments/me
-          list = await patientService.getMyAppointments({
-            status: statusFilter || undefined,
-            size: 50,
-          });
-        } else if (profileFilter === "SELF") {
-          // "Bản thân" -> gọi GET /appointments/patient/{id hồ sơ của mình}
-          if (selfId) {
-            list = await patientService.getAppointmentsByPatientId(selfId, {
-              status: statusFilter || undefined,
-              size: 50,
-            });
-          }
-        } else {
-          // Từng người thân -> gọi GET /appointments/patient/{id}
-          const relativeId = Number(profileFilter);
-          if (relativeId) {
-            list = await patientService.getAppointmentsByPatientId(relativeId, {
-              status: statusFilter || undefined,
-              size: 50,
-            });
-          }
-        }
-
-        if (active) {
-          setAppointments(Array.isArray(list) ? list : []);
-        }
-      } catch (err) {
-        if (active) {
-          setErrorMsg(
-            extractApiError(err, "Không thể tải danh sách lịch hẹn."),
-          );
-        }
-      } finally {
-        if (active) {
+    patientService
+      .getMyAppointments(params)
+      .then((list) => {
+        if (requestIdRef.current !== currentReqId) return;
+        setNowMs(Date.now());
+        setAppointments(list);
+      })
+      .catch((err) => {
+        if (requestIdRef.current !== currentReqId) return;
+        setAppointments([]);
+        setErrorMsg(extractApiError(err, "Không thể tải danh sách lịch hẹn."));
+      })
+      .finally(() => {
+        if (requestIdRef.current === currentReqId) {
           setLoading(false);
         }
+      });
+  }, [selectedStatus, selectedProfileFilter, page]);
+
+  const handleSelectProfileFilter = (nextFilter: string) => {
+    if (nextFilter === selectedProfileFilter && page === 0) return;
+    setAppointments([]);
+    setPage(0);
+    setSelectedProfileFilter(nextFilter);
+  };
+
+  const handleSelectStatusFilter = (nextStatus: StatusFilterValue) => {
+    if (nextStatus === selectedStatus && page === 0) return;
+    setAppointments([]);
+    setPage(0);
+    setSelectedStatus(nextStatus);
+  };
+
+  const selfPatientId = myProfile?.id ?? user?.profileId ?? null;
+
+  const visibleAppointments = useMemo(() => {
+    if (selectedProfileFilter === "ALL") {
+      return appointments;
+    }
+    if (selectedProfileFilter === "SELF") {
+      if (selfPatientId == null) return appointments;
+      return appointments.filter(
+        (item) => Number(item.patientId) === Number(selfPatientId),
+      );
+    }
+    if (selectedProfileFilter.startsWith("RELATIVE:")) {
+      const targetId = Number(selectedProfileFilter.replace("RELATIVE:", ""));
+      return appointments.filter((item) => Number(item.patientId) === targetId);
+    }
+    return appointments;
+  }, [appointments, selectedProfileFilter, selfPatientId]);
+
+  const { upcomingAppointments, pastAppointments } = useMemo(() => {
+    const upcoming: AppointmentItem[] = [];
+    const past: AppointmentItem[] = [];
+
+    for (const appt of visibleAppointments) {
+      const bucket = classifyAppointmentBucket(appt, nowMs);
+      if (bucket === "UPCOMING") {
+        upcoming.push(appt);
+      } else {
+        past.push(appt);
       }
+    }
+
+    return { upcomingAppointments: upcoming, pastAppointments: past };
+  }, [visibleAppointments, nowMs]);
+
+  const selfDisplayName = myProfile?.fullName || user?.username || "Bản thân";
+
+  const getInteractiveCardStyle = (
+    apptId: number,
+    baseStyle: CSSProperties,
+  ): CSSProperties => {
+    const isHovered = hoveredCardId === apptId;
+    return {
+      ...baseStyle,
+      border: isHovered
+        ? "1.5px solid var(--color-primary-dark, #0f766e)"
+        : baseStyle.border || "1.5px solid var(--color-border)",
+      transform: isHovered ? "translateY(-2px)" : "none",
+      boxShadow: isHovered
+        ? "0 8px 20px rgba(13, 148, 136, 0.14)"
+        : baseStyle.boxShadow,
+      transition:
+        "transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.18s ease",
     };
+  };
 
-    void fetchAppointments();
+  const renderAppointmentCard = (appt: AppointmentItem) => {
+    const bucket = classifyAppointmentBucket(appt, nowMs);
+    const isHovered = hoveredCardId === appt.id;
 
-    return () => {
-      active = false;
-    };
-  }, [profilesLoaded, myProfile, relatives, profileFilter, statusFilter]);
+    if (bucket === "PAST_DUE") {
+      return (
+        <div
+          key={appt.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate(`/appointments/${appt.id}`)}
+          onMouseEnter={() => setHoveredCardId(appt.id)}
+          onMouseLeave={() =>
+            setHoveredCardId((prev) => (prev === appt.id ? null : prev))
+          }
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              navigate(`/appointments/${appt.id}`);
+            }
+          }}
+          className="ui-card"
+          style={getInteractiveCardStyle(appt.id, {
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "1rem",
+            cursor: "pointer",
+            border: "1.5px solid #fde68a",
+          })}
+        >
+          <div style={{ flex: 1, minWidth: 260 }}>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: "0.5rem",
+                marginBottom: "0.45rem",
+              }}
+            >
+              <span className="ui-badge ui-badge-teal">
+                {appt.bookingCode || `#${appt.id}`}
+              </span>
+              <span className="ui-badge ui-badge-warning">
+                Đã qua giờ hẹn · chờ cập nhật kết quả
+              </span>
+            </div>
 
-  const hasNoProfiles =
-    profilesLoaded && !myProfile?.id && relatives.length === 0;
+            <div
+              style={{
+                fontWeight: 700,
+                fontSize: "1rem",
+                marginBottom: "0.35rem",
+              }}
+            >
+              <Stethoscope
+                size={15}
+                style={{ verticalAlign: "-2px", marginRight: 5 }}
+              />
+              {formatDoctorDisplayName(appt)}
+              {appt.specialtyName ? ` — ${appt.specialtyName}` : ""}
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "1rem",
+                fontSize: "0.86rem",
+                color: "var(--color-text-muted)",
+              }}
+            >
+              <span>
+                <Calendar
+                  size={13}
+                  style={{ verticalAlign: "-2px", marginRight: 4 }}
+                />
+                Ngày: <strong>{appt.appointmentDate}</strong>
+              </span>
+              <span>
+                <Clock
+                  size={13}
+                  style={{ verticalAlign: "-2px", marginRight: 4 }}
+                />
+                Khung giờ:{" "}
+                <strong>
+                  {appt.startTime?.slice(0, 5)} – {appt.endTime?.slice(0, 5)}
+                </strong>
+              </span>
+              {appt.patientName && (
+                <span>
+                  <User
+                    size={13}
+                    style={{ verticalAlign: "-2px", marginRight: 4 }}
+                  />
+                  Bệnh nhân: <strong>{appt.patientName}</strong>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (bucket === "HISTORY") {
+      return (
+        <div
+          key={appt.id}
+          onMouseEnter={() => setHoveredCardId(appt.id)}
+          onMouseLeave={() =>
+            setHoveredCardId((prev) => (prev === appt.id ? null : prev))
+          }
+          className="ui-card"
+          style={getInteractiveCardStyle(appt.id, {
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.85rem",
+            padding: "0.95rem 1.25rem",
+            background: "var(--color-surface-subtle, #f8fafc)",
+            border: "1.5px solid var(--color-border)",
+            opacity: isHovered ? 1 : 0.9,
+          })}
+        >
+          <div style={{ flex: 1, minWidth: 260 }}>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: "0.5rem",
+                marginBottom: "0.35rem",
+              }}
+            >
+              <span className="ui-badge">
+                {appt.bookingCode || `#${appt.id}`}
+              </span>
+              {renderBackendStatusBadge(appt.status)}
+            </div>
+
+            <div
+              style={{
+                fontWeight: 600,
+                fontSize: "0.95rem",
+                color: "var(--color-text)",
+                marginBottom: "0.25rem",
+              }}
+            >
+              {formatDoctorDisplayName(appt)}
+              {appt.specialtyName ? ` — ${appt.specialtyName}` : ""}
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "0.9rem",
+                fontSize: "0.83rem",
+                color: "var(--color-text-muted)",
+              }}
+            >
+              <span>
+                Ngày: <strong>{appt.appointmentDate}</strong>
+              </span>
+              <span>
+                Khung giờ:{" "}
+                <strong>
+                  {appt.startTime?.slice(0, 5)} – {appt.endTime?.slice(0, 5)}
+                </strong>
+              </span>
+              {appt.patientName && (
+                <span>
+                  Bệnh nhân: <strong>{appt.patientName}</strong>
+                </span>
+              )}
+            </div>
+          </div>
+
+          <Link
+            to={`/appointments/${appt.id}`}
+            className="btn btn-ghost btn-sm"
+          >
+            <Eye size={15} /> Xem chi tiết
+          </Link>
+        </div>
+      );
+    }
+
+    // UPCOMING
+    return (
+      <div
+        key={appt.id}
+        onMouseEnter={() => setHoveredCardId(appt.id)}
+        onMouseLeave={() =>
+          setHoveredCardId((prev) => (prev === appt.id ? null : prev))
+        }
+        className="ui-card"
+        style={getInteractiveCardStyle(appt.id, {
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "1rem",
+          border: "1.5px solid var(--color-border)",
+        })}
+      >
+        <div style={{ flex: 1, minWidth: 260 }}>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "0.5rem",
+              marginBottom: "0.45rem",
+            }}
+          >
+            <span className="ui-badge ui-badge-teal">
+              {appt.bookingCode || `#${appt.id}`}
+            </span>
+            {renderBackendStatusBadge(appt.status)}
+            {appt.queueNumber != null && (
+              <span className="ui-badge ui-badge-info">
+                # STT: {appt.queueNumber}
+              </span>
+            )}
+          </div>
+
+          <div
+            style={{
+              fontWeight: 700,
+              fontSize: "1rem",
+              marginBottom: "0.35rem",
+            }}
+          >
+            <Stethoscope
+              size={15}
+              style={{ verticalAlign: "-2px", marginRight: 5 }}
+            />
+            {formatDoctorDisplayName(appt)}
+            {appt.specialtyName ? ` — ${appt.specialtyName}` : ""}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "1rem",
+              fontSize: "0.86rem",
+              color: "var(--color-text-muted)",
+            }}
+          >
+            <span>
+              <Calendar
+                size={13}
+                style={{ verticalAlign: "-2px", marginRight: 4 }}
+              />
+              Ngày: <strong>{appt.appointmentDate}</strong>
+            </span>
+            <span>
+              <Clock
+                size={13}
+                style={{ verticalAlign: "-2px", marginRight: 4 }}
+              />
+              Khung giờ:{" "}
+              <strong>
+                {appt.startTime?.slice(0, 5)} – {appt.endTime?.slice(0, 5)}
+              </strong>
+            </span>
+            {appt.patientName && (
+              <span>
+                <User
+                  size={13}
+                  style={{ verticalAlign: "-2px", marginRight: 4 }}
+                />
+                Bệnh nhân: <strong>{appt.patientName}</strong>
+              </span>
+            )}
+          </div>
+        </div>
+
+        <Link
+          to={`/appointments/${appt.id}`}
+          className="btn btn-outline btn-sm"
+        >
+          <Eye size={15} /> Chi tiết phiếu khám
+        </Link>
+      </div>
+    );
+  };
 
   return (
     <div className="page-container">
@@ -154,86 +515,82 @@ export function AppointmentListPage() {
         </Link>
       </div>
 
-      {/* Bộ chọn hồ sơ: Tất cả | Bản thân | Từng người thân */}
-      {!hasNoProfiles && (
-        <div
+      {/* Bộ lọc hồ sơ */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "0.5rem",
+          marginBottom: "0.85rem",
+        }}
+      >
+        <span
           style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: "0.5rem",
-            marginBottom: "0.85rem",
+            fontSize: "0.85rem",
+            color: "var(--color-text-muted)",
+            marginRight: 4,
           }}
         >
-          <span
-            style={{
-              fontSize: "0.84rem",
-              fontWeight: 600,
-              color: "var(--color-text-muted)",
-              marginRight: 4,
-            }}
-          >
-            Hồ sơ:
-          </span>
+          Hồ sơ:
+        </span>
 
-          <button
-            type="button"
-            className={`btn btn-sm ${profileFilter === "ALL" ? "btn-primary" : "btn-outline"}`}
-            onClick={() => setProfileFilter("ALL")}
-          >
-            <Users size={14} /> Tất cả
-          </button>
+        <button
+          type="button"
+          className={`btn btn-sm ${selectedProfileFilter === "ALL" ? "btn-primary" : "btn-outline"}`}
+          onClick={() => handleSelectProfileFilter("ALL")}
+        >
+          <Users size={14} /> Tất cả
+        </button>
 
-          {myProfile?.id && (
-            <button
-              type="button"
-              className={`btn btn-sm ${profileFilter === "SELF" ? "btn-primary" : "btn-outline"}`}
-              onClick={() => setProfileFilter("SELF")}
-            >
-              <User size={14} /> Bản thân ({myProfile.fullName})
-            </button>
-          )}
+        <button
+          type="button"
+          className={`btn btn-sm ${selectedProfileFilter === "SELF" ? "btn-primary" : "btn-outline"}`}
+          onClick={() => handleSelectProfileFilter("SELF")}
+        >
+          <User size={14} /> Bản thân ({selfDisplayName})
+        </button>
 
-          {relatives.map((rel) => (
+        {relatives.map((rel) => {
+          const key = `RELATIVE:${rel.id}`;
+          return (
             <button
               key={rel.id}
               type="button"
-              className={`btn btn-sm ${profileFilter === String(rel.id) ? "btn-primary" : "btn-outline"}`}
-              onClick={() => setProfileFilter(String(rel.id))}
+              className={`btn btn-sm ${selectedProfileFilter === key ? "btn-primary" : "btn-outline"}`}
+              onClick={() => handleSelectProfileFilter(key)}
             >
               <User size={14} /> {rel.fullName}
-              {rel.relationship ? ` (${rel.relationship})` : ""}
             </button>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
 
-      {/* Filter Tabs theo trạng thái */}
-      {!hasNoProfiles && (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "0.5rem",
-            marginBottom: "1.25rem",
-          }}
-        >
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              className={`btn btn-sm ${statusFilter === tab.value ? "btn-teal" : "btn-outline"}`}
-              onClick={() => setStatusFilter(tab.value)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Bộ lọc trạng thái */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "0.5rem",
+          marginBottom: "1.25rem",
+        }}
+      >
+        {STATUS_FILTER_OPTIONS.map((opt) => (
+          <button
+            key={opt.value || "ALL"}
+            type="button"
+            className={`btn btn-sm ${selectedStatus === opt.value ? "btn-teal" : "btn-outline"}`}
+            onClick={() => handleSelectStatusFilter(opt.value)}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
-      {loading || !profilesLoaded ? (
+      {loading ? (
         <div
           style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}
         >
@@ -243,178 +600,72 @@ export function AppointmentListPage() {
                 className="skeleton-line"
                 style={{ width: "35%", height: 20, marginBottom: 10 }}
               />
-              <div className="skeleton-line" style={{ width: "70%" }} />
+              <div className="skeleton-line" style={{ width: "65%" }} />
             </div>
           ))}
         </div>
-      ) : hasNoProfiles ? (
+      ) : visibleAppointments.length === 0 ? (
         <div className="ui-card state-box">
-          <FileHeart size={38} />
-          <h3>Bạn chưa có hồ sơ bệnh nhân nào</h3>
+          <Calendar size={38} />
+          <h3>Không có lịch hẹn nào ở trạng thái này</h3>
           <p>
-            Hãy hoàn thiện hồ sơ cá nhân hoặc thêm hồ sơ người thân để bắt đầu
-            đặt lịch khám và theo dõi lịch hẹn.
+            Bạn có thể chọn bộ lọc khác hoặc đặt lịch khám mới với bác sĩ phù
+            hợp.
           </p>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              gap: "0.75rem",
-            }}
-          >
-            <Link to="/profile" className="btn btn-teal">
-              Hoàn thiện hồ sơ cá nhân
-            </Link>
-            <Link to="/relatives" className="btn btn-outline">
-              Thêm hồ sơ người thân
-            </Link>
-          </div>
-        </div>
-      ) : appointments.length === 0 ? (
-        <div className="ui-card state-box">
-          <Calendar size={36} />
-          <h3>Chưa có lịch hẹn nào</h3>
-          <p>
-            Không tìm thấy lịch khám phù hợp với bộ lọc hiện tại. Hãy đặt lịch
-            ngay để được phục vụ tốt nhất.
-          </p>
-          <Link to="/doctors" className="btn btn-teal">
-            Tìm bác sĩ & Đặt lịch
-          </Link>
         </div>
       ) : (
         <div
-          style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}
+          style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}
         >
-          {appointments.map((item) => (
-            <div
-              key={item.id}
-              className="ui-card ui-card-hover"
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "1rem",
-                cursor: "pointer",
-              }}
-              onClick={() => navigate(`/appointments/${item.id}`)}
-            >
-              <div style={{ flex: 1, minWidth: 240 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    gap: "0.55rem",
-                    marginBottom: "0.45rem",
-                  }}
-                >
-                  <span className="mono-code">
-                    {item.bookingCode || `#${item.id}`}
-                  </span>
-                  <AppointmentStatusBadge status={item.status} />
-                  {item.paymentStatus && (
-                    <PaymentStatusBadge status={item.paymentStatus} />
-                  )}
-                  {item.queueNumber != null && (
-                    <span className="ui-badge ui-badge-info">
-                      <Hash size={12} style={{ marginRight: 2 }} /> STT:{" "}
-                      {item.queueNumber}
-                    </span>
-                  )}
-                  {item.delayed && (
-                    <span className="ui-badge ui-badge-warning">
-                      <AlertTriangle size={12} style={{ marginRight: 3 }} />
-                      Trễ giờ dự kiến
-                    </span>
-                  )}
-                </div>
-
-                <h3 style={{ fontSize: "1.05rem", marginBottom: "0.25rem" }}>
-                  <Stethoscope
-                    size={16}
-                    style={{
-                      verticalAlign: "-2px",
-                      marginRight: 6,
-                      color: "var(--color-primary)",
-                    }}
-                  />
-                  {item.doctorName
-                    ? `BS. ${item.doctorName}`
-                    : "Bác sĩ phụ trách"}{" "}
-                  {item.specialtyName && (
-                    <span
-                      style={{
-                        fontWeight: 500,
-                        color: "var(--color-text-muted)",
-                      }}
-                    >
-                      — {item.specialtyName}
-                    </span>
-                  )}
-                </h3>
-
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: "1rem",
-                    fontSize: "0.86rem",
-                    color: "var(--color-text-muted)",
-                  }}
-                >
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                    }}
-                  >
-                    <Calendar size={14} /> Ngày:{" "}
-                    <strong>{item.appointmentDate}</strong>
-                  </span>
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                    }}
-                  >
-                    <Clock size={14} /> Khung giờ:{" "}
-                    <strong>
-                      {item.startTime?.slice(0, 5)} –{" "}
-                      {item.endTime?.slice(0, 5)}
-                    </strong>
-                  </span>
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                      color: "var(--color-primary-dark)",
-                      fontWeight: 600,
-                    }}
-                  >
-                    <User size={14} /> Bệnh nhân:{" "}
-                    {item.patientName || "Bản thân"}
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(`/appointments/${item.id}`);
+          {upcomingAppointments.length > 0 && (
+            <section>
+              <h2
+                style={{
+                  fontSize: "1.05rem",
+                  fontWeight: 700,
+                  marginBottom: "0.75rem",
+                  color: "var(--color-text)",
                 }}
               >
-                <Eye size={15} /> Chi tiết phiếu khám
-              </button>
-            </div>
-          ))}
+                Sắp tới ({upcomingAppointments.length})
+              </h2>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.85rem",
+                }}
+              >
+                {upcomingAppointments.map((appt) =>
+                  renderAppointmentCard(appt),
+                )}
+              </div>
+            </section>
+          )}
+
+          {pastAppointments.length > 0 && (
+            <section>
+              <h2
+                style={{
+                  fontSize: "1.05rem",
+                  fontWeight: 700,
+                  marginBottom: "0.75rem",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                Đã qua ({pastAppointments.length})
+              </h2>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.75rem",
+                }}
+              >
+                {pastAppointments.map((appt) => renderAppointmentCard(appt))}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>

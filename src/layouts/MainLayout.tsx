@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   FileClock,
   FileText,
+  GitCompare,
   Home,
   LayoutDashboard,
   LogOut,
@@ -143,6 +144,11 @@ function getMenuByRole(role?: string): NavGroup[] {
     ];
   }
 
+  const isAdmin = r === "ADMIN";
+  const patientLinksPath = isAdmin
+    ? "/admin/patient-links"
+    : "/staff/patient-links";
+
   const receptionGroups: NavGroup[] = [
     {
       title: "Tiếp đón & Lịch hẹn",
@@ -167,6 +173,11 @@ function getMenuByRole(role?: string): NavGroup[] {
           to: "/staff/patients",
           label: "Hồ sơ bệnh nhân",
           icon: <Users size={18} />,
+        },
+        {
+          to: patientLinksPath,
+          label: "Hồ sơ nghi trùng",
+          icon: <GitCompare size={18} />,
         },
       ],
     },
@@ -231,6 +242,11 @@ function getMenuByRole(role?: string): NavGroup[] {
           to: "/admin/schedules",
           label: "Lịch & Khung giờ",
           icon: <CalendarClock size={18} />,
+        },
+        {
+          to: "/admin/patient-links",
+          label: "Hồ sơ nghi trùng",
+          icon: <GitCompare size={18} />,
         },
         {
           to: "/admin/payments",

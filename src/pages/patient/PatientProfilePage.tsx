@@ -1,312 +1,494 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, FileHeart, Save, UserCheck } from "lucide-react";
-import { patientService, type PatientProfile } from "@/api/patientService";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { AlertCircle, CheckCircle2, Save, UserCircle } from "lucide-react";
+import {
+  patientService,
+  type PatientProfile,
+  type PatientProfilePayload,
+} from "@/api/patientService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
-import axios from "axios";
-
-const EMPTY_PROFILE: PatientProfile = {
-  fullName: "",
-  dateOfBirth: "",
-  gender: "MALE",
-  phone: "",
-  email: "",
-  address: "",
-  identityNumber: "",
-  medicalHistory: "",
-  allergies: "",
-};
+import { GuardianFieldsSection } from "@/components/patient/GuardianFieldsSection";
+import {
+  isUnder14,
+  needsGuardianSupplement,
+  normalizeNullableString,
+  validateProfileWithGuardian,
+  type GuardianFormErrors,
+} from "@/utils/guardian";
 
 export function PatientProfilePage() {
   const { user, updateUser } = useAuth();
   const toast = useToast();
 
-  const [form, setForm] = useState<PatientProfile>({
-    ...EMPTY_PROFILE,
-    fullName: user?.profileId != null ? user.username || "" : "",
-    email: user?.email || "",
-  });
-  const [isNewProfile, setIsNewProfile] = useState(false);
+  const [profile, setProfile] = useState<PatientProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined> & GuardianFormErrors
+  >({});
+
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [gender, setGender] = useState("MALE");
+  const [identityNumber, setIdentityNumber] = useState("");
+  const [insuranceNumber, setInsuranceNumber] = useState("");
+  const [email, setEmail] = useState("");
+  const [address, setAddress] = useState("");
+  const [medicalHistory, setMedicalHistory] = useState("");
+  const [allergies, setAllergies] = useState("");
+
+  const [guardianFullName, setGuardianFullName] = useState("");
+  const [guardianRelationship, setGuardianRelationship] = useState("");
+  const [guardianPhone, setGuardianPhone] = useState("");
+  const [guardianEmail, setGuardianEmail] = useState("");
+  const [guardianIdentityNumber, setGuardianIdentityNumber] = useState("");
+
+  const applyProfileToForm = useCallback(
+    (data: PatientProfile | null) => {
+      setProfile(data);
+      setFullName(data?.fullName || "");
+      setPhone(data?.phone || "");
+      setDateOfBirth(data?.dateOfBirth?.slice(0, 10) || "");
+      setGender(data?.gender || "MALE");
+      setIdentityNumber(
+        data?.identityNumber || data?.identityCard || data?.cccd || "",
+      );
+      setInsuranceNumber(data?.insuranceNumber || "");
+      setEmail(data?.email || user?.email || "");
+      setAddress(data?.address || "");
+      setMedicalHistory(data?.medicalHistory || "");
+      setAllergies(data?.allergies || "");
+
+      setGuardianFullName(data?.guardianFullName || "");
+      setGuardianRelationship(data?.guardianRelationship || "");
+      setGuardianPhone(data?.guardianPhone || "");
+      setGuardianEmail(data?.guardianEmail || "");
+      setGuardianIdentityNumber(data?.guardianIdentityNumber || "");
+    },
+    [user?.email],
+  );
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    patientService
-      .getMyProfile()
-      .then((data) => {
+
+    async function fetchProfile() {
+      setLoading(true);
+      setErrorMsg(null);
+      try {
+        const data = await patientService.getMyProfile();
         if (!active) return;
-        if (data && data.id) {
-          setForm({
-            ...EMPTY_PROFILE,
-            ...data,
-            dateOfBirth: data.dateOfBirth ? data.dateOfBirth.slice(0, 10) : "",
-          });
-          setIsNewProfile(false);
-        } else {
-          setIsNewProfile(true);
+        applyProfileToForm(data);
+        if (data?.id && user?.profileId !== data.id) {
+          updateUser({ profileId: data.id });
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!active) return;
-        if (axios.isAxiosError(err) && err.response?.status === 404) {
-          setIsNewProfile(true);
-        } else {
-          setErrorMsg(extractApiError(err, "Không thể tải hồ sơ bệnh nhân."));
-        }
-      })
-      .finally(() => {
+        setErrorMsg(extractApiError(err, "Không thể tải hồ sơ bệnh nhân."));
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    }
+
+    void fetchProfile();
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [applyProfileToForm, updateUser, user?.profileId]);
+
+  const under14 = isUnder14(dateOfBirth);
+  const showGuardianWarning =
+    profile != null && needsGuardianSupplement(profile);
+
+  const handleGuardianChange = (
+    field:
+      | "guardianFullName"
+      | "guardianRelationship"
+      | "guardianPhone"
+      | "guardianEmail"
+      | "guardianIdentityNumber",
+    value: string,
+  ) => {
+    if (field === "guardianFullName") setGuardianFullName(value);
+    if (field === "guardianRelationship") setGuardianRelationship(value);
+    if (field === "guardianPhone") setGuardianPhone(value);
+    if (field === "guardianEmail") setGuardianEmail(value);
+    if (field === "guardianIdentityNumber") setGuardianIdentityNumber(value);
+
+    setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    setErrorMsg(null);
+  };
+
+  const focusGuardianInput = () => {
+    const el = document.getElementById("patient-profile-form");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const validate = (): boolean => {
+    const errs: Record<string, string | undefined> & GuardianFormErrors = {};
+    if (!fullName.trim()) {
+      errs.fullName = "Vui lòng nhập họ và tên.";
+    }
+    if (!phone.trim()) {
+      errs.phone = "Vui lòng nhập số điện thoại.";
+    } else if (!/^0\d{9,10}$/.test(phone.trim())) {
+      errs.phone = "Số điện thoại phải gồm 10–11 chữ số.";
+    }
+    if (!dateOfBirth) {
+      errs.dateOfBirth = "Vui lòng chọn ngày sinh.";
+    }
+    if (!address.trim()) {
+      errs.address = "Vui lòng nhập địa chỉ.";
+    }
+
+    const guardianErrs = validateProfileWithGuardian({
+      dateOfBirth,
+      identityNumber,
+      guardianFullName,
+      guardianRelationship,
+      guardianPhone,
+      guardianEmail,
+      guardianIdentityNumber,
+    });
+
+    Object.assign(errs, guardianErrs);
+    setFieldErrors(errs);
+    return Object.keys(errs).some((k) => Boolean(errs[k])) === false;
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    setSaving(true);
+    if (!validate()) return;
+
+    const payload: PatientProfilePayload = {
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      dateOfBirth,
+      gender,
+      identityNumber: normalizeNullableString(identityNumber),
+      insuranceNumber: normalizeNullableString(insuranceNumber),
+      email: email.trim(),
+      address: address.trim(),
+      medicalHistory: medicalHistory.trim(),
+      allergies: allergies.trim(),
+      guardianFullName: under14
+        ? normalizeNullableString(guardianFullName)
+        : null,
+      guardianRelationship: under14
+        ? normalizeNullableString(guardianRelationship)
+        : null,
+      guardianPhone: under14 ? normalizeNullableString(guardianPhone) : null,
+      guardianEmail: under14 ? normalizeNullableString(guardianEmail) : null,
+      guardianIdentityNumber: under14
+        ? normalizeNullableString(guardianIdentityNumber)
+        : null,
+    };
+
+    setSubmitting(true);
     try {
-      const saved = isNewProfile
-        ? await patientService.createMyProfile(form)
-        : await patientService.updateMyProfile(form);
-
-      setForm((prev) => ({ ...prev, ...saved }));
-      setIsNewProfile(false);
-      sessionStorage.removeItem("promptPatientProfile");
-
-      // Đồng bộ lại profileId và tên hiển thị (họ tên trong hồ sơ) trên thanh đầu trang
-      const resolvedName = saved?.fullName || form.fullName.trim();
-      updateUser({
-        profileId: saved?.id ?? user?.profileId ?? null,
-        username: resolvedName,
-      });
-
-      toast.success(
-        isNewProfile
-          ? "Tạo hồ sơ bệnh nhân thành công!"
-          : "Cập nhật hồ sơ thành công!",
-      );
+      const saved = profile?.id
+        ? await patientService.updateMyProfile(payload)
+        : await patientService.createMyProfile(payload);
+      applyProfileToForm(saved);
+      if (saved?.id) {
+        updateUser({ profileId: saved.id });
+      }
+      toast.success("Đã lưu hồ sơ bệnh nhân thành công.");
     } catch (err) {
-      setErrorMsg(
-        extractApiError(err, "Lưu hồ sơ thất bại, vui lòng kiểm tra lại."),
-      );
+      setErrorMsg(extractApiError(err, "Không thể lưu hồ sơ bệnh nhân."));
     } finally {
-      setSaving(false);
+      setSubmitting(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="page-container page-narrow">
-        <div className="ui-card">
-          <div
-            className="skeleton-line"
-            style={{ width: "40%", height: 24, marginBottom: 16 }}
-          />
-          <div
-            className="skeleton-line"
-            style={{ height: 42, marginBottom: 12 }}
-          />
-          <div
-            className="skeleton-line"
-            style={{ height: 42, marginBottom: 12 }}
-          />
-          <div className="skeleton-line" style={{ height: 90 }} />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="page-container page-narrow">
+    <div className="page-container page-narrow" id="patient-profile-form">
       <div className="page-header">
         <div>
-          <div className="page-eyebrow">Hồ sơ y tế cá nhân</div>
-          <h1 className="page-title">
-            {isNewProfile ? "Tạo hồ sơ bệnh nhân" : "Hồ sơ của tôi"}
-          </h1>
+          <div className="page-eyebrow">Hồ sơ cá nhân</div>
+          <h1 className="page-title">Hồ sơ bệnh nhân</h1>
           <p className="page-subtitle">
-            {isNewProfile
-              ? "Bạn cần hoàn tất hồ sơ y tế cơ bản trước khi đặt lịch khám bệnh."
-              : "Thông tin này sẽ được sử dụng tự động khi bạn đặt lịch khám."}
+            Thông tin định danh và sức khỏe cơ bản dùng cho các lượt đặt lịch
+            khám
           </p>
         </div>
-        {!isNewProfile && (
-          <span className="ui-badge ui-badge-teal">
-            <UserCheck size={14} style={{ marginRight: 4 }} /> Đã kích hoạt hồ
-            sơ
-          </span>
-        )}
+
+        <span
+          className={`ui-badge ${
+            profile?.id ? "ui-badge-success" : "ui-badge-warning"
+          }`}
+        >
+          {profile?.id ? (
+            <>
+              <CheckCircle2 size={13} style={{ marginRight: 4 }} /> Đã có hồ sơ
+            </>
+          ) : (
+            <>
+              <AlertCircle size={13} style={{ marginRight: 4 }} /> Chưa tạo hồ
+              sơ
+            </>
+          )}
+        </span>
       </div>
 
-      {isNewProfile && (
-        <div className="alert-banner alert-warning">
-          <FileHeart size={19} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>
-            Chào mừng bạn! Vui lòng khai báo thông tin hành chính bên dưới để mở
-            khoá tính năng đặt lịch khám.
-          </span>
+      {showGuardianWarning && (
+        <div
+          className="alert-banner alert-warning"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "0.75rem",
+            flexWrap: "wrap",
+          }}
+        >
+          <span>Cần bổ sung thông tin người giám hộ trước khi đặt lịch</span>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={focusGuardianInput}
+          >
+            Bổ sung
+          </button>
         </div>
       )}
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
-      <form className="ui-card" onSubmit={handleSubmit}>
-        <h3 style={{ fontSize: "1.05rem", marginBottom: "1rem" }}>
-          1. Thông tin hành chính
-        </h3>
-
-        <div className="grid-2">
-          <div className="form-group">
-            <label className="form-label">Họ và tên đầy đủ *</label>
-            <input
-              type="text"
-              required
-              className="form-input"
-              placeholder="Nguyễn Văn A"
-              value={form.fullName}
-              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Số điện thoại liên hệ *</label>
-            <input
-              type="tel"
-              required
-              className="form-input"
-              placeholder="0901234567"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Ngày sinh *</label>
-            <input
-              type="date"
-              required
-              className="form-input"
-              value={form.dateOfBirth}
-              onChange={(e) =>
-                setForm({ ...form, dateOfBirth: e.target.value })
-              }
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Giới tính *</label>
-            <select
-              className="form-select"
-              value={form.gender}
-              onChange={(e) => setForm({ ...form, gender: e.target.value })}
-            >
-              <option value="MALE">Nam</option>
-              <option value="FEMALE">Nữ</option>
-              <option value="OTHER">Khác</option>
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Số CCCD / CMND</label>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="079099001234"
-              value={form.identityNumber || ""}
-              onChange={(e) =>
-                setForm({ ...form, identityNumber: e.target.value })
-              }
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Email nhận phiếu khám</label>
-            <input
-              type="email"
-              className="form-input"
-              placeholder="example@email.com"
-              value={form.email || ""}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-          </div>
-        </div>
-
-        <div className="form-group">
-          <label className="form-label">Địa chỉ thường trú</label>
-          <input
-            type="text"
-            className="form-input"
-            placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
-            value={form.address || ""}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
+      {loading ? (
+        <div className="ui-card">
+          <div
+            className="skeleton-line"
+            style={{ width: "45%", height: 22, marginBottom: 12 }}
           />
+          <div
+            className="skeleton-line"
+            style={{ width: "80%", marginBottom: 8 }}
+          />
+          <div className="skeleton-line" style={{ width: "65%" }} />
         </div>
-
-        <hr
-          style={{
-            border: 0,
-            borderTop: "1px solid var(--color-border)",
-            margin: "1.25rem 0",
-          }}
-        />
-
-        <h3 style={{ fontSize: "1.05rem", marginBottom: "1rem" }}>
-          2. Tiền sử y tế (Không bắt buộc)
-        </h3>
-
-        <div className="grid-2">
-          <div className="form-group">
-            <label className="form-label">Tiền sử bệnh lý</label>
-            <textarea
-              className="form-textarea"
-              placeholder="Ví dụ: Cao huyết áp, tiểu đường, hen suyễn..."
-              value={form.medicalHistory || ""}
-              onChange={(e) =>
-                setForm({ ...form, medicalHistory: e.target.value })
-              }
-            />
+      ) : (
+        <form onSubmit={handleSubmit} className="ui-card" noValidate>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              marginBottom: "1rem",
+              color: "var(--color-primary-dark)",
+              fontWeight: 700,
+            }}
+          >
+            <UserCircle size={20} />
+            <span>Thông tin bệnh nhân</span>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Dị ứng thuốc / thức ăn</label>
-            <textarea
-              className="form-textarea"
-              placeholder="Ví dụ: Dị ứng Penicillin, hải sản..."
-              value={form.allergies || ""}
-              onChange={(e) => setForm({ ...form, allergies: e.target.value })}
-            />
-          </div>
-        </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "0.9rem",
+            }}
+          >
+            <div className="form-group">
+              <label className="form-label">Họ và tên *</label>
+              <input
+                type="text"
+                className="form-input"
+                value={fullName}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  setFieldErrors((p) => ({ ...p, fullName: undefined }));
+                }}
+              />
+              {fieldErrors.fullName && (
+                <div className="form-error">{fieldErrors.fullName}</div>
+              )}
+            </div>
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            marginTop: "0.75rem",
-          }}
-        >
-          <button type="submit" className="btn btn-teal" disabled={saving}>
-            {saving ? (
-              "Đang lưu..."
-            ) : isNewProfile ? (
-              <>
-                <CheckCircle2 size={17} /> Tạo hồ sơ bệnh nhân
-              </>
-            ) : (
-              <>
-                <Save size={17} /> Lưu thay đổi
-              </>
-            )}
-          </button>
-        </div>
-      </form>
+            <div className="form-group">
+              <label className="form-label">Số điện thoại *</label>
+              <input
+                type="tel"
+                className="form-input"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setFieldErrors((p) => ({ ...p, phone: undefined }));
+                }}
+              />
+              {fieldErrors.phone && (
+                <div className="form-error">{fieldErrors.phone}</div>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Ngày sinh *</label>
+              <input
+                type="date"
+                className="form-input"
+                value={dateOfBirth}
+                onChange={(e) => {
+                  setDateOfBirth(e.target.value);
+                  setFieldErrors((p) => ({
+                    ...p,
+                    dateOfBirth: undefined,
+                    identityNumber: undefined,
+                  }));
+                }}
+              />
+              {fieldErrors.dateOfBirth && (
+                <div className="form-error">{fieldErrors.dateOfBirth}</div>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Giới tính</label>
+              <select
+                className="form-select"
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+              >
+                <option value="MALE">Nam</option>
+                <option value="FEMALE">Nữ</option>
+                <option value="OTHER">Khác</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">
+                Số định danh (CCCD/CMND){under14 ? "" : " *"}
+              </label>
+              <input
+                type="text"
+                className="form-input"
+                value={identityNumber}
+                onChange={(e) => {
+                  setIdentityNumber(e.target.value);
+                  setFieldErrors((p) => ({ ...p, identityNumber: undefined }));
+                }}
+                placeholder={
+                  under14
+                    ? "Nếu trẻ đã có số định danh thì nhập"
+                    : "9 hoặc 12 chữ số"
+                }
+              />
+              {under14 && (
+                <div
+                  style={{
+                    fontSize: "0.78rem",
+                    color: "var(--color-text-muted)",
+                    marginTop: 4,
+                  }}
+                >
+                  Nếu trẻ đã có số định danh thì nhập
+                </div>
+              )}
+              {fieldErrors.identityNumber && (
+                <div className="form-error">{fieldErrors.identityNumber}</div>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Số thẻ BHYT</label>
+              <input
+                type="text"
+                className="form-input"
+                value={insuranceNumber}
+                onChange={(e) => setInsuranceNumber(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Email</label>
+              <input
+                type="email"
+                className="form-input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Địa chỉ *</label>
+              <input
+                type="text"
+                className="form-input"
+                value={address}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  setFieldErrors((p) => ({ ...p, address: undefined }));
+                }}
+              />
+              {fieldErrors.address && (
+                <div className="form-error">{fieldErrors.address}</div>
+              )}
+            </div>
+          </div>
+
+          {under14 && (
+            <GuardianFieldsSection
+              guardianFullName={guardianFullName}
+              guardianRelationship={guardianRelationship}
+              guardianPhone={guardianPhone}
+              guardianEmail={guardianEmail}
+              guardianIdentityNumber={guardianIdentityNumber}
+              onChangeField={handleGuardianChange}
+              errors={fieldErrors}
+            />
+          )}
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "0.9rem",
+              marginTop: "0.9rem",
+            }}
+          >
+            <div className="form-group">
+              <label className="form-label">Tiền sử bệnh</label>
+              <input
+                type="text"
+                className="form-input"
+                value={medicalHistory}
+                onChange={(e) => setMedicalHistory(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Dị ứng</label>
+              <input
+                type="text"
+                className="form-input"
+                value={allergies}
+                onChange={(e) => setAllergies(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              marginTop: "0.75rem",
+            }}
+          >
+            <button
+              type="submit"
+              className="btn btn-teal"
+              disabled={submitting}
+            >
+              <Save size={16} />
+              {submitting ? "Đang lưu..." : "Lưu hồ sơ"}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

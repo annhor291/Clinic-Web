@@ -1,73 +1,143 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import axios from "axios";
 import {
   AlertCircle,
   ArrowLeft,
-  CalendarCheck,
+  Calendar,
   Clock,
+  CreditCard,
+  FileText,
   Stethoscope,
   User,
-  Users,
 } from "lucide-react";
 import {
   patientService,
+  type AppointmentItem,
   type DoctorItem,
   type PatientProfile,
+  type RelativeItem,
   type TimeSlotItem,
 } from "@/api/patientService";
 import { BookingSteps } from "@/components/booking/BookingSteps";
-import { CompleteProfileModal } from "@/components/patient/CompleteProfileModal";
-import { useToast } from "@/components/common/useToast";
+import {
+  ConflictWarningBanner,
+  DayAppointmentsPanel,
+  buildConflictWarningSentence,
+  evaluateAppointmentsConflict,
+} from "@/components/booking/BookingConflictChecker";
+import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError } from "@/utils/apiError";
 
 interface BookingLocationState {
   doctor?: DoctorItem;
   slot?: TimeSlotItem;
   appointmentDate?: string;
-  patientId?: number;
+}
+
+function extractRawBackendMessage(err: unknown): string | null {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data as
+      | { message?: unknown; error?: unknown }
+      | string
+      | undefined;
+    if (typeof data === "string" && data.trim()) return data.trim();
+    if (data && typeof data === "object") {
+      if (typeof data.message === "string" && data.message.trim()) {
+        return data.message.trim();
+      }
+      if (typeof data.error === "string" && data.error.trim()) {
+        return data.error.trim();
+      }
+    }
+  }
+  return null;
+}
+
+function isHotlineDuplicateWarning(message: string, status?: number): boolean {
+  if (status !== 400) return false;
+  const lower = message.toLowerCase();
+  const hasPhoneNumber = /(?:\+84|0)\d(?:[\s.-]?\d){7,10}/.test(message);
+  return lower.includes("hotline") || hasPhoneNumber;
+}
+
+function isMissingIdentityError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("số định danh") ||
+    lower.includes("định danh") ||
+    lower.includes("cccd") ||
+    lower.includes("cmnd") ||
+    lower.includes("identity")
+  );
+}
+
+function isSlotTakenError(message: string, status?: number): boolean {
+  if (status === 409) return true;
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("vừa có người đặt") ||
+    lower.includes("slot đã được đặt") ||
+    lower.includes("khung giờ đã được đặt") ||
+    lower.includes("slot này đã được đặt") ||
+    lower.includes("không còn khả dụng") ||
+    lower.includes("đã đầy") ||
+    lower.includes("hết chỗ") ||
+    lower.includes("already booked") ||
+    lower.includes("not available")
+  );
+}
+
+function formatDoctorDisplayName(doctor: DoctorItem): string {
+  const rawName = (doctor.fullName || "").trim();
+  if (/^BS\./i.test(rawName)) return rawName;
+  return `${doctor.degree ? `${doctor.degree}. ` : "BS. "}${rawName}`;
 }
 
 export function BookingConfirmPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const toast = useToast();
+  const { user, updateUser } = useAuth();
 
-  const state = (location.state as BookingLocationState) || {};
-  const { doctor, slot, appointmentDate, patientId: presetPatientId } = state;
+  const state = (location.state as BookingLocationState | null) || {};
+  const { doctor, slot, appointmentDate } = state;
 
   const [myProfile, setMyProfile] = useState<PatientProfile | null>(null);
-  const [relatives, setRelatives] = useState<PatientProfile[]>([]);
-  const [selectedPatientId, setSelectedPatientId] = useState<
-    number | undefined
-  >(presetPatientId);
-  const [note, setNote] = useState("");
+  const [relatives, setRelatives] = useState<RelativeItem[]>([]);
+  const [selectedPatientType, setSelectedPatientType] = useState<
+    "SELF" | "RELATIVE"
+  >("SELF");
+  const [selectedRelativeId, setSelectedRelativeId] = useState<number | null>(
+    null,
+  );
+  const [sameDayAppointments, setSameDayAppointments] = useState<
+    AppointmentItem[]
+  >([]);
+  const [symptoms, setSymptoms] = useState("");
   const [loadingProfiles, setLoadingProfiles] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [ruleError, setRuleError] = useState<string | null>(null);
-  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorIsHotlineWarning, setErrorIsHotlineWarning] = useState(false);
+  const [showCompleteProfileBtn, setShowCompleteProfileBtn] = useState(false);
 
   useEffect(() => {
     let active = true;
     Promise.all([
       patientService.getMyProfile().catch(() => null),
-      patientService.getManagedPatients().catch(() => []),
+      patientService.getRelatives().catch(() => []),
     ])
-      .then(([me, managed]) => {
+      .then(([profile, relList]) => {
         if (!active) return;
-        setMyProfile(me);
-        setRelatives(managed);
-
-        const validPreset =
-          presetPatientId != null &&
-          (me?.id === presetPatientId ||
-            managed.some((rel) => rel.id === presetPatientId));
-
-        if (validPreset) {
-          setSelectedPatientId(presetPatientId);
-        } else if (me?.id) {
-          setSelectedPatientId(me.id);
-        } else if (managed.length > 0 && managed[0].id) {
-          setSelectedPatientId(managed[0].id);
+        setMyProfile(profile);
+        if (profile?.id && user?.profileId !== profile.id) {
+          updateUser({ profileId: profile.id, username: profile.fullName });
+        }
+        setRelatives(relList);
+        if (!profile && relList.length > 0) {
+          setSelectedPatientType("RELATIVE");
+          setSelectedRelativeId(relList[0].id);
+        } else if (relList.length > 0) {
+          setSelectedRelativeId(relList[0].id);
         }
       })
       .finally(() => {
@@ -77,55 +147,156 @@ export function BookingConfirmPage() {
     return () => {
       active = false;
     };
-  }, [presetPatientId]);
+  }, [updateUser, user?.profileId]);
 
-  if (!doctor || !slot) {
+  const activePatientId =
+    selectedPatientType === "RELATIVE" && selectedRelativeId
+      ? selectedRelativeId
+      : myProfile?.id || user?.profileId || undefined;
+
+  const activeProfileName = useMemo(() => {
+    if (selectedPatientType === "RELATIVE" && selectedRelativeId) {
+      const found = relatives.find((r) => r.id === selectedRelativeId);
+      if (found?.fullName) return found.fullName;
+    }
+    return myProfile?.fullName || user?.username || "Bệnh nhân";
+  }, [
+    selectedPatientType,
+    selectedRelativeId,
+    relatives,
+    myProfile?.fullName,
+    user?.username,
+  ]);
+
+  useEffect(() => {
+    if (!appointmentDate || !activePatientId) {
+      setSameDayAppointments([]);
+      return;
+    }
+
+    let active = true;
+    patientService
+      .getMyAppointments({ date: appointmentDate, size: 50 })
+      .then((list) => {
+        if (!active) return;
+        const filtered = list.filter((item) => {
+          const st = (item.status || "").toUpperCase();
+          const isRelevantStatus = st === "PENDING" || st === "CONFIRMED";
+          const isSameDate =
+            !item.appointmentDate || item.appointmentDate === appointmentDate;
+          const isSamePatient =
+            item.patientId != null
+              ? Number(item.patientId) === Number(activePatientId)
+              : selectedPatientType === "SELF";
+          return isRelevantStatus && isSameDate && isSamePatient;
+        });
+        setSameDayAppointments(filtered);
+      })
+      .catch(() => {
+        if (active) setSameDayAppointments([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [appointmentDate, activePatientId, selectedPatientType]);
+
+  const evaluatedDayAppointments = useMemo(
+    () =>
+      evaluateAppointmentsConflict(
+        sameDayAppointments,
+        slot?.startTime,
+        slot?.endTime,
+      ),
+    [sameDayAppointments, slot?.startTime, slot?.endTime],
+  );
+
+  const firstConflict = useMemo(
+    () =>
+      evaluatedDayAppointments.find((item) => item.conflictKind !== null) ||
+      null,
+    [evaluatedDayAppointments],
+  );
+
+  if (!doctor || !slot || !appointmentDate) {
     return (
       <div className="page-container page-narrow">
         <div className="ui-card state-box">
-          <h3>Chưa có thông tin khung giờ đặt khám</h3>
+          <AlertCircle size={36} />
+          <h3>Chưa có thông tin khung giờ khám</h3>
           <p>Vui lòng chọn bác sĩ và khung giờ khám trước khi xác nhận.</p>
           <Link to="/doctors" className="btn btn-teal">
-            Chọn bác sĩ ngay
+            Chọn bác sĩ & khung giờ
           </Link>
         </div>
       </div>
     );
   }
 
-  const handleConfirmBooking = async (e: FormEvent) => {
-    e.preventDefault();
-    setRuleError(null);
+  const handleBackToSlots = (conflictMessage?: string) => {
+    navigate(
+      `/doctors/${doctor.id}?date=${encodeURIComponent(appointmentDate)}`,
+      {
+        state: {
+          appointmentDate,
+          selectedSlotId: conflictMessage ? undefined : slot.id,
+          slotConflictMessage: conflictMessage,
+        },
+      },
+    );
+  };
 
-    if (!myProfile?.id && !selectedPatientId) {
-      setRuleError(
-        "Bạn cần hoàn thiện hồ sơ bệnh nhân mới có thể đặt lịch khám.",
-      );
-      setShowProfileModal(true);
-      return;
-    }
+  const hasValidProfile = Boolean(
+    myProfile?.id || user?.profileId || relatives.length > 0,
+  );
 
+  const handleConfirmBooking = async () => {
+    if (firstConflict) return;
+    setErrorMsg(null);
+    setErrorIsHotlineWarning(false);
+    setShowCompleteProfileBtn(false);
     setSubmitting(true);
+
     try {
       const created = await patientService.createAppointment({
-        patientId: selectedPatientId ?? myProfile?.id,
+        doctorId: doctor.id,
         timeSlotId: slot.id,
-        note: note.trim() || undefined,
+        appointmentDate,
+        patientId: activePatientId,
+        symptoms: symptoms.trim() || undefined,
       });
 
-      toast.success(
-        "Đặt lịch thành công! Vui lòng hoàn tất thanh toán để giữ chỗ.",
-      );
-      navigate("/payment/result", {
-        replace: true,
-        state: { appointment: created },
+      const bookingId = created?.id;
+      if (!bookingId) {
+        navigate("/appointments");
+        return;
+      }
+
+      navigate(`/appointments/${bookingId}`, {
+        state: { justBooked: true },
       });
     } catch (err) {
-      setRuleError(
-        extractApiError(
-          err,
-          "Không thể đặt lịch do vi phạm quy tắc đặt khám (trùng lịch hoặc vượt giới hạn lượt trong ngày).",
-        ),
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      const rawMsg = extractRawBackendMessage(err);
+      const displayMsg =
+        rawMsg ||
+        extractApiError(err, "Đặt lịch khám thất bại. Vui lòng thử lại.");
+
+      if (isSlotTakenError(displayMsg, status)) {
+        await patientService
+          .getTimeSlots(doctor.id, appointmentDate)
+          .catch(() => []);
+        handleBackToSlots(
+          "Khung giờ này vừa có người đặt, vui lòng chọn khung giờ khác",
+        );
+        return;
+      }
+
+      const isHotline = isHotlineDuplicateWarning(displayMsg, status);
+      setErrorIsHotlineWarning(isHotline);
+      setErrorMsg(displayMsg);
+      setShowCompleteProfileBtn(
+        !isHotline && isMissingIdentityError(displayMsg),
       );
     } finally {
       setSubmitting(false);
@@ -138,284 +309,281 @@ export function BookingConfirmPage() {
         type="button"
         className="btn btn-ghost btn-sm"
         style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-        onClick={() => navigate(-1)}
+        onClick={() => handleBackToSlots()}
       >
-        <ArrowLeft size={16} /> Chọn lại khung giờ
+        <ArrowLeft size={16} /> Đổi khung giờ khác
       </button>
 
       <BookingSteps currentStep={3} />
 
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Bước cuối</div>
-          <h1 className="page-title">Xác nhận thông tin đặt khám</h1>
-        </div>
-      </div>
-
-      {ruleError && (
-        <div
-          className="alert-banner alert-danger"
-          style={{ padding: "1rem 1.15rem" }}
-        >
-          <AlertCircle size={20} style={{ flexShrink: 0, marginTop: 2 }} />
+      {!loadingProfiles && !hasValidProfile && (
+        <div className="alert-banner alert-warning">
+          <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <div style={{ fontWeight: 700, marginBottom: 2 }}>
-              Không thể hoàn tất đặt lịch
-            </div>
-            <div>{ruleError}</div>
+            <strong>Bạn chưa kích hoạt hồ sơ bệnh nhân:</strong> Vui lòng{" "}
+            <Link
+              to="/profile"
+              style={{
+                fontWeight: 700,
+                color: "inherit",
+                textDecoration: "underline",
+              }}
+            >
+              cập nhật hồ sơ bệnh nhân
+            </Link>{" "}
+            hoặc{" "}
+            <Link
+              to="/relatives"
+              style={{
+                fontWeight: 700,
+                color: "inherit",
+                textDecoration: "underline",
+              }}
+            >
+              thêm hồ sơ người thân
+            </Link>{" "}
+            trước khi hoàn tất đặt lịch.
           </div>
         </div>
       )}
 
-      {/* Tóm tắt lịch khám */}
-      <div
-        className="ui-card"
-        style={{
-          marginBottom: "1.25rem",
-          background: "var(--color-surface-subtle)",
-          borderColor: "var(--color-primary)",
-        }}
-      >
-        <h3
-          style={{
-            fontSize: "1rem",
-            marginBottom: "0.85rem",
-            color: "var(--color-primary-dark)",
-          }}
+      {errorMsg && (
+        <div
+          className={`alert-banner ${errorIsHotlineWarning ? "alert-warning" : "alert-danger"}`}
+          style={
+            errorIsHotlineWarning
+              ? {
+                  border: "2px solid #eab308",
+                  background: "#fef9c3",
+                  color: "#713f12",
+                  fontWeight: 600,
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: "0.65rem",
+                }
+              : {
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "0.75rem",
+                }
+          }
         >
-          Thông tin ca khám đã chọn
-        </h3>
-        <div className="grid-2" style={{ gap: "0.85rem" }}>
-          <div style={{ display: "flex", gap: "0.6rem" }}>
-            <Stethoscope size={18} color="var(--color-primary)" />
-            <div>
-              <div
-                style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}
-              >
-                Bác sĩ phụ trách
-              </div>
-              <div style={{ fontWeight: 700 }}>
-                {doctor.degree ? `${doctor.degree}. ` : "BS. "}
-                {doctor.fullName}
-              </div>
-              <div
-                style={{ fontSize: "0.82rem", color: "var(--color-primary)" }}
-              >
-                {doctor.specialtyName}
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", gap: "0.6rem" }}>
-            <Clock size={18} color="var(--color-primary)" />
-            <div>
-              <div
-                style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}
-              >
-                Thời gian khám
-              </div>
-              <div style={{ fontWeight: 700 }}>
-                {slot.startTime?.slice(0, 5)} – {slot.endTime?.slice(0, 5)}
-              </div>
-              <div style={{ fontSize: "0.85rem" }}>Ngày {appointmentDate}</div>
-            </div>
-          </div>
-        </div>
-
-        {doctor.consultationFee != null && (
-          <div
-            style={{
-              marginTop: "0.85rem",
-              paddingTop: "0.75rem",
-              borderTop: "1px dashed var(--color-border)",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <span
-              style={{ fontSize: "0.9rem", color: "var(--color-text-muted)" }}
+          <AlertCircle size={19} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span style={{ whiteSpace: "pre-line", flex: 1 }}>{errorMsg}</span>
+          {showCompleteProfileBtn && (
+            <button
+              type="button"
+              className="btn btn-teal btn-sm"
+              onClick={() => navigate("/profile")}
             >
-              Chi phí khám dự kiến:
-            </span>
-            <strong
-              style={{ fontSize: "1.1rem", color: "var(--color-primary-dark)" }}
-            >
-              {doctor.consultationFee.toLocaleString("vi-VN")} đ
-            </strong>
-          </div>
-        )}
-      </div>
-
-      {/* Form chọn người khám & ghi chú */}
-      <form className="ui-card" onSubmit={handleConfirmBooking}>
-        <div className="form-group">
-          <label className="form-label">Người đến khám *</label>
-          {loadingProfiles ? (
-            <div className="skeleton-line" style={{ height: 42 }} />
-          ) : !myProfile?.id && relatives.length === 0 ? (
-            <div
-              className="alert-banner alert-warning"
-              style={{
-                marginBottom: 0,
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "0.75rem",
-              }}
-            >
-              <span>Bạn cần hoàn thiện hồ sơ bệnh nhân mới đặt được lịch.</span>
-              <button
-                type="button"
-                className="btn btn-teal btn-sm"
-                onClick={() => setShowProfileModal(true)}
-              >
-                Hoàn thiện hồ sơ ngay
-              </button>
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "0.6rem",
-              }}
-            >
-              {myProfile?.id && (
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.75rem",
-                    padding: "0.75rem 1rem",
-                    borderRadius: "var(--radius-sm)",
-                    border:
-                      selectedPatientId === myProfile.id
-                        ? "2px solid var(--color-primary)"
-                        : "1px solid var(--color-border)",
-                    background:
-                      selectedPatientId === myProfile.id
-                        ? "var(--color-primary-light)"
-                        : "var(--color-surface)",
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="patientChoice"
-                    checked={selectedPatientId === myProfile.id}
-                    onChange={() => setSelectedPatientId(myProfile.id)}
-                  />
-                  <User size={18} color="var(--color-primary)" />
-                  <div>
-                    <div style={{ fontWeight: 700 }}>
-                      {myProfile.fullName} (Bản thân)
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "0.82rem",
-                        color: "var(--color-text-muted)",
-                      }}
-                    >
-                      SĐT: {myProfile.phone}
-                    </div>
-                  </div>
-                </label>
-              )}
-
-              {relatives.map((rel) => (
-                <label
-                  key={rel.id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.75rem",
-                    padding: "0.75rem 1rem",
-                    borderRadius: "var(--radius-sm)",
-                    border:
-                      selectedPatientId === rel.id
-                        ? "2px solid var(--color-primary)"
-                        : "1px solid var(--color-border)",
-                    background:
-                      selectedPatientId === rel.id
-                        ? "var(--color-primary-light)"
-                        : "var(--color-surface)",
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="patientChoice"
-                    checked={selectedPatientId === rel.id}
-                    onChange={() => setSelectedPatientId(rel.id)}
-                  />
-                  <Users size={18} color="var(--color-primary)" />
-                  <div>
-                    <div style={{ fontWeight: 700 }}>
-                      {rel.fullName}{" "}
-                      <span
-                        style={{
-                          fontWeight: 500,
-                          color: "var(--color-text-muted)",
-                        }}
-                      >
-                        ({rel.relationship || "Người thân"})
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "0.82rem",
-                        color: "var(--color-text-muted)",
-                      }}
-                    >
-                      SĐT: {rel.phone}
-                    </div>
-                  </div>
-                </label>
-              ))}
-            </div>
+              Bổ sung hồ sơ
+            </button>
           )}
         </div>
+      )}
+
+      {/* Summary Card */}
+      <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
+        <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>
+          Thông tin lịch khám đã chọn
+        </h3>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gap: "0.9rem",
+            padding: "1rem",
+            background: "var(--color-surface-subtle)",
+            borderRadius: "var(--radius-md)",
+            border: "1px solid var(--color-border)",
+          }}
+        >
+          <div>
+            <div
+              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+            >
+              <Stethoscope size={13} /> Bác sĩ phụ trách
+            </div>
+            <div style={{ fontWeight: 700, marginTop: 2 }}>
+              {formatDoctorDisplayName(doctor)}
+            </div>
+            <div
+              style={{ fontSize: "0.82rem", color: "var(--color-text-muted)" }}
+            >
+              {doctor.specialtyName}
+            </div>
+          </div>
+
+          <div>
+            <div
+              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+            >
+              <Calendar size={13} /> Ngày khám
+            </div>
+            <div style={{ fontWeight: 700, marginTop: 2 }}>
+              {appointmentDate}
+            </div>
+          </div>
+
+          <div>
+            <div
+              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+            >
+              <Clock size={13} /> Khung giờ khám
+            </div>
+            <div style={{ fontWeight: 700, marginTop: 2 }}>
+              {slot.startTime?.slice(0, 5)} – {slot.endTime?.slice(0, 5)}
+            </div>
+          </div>
+
+          <div>
+            <div
+              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+            >
+              <CreditCard size={13} /> Phí khám dự kiến
+            </div>
+            <div
+              style={{
+                fontWeight: 800,
+                color: "var(--color-primary-dark)",
+                marginTop: 2,
+              }}
+            >
+              {doctor.consultationFee != null
+                ? `${doctor.consultationFee.toLocaleString("vi-VN")} đ`
+                : "Thanh toán tại phòng khám"}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Lịch hẹn khác của hồ sơ này trong ngày */}
+      <DayAppointmentsPanel
+        appointmentDate={appointmentDate}
+        evaluatedAppointments={evaluatedDayAppointments}
+      />
+
+      {/* Patient Selection & Symptoms */}
+      <div className="ui-card">
+        <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>
+          <User size={18} style={{ verticalAlign: "-3px", marginRight: 6 }} />
+          Người đến khám & Triệu chứng
+        </h3>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="booking-note">
-            Triệu chứng / Ghi chú cho bác sĩ
+          <label className="form-label">Đặt lịch cho</label>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${selectedPatientType === "SELF" ? "btn-teal" : "btn-outline"}`}
+              onClick={() => {
+                setSelectedPatientType("SELF");
+                setErrorMsg(null);
+              }}
+              disabled={!myProfile && !user?.profileId}
+            >
+              Bản thân (
+              {myProfile?.fullName || user?.username || "Chưa có hồ sơ"})
+            </button>
+
+            {relatives.length > 0 && (
+              <button
+                type="button"
+                className={`btn btn-sm ${selectedPatientType === "RELATIVE" ? "btn-teal" : "btn-outline"}`}
+                onClick={() => {
+                  setSelectedPatientType("RELATIVE");
+                  setErrorMsg(null);
+                }}
+              >
+                Người thân ({relatives.length} hồ sơ)
+              </button>
+            )}
+
+            <Link to="/relatives" className="btn btn-ghost btn-sm">
+              + Thêm hồ sơ người thân
+            </Link>
+          </div>
+        </div>
+
+        {selectedPatientType === "RELATIVE" && relatives.length > 0 && (
+          <div className="form-group">
+            <label className="form-label">Chọn hồ sơ người thân</label>
+            <select
+              className="form-select"
+              value={selectedRelativeId ?? ""}
+              onChange={(e) => {
+                setSelectedRelativeId(Number(e.target.value));
+                setErrorMsg(null);
+              }}
+            >
+              {relatives.map((rel) => (
+                <option key={rel.id} value={rel.id}>
+                  {rel.fullName}{" "}
+                  {rel.relationship ? `(${rel.relationship})` : ""} –{" "}
+                  {rel.phone || "Chưa có SĐT"}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="form-group">
+          <label className="form-label">
+            <FileText
+              size={14}
+              style={{ verticalAlign: "-2px", marginRight: 4 }}
+            />
+            Triệu chứng / Lý do khám (không bắt buộc)
           </label>
           <textarea
-            id="booking-note"
             className="form-textarea"
-            placeholder="Mô tả ngắn gọn triệu chứng hiện tại hoặc yêu cầu đặc biệt..."
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
+            placeholder="Mô tả ngắn gọn triệu chứng, thời gian khởi phát hoặc ghi chú cho bác sĩ..."
+            value={symptoms}
+            onChange={(e) => setSymptoms(e.target.value)}
           />
         </div>
 
-        <button
-          type="submit"
-          className="btn btn-primary btn-block"
-          style={{ padding: "0.85rem", fontSize: "1rem" }}
-          disabled={submitting || loadingProfiles}
-        >
-          <CalendarCheck size={18} />
-          {submitting
-            ? "Đang tạo lịch hẹn..."
-            : "Xác nhận đặt lịch & Chuyển thanh toán"}
-        </button>
-      </form>
+        {firstConflict && (
+          <ConflictWarningBanner
+            warningText={buildConflictWarningSentence(
+              firstConflict,
+              slot.startTime,
+              slot.endTime,
+              activeProfileName,
+            )}
+            onChangeSlot={() => handleBackToSlots()}
+          />
+        )}
 
-      <CompleteProfileModal
-        open={showProfileModal}
-        mode="booking_required"
-        onClose={() => setShowProfileModal(false)}
-        onCompleted={(createdProfile) => {
-          setMyProfile(createdProfile);
-          if (createdProfile.id) {
-            setSelectedPatientId(createdProfile.id);
-          }
-          setRuleError(null);
-        }}
-      />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "flex-end",
+            gap: "0.75rem",
+            marginTop: "1rem",
+          }}
+        >
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => handleBackToSlots()}
+          >
+            Quay lại
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={submitting || !hasValidProfile || Boolean(firstConflict)}
+            onClick={handleConfirmBooking}
+            style={{ padding: "0.75rem 1.75rem" }}
+          >
+            {submitting ? "Đang đặt lịch..." : "Xác nhận đặt lịch"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

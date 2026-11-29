@@ -1,15 +1,27 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Calendar, CalendarClock, Clock } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Stethoscope,
+} from "lucide-react";
 import {
   patientService,
   type AppointmentItem,
   type TimeSlotItem,
 } from "@/api/patientService";
-import { useToast } from "@/components/common/useToast";
+import { TimeSlotSeatGrid } from "@/components/booking/TimeSlotSeatGrid";
+import {
+  ConflictWarningBanner,
+  DayAppointmentsPanel,
+  buildConflictWarningSentence,
+  evaluateAppointmentsConflict,
+} from "@/components/booking/BookingConflictChecker";
 import { extractApiError } from "@/utils/apiError";
-
-const MAX_RESCHEDULE_REASON_LEN = 500;
 
 function getTodayISO(): string {
   const now = new Date();
@@ -17,32 +29,79 @@ function getTodayISO(): string {
   return new Date(now.getTime() - offset * 60000).toISOString().slice(0, 10);
 }
 
-export function RescheduleAppointmentPage() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const toast = useToast();
+function extractRawBackendMessage(err: unknown): string | null {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data as
+      | { message?: unknown; error?: unknown }
+      | string
+      | undefined;
+    if (typeof data === "string" && data.trim()) return data.trim();
+    if (data && typeof data === "object") {
+      if (typeof data.message === "string" && data.message.trim()) {
+        return data.message.trim();
+      }
+      if (typeof data.error === "string" && data.error.trim()) {
+        return data.error.trim();
+      }
+    }
+  }
+  return null;
+}
 
-  const [appointment, setAppointment] = useState<AppointmentItem | null>(null);
-  const [newDate, setNewDate] = useState(getTodayISO());
+function isSlotTakenError(message: string, status?: number): boolean {
+  if (status === 409) return true;
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("vừa có người đặt") ||
+    lower.includes("slot đã được đặt") ||
+    lower.includes("khung giờ đã được đặt") ||
+    lower.includes("slot này đã được đặt") ||
+    lower.includes("không còn khả dụng") ||
+    lower.includes("đã đầy") ||
+    lower.includes("hết chỗ") ||
+    lower.includes("already booked") ||
+    lower.includes("not available")
+  );
+}
+
+export function RescheduleAppointmentPage() {
+  const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const slotSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const initialAppt =
+    (location.state as { appointment?: AppointmentItem } | null)?.appointment ||
+    null;
+
+  const [appointment, setAppointment] = useState<AppointmentItem | null>(
+    initialAppt,
+  );
+  const [newDate, setNewDate] = useState<string>(
+    initialAppt?.appointmentDate || getTodayISO(),
+  );
   const [slots, setSlots] = useState<TimeSlotItem[]>([]);
-  const [selectedSlot, setSelectedSlot] = useState<TimeSlotItem | null>(null);
+  const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
+  const [sameDayAppointments, setSameDayAppointments] = useState<
+    AppointmentItem[]
+  >([]);
   const [reason, setReason] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loadingAppt, setLoadingAppt] = useState(!initialAppt);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!id) return;
+    if (initialAppt || !id) return;
     let active = true;
+    setLoadingAppt(true);
     patientService
       .getAppointmentById(id)
       .then((data) => {
         if (!active) return;
         setAppointment(data);
-        if (data.appointmentDate && data.appointmentDate >= getTodayISO()) {
-          setNewDate(data.appointmentDate);
-        }
+        if (data.appointmentDate) setNewDate(data.appointmentDate);
       })
       .catch((err) => {
         if (active)
@@ -51,67 +110,140 @@ export function RescheduleAppointmentPage() {
           );
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadingAppt(false);
       });
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, initialAppt]);
+
+  const fetchSlotsForDate = async (doctorId: number, date: string) => {
+    setLoadingSlots(true);
+    try {
+      const list = await patientService.getTimeSlots(doctorId, date);
+      setSlots(list);
+    } catch (err) {
+      setSlots([]);
+      setErrorMsg(extractApiError(err, "Không thể tải khung giờ mới."));
+    } finally {
+      setLoadingSlots(false);
+    }
+  };
 
   useEffect(() => {
     if (!appointment?.doctorId || !newDate) return;
-    let active = true;
-    setLoadingSlots(true);
-    setSelectedSlot(null);
-    patientService
-      .getTimeSlots(appointment.doctorId, newDate)
-      .then((list) => {
-        if (active) setSlots(list);
-      })
-      .catch((err) => {
-        if (active)
-          setErrorMsg(extractApiError(err, "Không thể tải khung giờ trống."));
-      })
-      .finally(() => {
-        if (active) setLoadingSlots(false);
-      });
-    return () => {
-      active = false;
-    };
+    setSelectedSlotId(null);
+    fetchSlotsForDate(appointment.doctorId, newDate);
   }, [appointment?.doctorId, newDate]);
 
-  const handleConfirmReschedule = async () => {
-    if (!appointment || !selectedSlot) return;
-    if (reason.trim().length > MAX_RESCHEDULE_REASON_LEN) {
-      setErrorMsg(
-        `Lý do đổi lịch không được vượt quá ${MAX_RESCHEDULE_REASON_LEN} ký tự.`,
-      );
+  useEffect(() => {
+    if (!appointment || !newDate) {
+      setSameDayAppointments([]);
       return;
     }
 
+    let active = true;
+    patientService
+      .getMyAppointments({ date: newDate, size: 50 })
+      .then((list) => {
+        if (!active) return;
+        const filtered = list.filter((item) => {
+          if (Number(item.id) === Number(appointment.id)) return false;
+          const st = (item.status || "").toUpperCase();
+          const isRelevantStatus = st === "PENDING" || st === "CONFIRMED";
+          const isSameDate =
+            !item.appointmentDate || item.appointmentDate === newDate;
+          const isSamePatient =
+            appointment.patientId != null && item.patientId != null
+              ? Number(item.patientId) === Number(appointment.patientId)
+              : true;
+          return isRelevantStatus && isSameDate && isSamePatient;
+        });
+        setSameDayAppointments(filtered);
+      })
+      .catch(() => {
+        if (active) setSameDayAppointments([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [appointment, newDate]);
+
+  const selectedSlot = useMemo(
+    () => slots.find((s) => s.id === selectedSlotId) || null,
+    [slots, selectedSlotId],
+  );
+
+  const evaluatedDayAppointments = useMemo(
+    () =>
+      evaluateAppointmentsConflict(
+        sameDayAppointments,
+        selectedSlot?.startTime,
+        selectedSlot?.endTime,
+      ),
+    [sameDayAppointments, selectedSlot?.startTime, selectedSlot?.endTime],
+  );
+
+  const firstConflict = useMemo(
+    () =>
+      evaluatedDayAppointments.find((item) => item.conflictKind !== null) ||
+      null,
+    [evaluatedDayAppointments],
+  );
+
+  const handleReschedule = async () => {
+    if (!appointment || !selectedSlotId || !newDate || firstConflict) return;
     setSubmitting(true);
     setErrorMsg(null);
     try {
       await patientService.rescheduleAppointment(
         appointment.id,
-        selectedSlot.id,
+        selectedSlotId,
         newDate,
         reason.trim() || undefined,
       );
-      toast.success("Đổi lịch khám thành công!");
-      navigate(`/appointments/${appointment.id}`, { replace: true });
+      navigate(`/appointments/${appointment.id}`);
     } catch (err) {
-      setErrorMsg(extractApiError(err, "Không thể đổi sang khung giờ này."));
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      const rawMsg = extractRawBackendMessage(err);
+      const displayMsg =
+        rawMsg || extractApiError(err, "Không thể đổi sang khung giờ đã chọn.");
+
+      if (isSlotTakenError(displayMsg, status) && appointment.doctorId) {
+        setSelectedSlotId(null);
+        setErrorMsg(
+          "Khung giờ này vừa có người đặt, vui lòng chọn khung giờ khác",
+        );
+        await fetchSlotsForDate(appointment.doctorId, newDate);
+        return;
+      }
+
+      setErrorMsg(displayMsg);
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (loading) {
+  if (loadingAppt) {
     return (
       <div className="page-container page-narrow">
         <div className="ui-card">
-          <div className="skeleton-line" style={{ height: 80 }} />
+          <div className="skeleton-line" style={{ height: 180 }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!appointment) {
+    return (
+      <div className="page-container page-narrow">
+        <div className="ui-card state-box">
+          <AlertCircle size={36} />
+          <h3>Không tìm thấy lịch hẹn cần đổi</h3>
+          <Link to="/appointments" className="btn btn-teal">
+            Quay lại danh sách
+          </Link>
         </div>
       </div>
     );
@@ -119,165 +251,162 @@ export function RescheduleAppointmentPage() {
 
   return (
     <div className="page-container page-narrow">
-      <button
-        type="button"
+      <Link
+        to={`/appointments/${appointment.id}`}
         className="btn btn-ghost btn-sm"
         style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-        onClick={() => navigate(`/appointments/${id}`)}
       >
         <ArrowLeft size={16} /> Quay lại chi tiết lịch hẹn
-      </button>
+      </Link>
 
       <div className="page-header">
         <div>
           <div className="page-eyebrow">Thay đổi thời gian khám</div>
           <h1 className="page-title">Đổi lịch khám</h1>
-          {appointment && (
-            <p className="page-subtitle">
-              Lịch hiện tại: <strong>BS. {appointment.doctorName}</strong> •
-              Ngày {appointment.appointmentDate} (
-              {appointment.startTime?.slice(0, 5)} –{" "}
-              {appointment.endTime?.slice(0, 5)})
-            </p>
-          )}
+          <p className="page-subtitle">
+            Mã phiếu: {appointment.bookingCode || `#${appointment.id}`}
+          </p>
         </div>
       </div>
 
-      {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
+      {errorMsg && (
+        <div
+          className="alert-banner alert-danger"
+          style={{ whiteSpace: "pre-line" }}
+        >
+          {errorMsg}
+        </div>
+      )}
 
-      <div className="ui-card">
+      {/* Current Appointment Summary */}
+      <div
+        className="ui-card"
+        style={{
+          marginBottom: "1.25rem",
+          background: "var(--color-surface-subtle)",
+        }}
+      >
         <div
           style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "1rem",
-            marginBottom: "1.25rem",
+            fontSize: "0.8rem",
+            fontWeight: 700,
+            color: "var(--color-text-muted)",
+            marginBottom: "0.5rem",
           }}
         >
-          <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
-            Chọn ngày và khung giờ mới
-          </h3>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Calendar size={18} color="var(--color-primary)" />
-            <input
-              type="date"
-              className="form-input"
-              style={{ width: "auto" }}
-              min={getTodayISO()}
-              value={newDate}
-              onChange={(e) => setNewDate(e.target.value)}
-            />
+          LỊCH HẸN HIỆN TẠI
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "1.5rem" }}>
+          <div>
+            <Stethoscope size={14} />{" "}
+            <strong>
+              {appointment.doctorDegree ? `${appointment.doctorDegree}. ` : ""}
+              {appointment.doctorName}
+            </strong>
+          </div>
+          <div>
+            <Calendar size={14} /> Ngày cũ:{" "}
+            <strong>{appointment.appointmentDate}</strong>
+          </div>
+          <div>
+            <Clock size={14} /> Giờ cũ:{" "}
+            <strong>
+              {appointment.startTime?.slice(0, 5)} –{" "}
+              {appointment.endTime?.slice(0, 5)}
+            </strong>
           </div>
         </div>
+      </div>
 
-        {loadingSlots ? (
-          <div className="grid-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="skeleton-line" style={{ height: 46 }} />
-            ))}
-          </div>
-        ) : slots.length === 0 ? (
-          <div className="state-box" style={{ padding: "2rem 1rem" }}>
-            <Clock size={28} />
-            <h4>Không có khung giờ trống trong ngày này</h4>
-            <p>Vui lòng chọn ngày khám khác.</p>
-          </div>
-        ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))",
-              gap: "0.7rem",
+      {/* Lịch hẹn khác của hồ sơ này trong ngày */}
+      <DayAppointmentsPanel
+        appointmentDate={newDate}
+        evaluatedAppointments={evaluatedDayAppointments}
+      />
+
+      {/* New Date & Slot Picker */}
+      <div className="ui-card" ref={slotSectionRef}>
+        <div className="form-group">
+          <label className="form-label">Chọn ngày khám mới *</label>
+          <input
+            type="date"
+            className="form-input"
+            min={getTodayISO()}
+            value={newDate}
+            onChange={(e) => {
+              setNewDate(e.target.value);
+              setErrorMsg(null);
             }}
-          >
-            {slots.map((slot) => {
-              const isOpen =
-                slot.available !== false &&
-                slot.isAvailable !== false &&
-                (slot.remainingCapacity === undefined ||
-                  slot.remainingCapacity > 0);
-              const isSelected = selectedSlot?.id === slot.id;
-
-              return (
-                <button
-                  key={slot.id}
-                  type="button"
-                  disabled={!isOpen}
-                  onClick={() => setSelectedSlot(slot)}
-                  style={{
-                    padding: "0.75rem 0.65rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: isSelected
-                      ? "2px solid var(--color-primary)"
-                      : "1px solid var(--color-border)",
-                    background: !isOpen
-                      ? "#f1f4f3"
-                      : isSelected
-                        ? "var(--color-primary-light)"
-                        : "var(--color-surface)",
-                    color: !isOpen
-                      ? "#9aa8a4"
-                      : isSelected
-                        ? "var(--color-primary-dark)"
-                        : "var(--color-text)",
-                    fontWeight: 700,
-                    cursor: isOpen ? "pointer" : "not-allowed",
-                  }}
-                >
-                  {slot.startTime?.slice(0, 5)} – {slot.endTime?.slice(0, 5)}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="form-group" style={{ marginTop: "1.35rem" }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <label className="form-label" htmlFor="reschedule-reason">
-              Lý do đổi lịch (không bắt buộc)
-            </label>
-            <span
-              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
-            >
-              {reason.length}/{MAX_RESCHEDULE_REASON_LEN}
-            </span>
-          </div>
-          <textarea
-            id="reschedule-reason"
-            maxLength={MAX_RESCHEDULE_REASON_LEN}
-            className="form-textarea"
-            rows={3}
-            placeholder="Nhập lý do đổi lịch khám nếu cần..."
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            disabled={submitting}
+            style={{ maxWidth: 240 }}
           />
         </div>
 
+        <div className="form-group">
+          <label className="form-label">Chọn khung giờ mới *</label>
+          <TimeSlotSeatGrid
+            slots={slots}
+            selectedDate={newDate}
+            selectedSlotId={selectedSlotId}
+            currentSlot={{
+              appointmentDate: appointment.appointmentDate,
+              startTime: appointment.startTime,
+              endTime: appointment.endTime,
+            }}
+            loading={loadingSlots}
+            onSelectSlot={(slot) => {
+              setSelectedSlotId(slot.id);
+              setErrorMsg(null);
+            }}
+          />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label">Lý do đổi lịch (không bắt buộc)</label>
+          <input
+            type="text"
+            className="form-input"
+            placeholder="Ví dụ: Bận công việc đột xuất..."
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+
+        {firstConflict && selectedSlot && (
+          <ConflictWarningBanner
+            warningText={buildConflictWarningSentence(
+              firstConflict,
+              selectedSlot.startTime,
+              selectedSlot.endTime,
+              appointment.patientName || "Bệnh nhân",
+            )}
+            onChangeSlot={() => {
+              setSelectedSlotId(null);
+              slotSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+            }}
+          />
+        )}
+
         <div
           style={{
-            marginTop: "1.25rem",
-            paddingTop: "1rem",
-            borderTop: "1px solid var(--color-border)",
             display: "flex",
             justifyContent: "flex-end",
+            gap: "0.75rem",
+            marginTop: "1rem",
           }}
         >
+          <Link
+            to={`/appointments/${appointment.id}`}
+            className="btn btn-secondary"
+          >
+            Huỷ bỏ
+          </Link>
           <button
             type="button"
             className="btn btn-primary"
-            disabled={!selectedSlot || submitting}
-            onClick={handleConfirmReschedule}
+            disabled={!selectedSlotId || submitting || Boolean(firstConflict)}
+            onClick={handleReschedule}
           >
-            <CalendarClock size={17} />
+            <CheckCircle2 size={16} />
             {submitting ? "Đang cập nhật..." : "Xác nhận đổi lịch"}
           </button>
         </div>

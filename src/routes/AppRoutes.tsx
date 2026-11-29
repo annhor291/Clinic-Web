@@ -35,6 +35,7 @@ import { StaffAppointmentsPage } from "@/pages/staff/StaffAppointmentsPage";
 import { StaffBookAppointmentPage } from "@/pages/staff/StaffBookAppointmentPage";
 import { StaffPatientsPage } from "@/pages/staff/StaffPatientsPage";
 import { StaffPatientDetailPage } from "@/pages/staff/StaffPatientDetailPage";
+import { StaffPatientLinksPage } from "@/pages/staff/StaffPatientLinksPage";
 import { StaffRegistrationsPage } from "@/pages/staff/StaffRegistrationsPage";
 import { StaffLeaveRequestsPage } from "@/pages/staff/StaffLeaveRequestsPage";
 import { StaffSchedulesPage } from "@/pages/staff/StaffSchedulesPage";
@@ -43,6 +44,7 @@ import { StaffWorkAuditPage } from "@/pages/staff/StaffWorkAuditPage";
 // Doctor Pages (DOC-01 -> DOC-06)
 import { DoctorDashboardPage } from "@/pages/doctor/DoctorDashboardPage";
 import { DoctorAppointmentsPage } from "@/pages/doctor/DoctorAppointmentsPage";
+import { DoctorAppointmentDetailPage } from "@/pages/doctor/DoctorAppointmentDetailPage";
 import { DoctorProfilePage } from "@/pages/doctor/DoctorProfilePage";
 import { DoctorRegistrationsPage } from "@/pages/doctor/DoctorRegistrationsPage";
 import { DoctorLeavePage } from "@/pages/doctor/DoctorLeavePage";
@@ -138,6 +140,10 @@ export function AppRoutes() {
             element={<StaffPatientDetailPage />}
           />
           <Route
+            path="/staff/patient-links"
+            element={<StaffPatientLinksPage />}
+          />
+          <Route
             path="/staff/registrations"
             element={<StaffRegistrationsPage />}
           />
@@ -158,6 +164,10 @@ export function AppRoutes() {
             path="/doctor/appointments"
             element={<DoctorAppointmentsPage />}
           />
+          <Route
+            path="/doctor/appointments/:id"
+            element={<DoctorAppointmentDetailPage />}
+          />
           <Route path="/doctor/profile" element={<DoctorProfilePage />} />
           <Route
             path="/doctor/registrations"
@@ -176,6 +186,10 @@ export function AppRoutes() {
           <Route path="/admin/doctors" element={<AdminDoctorsPage />} />
           <Route path="/admin/specialties" element={<AdminSpecialtiesPage />} />
           <Route path="/admin/schedules" element={<AdminSchedulesPage />} />
+          <Route
+            path="/admin/patient-links"
+            element={<StaffPatientLinksPage />}
+          />
           <Route path="/admin/payments" element={<AdminPaymentsPage />} />
           <Route
             path="/admin/notifications"

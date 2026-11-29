@@ -1,331 +1,450 @@
 import axiosClient from "./axiosClient";
 
-export function unwrapData<T>(raw: unknown): T {
-  if (
-    raw &&
-    typeof raw === "object" &&
-    "data" in raw &&
-    (raw as { data?: unknown }).data !== undefined
-  ) {
-    return (raw as { data: T }).data;
-  }
-  return raw as T;
-}
-
-export function unwrapList<T>(raw: unknown): T[] {
-  const data = unwrapData<unknown>(raw);
-  if (Array.isArray(data)) return data as T[];
-  if (
-    data &&
-    typeof data === "object" &&
-    "content" in data &&
-    Array.isArray((data as { content: unknown }).content)
-  ) {
-    return (data as { content: T[] }).content;
-  }
-  return [];
-}
-
-export function getCurrentWeekRangeISO(): {
-  startDate: string;
-  endDate: string;
-} {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60000);
-  const day = local.getUTCDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-
-  const monday = new Date(local);
-  monday.setUTCDate(local.getUTCDate() + diffToMonday);
-
-  const sunday = new Date(monday);
-  sunday.setUTCDate(monday.getUTCDate() + 6);
-
-  return {
-    startDate: monday.toISOString().slice(0, 10),
-    endDate: sunday.toISOString().slice(0, 10),
-  };
-}
-
-export interface PatientProfile {
-  id?: number;
-  fullName: string;
-  dateOfBirth: string;
-  gender: "MALE" | "FEMALE" | "OTHER" | string;
-  phone: string;
-  email?: string;
-  address?: string;
-  identityNumber?: string;
-  medicalHistory?: string;
-  allergies?: string;
-  relationship?: string;
-}
-
 export interface SpecialtyItem {
   id: number;
   name: string;
   description?: string;
+  iconUrl?: string;
 }
 
 export interface DoctorItem {
   id: number;
   fullName: string;
-  specialtyId?: number;
-  specialtyName?: string;
   degree?: string;
   title?: string;
+  specialtyId?: number;
+  specialtyName?: string;
   experienceYears?: number;
   consultationFee?: number;
   bio?: string;
   avatarUrl?: string;
+  isActive?: boolean;
   active?: boolean;
 }
 
 export interface TimeSlotItem {
   id: number;
   doctorId?: number;
-  scheduleId?: number;
   date?: string;
-  workDate?: string;
   startTime: string;
   endTime: string;
+  status?: string;
+  maxPatients?: number;
+  bookedCount?: number;
+  remainingCapacity?: number;
   available?: boolean;
   isAvailable?: boolean;
-  bookedCount?: number;
-  maxPatients?: number;
-  remainingCapacity?: number;
+}
+
+export interface PatientProfile {
+  id?: number;
+  fullName: string;
+  relationship?: string;
+  phone: string;
+  dateOfBirth?: string;
+  gender?: string;
+  identityNumber?: string | null;
+  insuranceNumber?: string | null;
+  identityCard?: string | null;
+  cccd?: string | null;
+  email?: string;
+  address?: string;
+  medicalHistory?: string;
+  allergies?: string;
+  guardianFullName?: string | null;
+  guardianRelationship?: string | null;
+  guardianPhone?: string | null;
+  guardianEmail?: string | null;
+  guardianIdentityNumber?: string | null;
+}
+
+export interface PatientProfilePayload {
+  fullName: string;
+  phone: string;
+  dateOfBirth?: string;
+  gender?: string;
+  identityNumber?: string | null;
+  insuranceNumber?: string | null;
+  email?: string;
+  address?: string;
+  medicalHistory?: string;
+  allergies?: string;
+  guardianFullName?: string | null;
+  guardianRelationship?: string | null;
+  guardianPhone?: string | null;
+  guardianEmail?: string | null;
+  guardianIdentityNumber?: string | null;
+}
+
+export interface RelativeItem {
+  id: number;
+  fullName: string;
+  relationship?: string;
+  phone?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  identityNumber?: string | null;
+  insuranceNumber?: string | null;
+  identityCard?: string | null;
+  cccd?: string | null;
+  email?: string;
+  address?: string;
+  medicalHistory?: string;
+  allergies?: string;
+  guardianFullName?: string | null;
+  guardianRelationship?: string | null;
+  guardianPhone?: string | null;
+  guardianEmail?: string | null;
+  guardianIdentityNumber?: string | null;
+}
+
+export interface RelativePayload {
+  fullName: string;
+  relationship?: string;
+  phone: string;
+  dateOfBirth: string;
+  gender: string;
+  identityNumber: string | null;
+  insuranceNumber: string | null;
+  email: string;
+  address: string;
+  medicalHistory?: string;
+  allergies?: string;
+  guardianFullName?: string | null;
+  guardianRelationship?: string | null;
+  guardianPhone?: string | null;
+  guardianEmail?: string | null;
+  guardianIdentityNumber?: string | null;
+}
+
+export interface CreateAppointmentPayload {
+  doctorId?: number;
+  timeSlotId: number;
+  appointmentDate?: string;
+  patientId?: number;
+  symptoms?: string;
+  note?: string;
 }
 
 export interface AppointmentItem {
   id: number;
   bookingCode?: string;
+  transactionCode?: string;
+  scheduleId?: number;
+  appointmentDate: string;
+  appointmentTime?: string;
+  startTime?: string;
+  endTime?: string;
+  estimatedTime?: string;
+  estimatedTimeLabel?: string;
+  status: string;
+  paymentStatus?: string;
+  queueNumber?: number;
+  symptoms?: string;
+  note?: string;
+  arrivalNote?: string;
+  cancelReason?: string;
+  cancellationReason?: string;
+  cancelledByClinic?: boolean;
+  cancelledBy?: string;
+  delayed?: boolean;
+  isLateWarning?: boolean;
+  delayMessage?: string;
+  consultationFee?: number;
+  doctorId?: number;
+  doctorName?: string;
+  doctorDegree?: string;
+  specialtyName?: string;
   patientId?: number;
   patientName?: string;
   patientPhone?: string;
-  doctorId?: number;
-  doctorName?: string;
-  specialtyName?: string;
-  timeSlotId?: number;
-  scheduleId?: number;
-  appointmentDate?: string;
-  startTime?: string;
-  endTime?: string;
-  appointmentTime?: string;
-  status: string;
-  note?: string;
-  cancellationReason?: string | null;
-  cancelReason?: string | null;
-  cancelledAt?: string | null;
-  cancelledBy?: string | null;
-  cancelledByClinic?: boolean;
-  rescheduledFromId?: number | null;
-  rescheduledFromBookingCode?: string | null;
-  queueNumber?: number;
-  estimatedTimeLabel?: string;
-  estimatedTime?: string;
-  arrivalNote?: string;
-  delayed?: boolean;
-  delayMessage?: string;
-  isLateWarning?: boolean;
-  paymentStatus?: string;
-  transactionCode?: string;
-  consultationFee?: number;
+  patientDateOfBirth?: string;
+  guardianName?: string | null;
+  guardianRelationship?: string | null;
+  guardianPhone?: string | null;
   createdAt?: string;
 }
 
 export interface AppointmentSuggestionItem {
+  id?: number;
   timeSlotId: number;
   doctorId: number;
   doctorName: string;
   doctorTitle?: string;
+  doctorDegree?: string;
   specialtyName?: string;
-  consultationFee?: number;
   slotDate: string;
+  appointmentDate?: string;
   startTime: string;
   endTime: string;
-  score?: number;
+  consultationFee?: number;
+  remainingCapacity?: number;
   reasons?: string[];
 }
 
 export interface ScheduleQueueStatus {
-  currentServingNumber: number | null;
-  totalInShift: number;
-  delayed: boolean;
-  delayMessage: string | null;
+  scheduleId?: number;
+  currentQueueNumber?: number;
+  currentServingNumber?: number;
+  servingQueueNumber?: number;
+  totalInShift?: number;
+  waitingCount?: number;
+  averageMinutesPerPatient?: number;
+  delayed?: boolean;
+  delayMinutes?: number;
+  delayMessage?: string;
+  status?: string;
 }
 
 export interface PaymentResultData {
   id?: number;
   appointmentId?: number;
-  gateway?: string;
+  bookingCode?: string;
   transactionCode: string;
   amount?: number;
-  status:
-    | "PENDING"
-    | "SUCCESS"
-    | "FAILED"
-    | "CANCELLED"
-    | "REFUNDED"
-    | "REFUND_FAILED"
-    | string;
-  paymentUrl?: string;
-  expiredAt?: string;
+  gateway?: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  status: string;
+  message?: string;
   paidAt?: string;
   createdAt?: string;
 }
 
+export interface TriageSuggestion {
+  specialtyId?: number;
+  specialtyName?: string;
+  confidence?: number;
+  reason?: string;
+  recommendedDoctors?: DoctorItem[];
+}
+
+export interface ClinicInfo {
+  id?: number;
+  name?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+}
+
+export function unwrapData<T>(raw: unknown): T {
+  if (raw && typeof raw === "object" && "data" in raw) {
+    return (raw as { data: T }).data;
+  }
+  return raw as T;
+}
+
+export function unwrapList<T>(raw: unknown): T[] {
+  const unwrapped = unwrapData<unknown>(raw);
+  if (Array.isArray(unwrapped)) return unwrapped as T[];
+  if (unwrapped && typeof unwrapped === "object") {
+    const record = unwrapped as Record<string, unknown>;
+    if (Array.isArray(record.content)) return record.content as T[];
+    if (Array.isArray(record.items)) return record.items as T[];
+  }
+  return [];
+}
+
+function toLocalISODate(date: Date): string {
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+}
+
+export function getCurrentWeekRangeISO(baseDate: Date = new Date()): {
+  startDate: string;
+  endDate: string;
+  from: string;
+  to: string;
+} {
+  const day = baseDate.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(baseDate);
+  monday.setDate(baseDate.getDate() + diffToMonday);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const startDate = toLocalISODate(monday);
+  const endDate = toLocalISODate(sunday);
+  return {
+    startDate,
+    endDate,
+    from: startDate,
+    to: endDate,
+  };
+}
+
 export const patientService = {
-  // PAT-02: Hồ sơ cá nhân
-  async getMyProfile(): Promise<PatientProfile> {
-    const res = await axiosClient.get("/patients/me");
-    return unwrapData<PatientProfile>(res.data);
-  },
-  async createMyProfile(data: PatientProfile): Promise<PatientProfile> {
-    const res = await axiosClient.post("/patients/me", data);
-    return unwrapData<PatientProfile>(res.data);
-  },
-  async updateMyProfile(data: PatientProfile): Promise<PatientProfile> {
-    const res = await axiosClient.put("/patients/me", data);
-    return unwrapData<PatientProfile>(res.data);
+  async getClinicInfo(): Promise<ClinicInfo | null> {
+    const res = await axiosClient.get("/clinic");
+    return unwrapData<ClinicInfo | null>(res.data);
   },
 
-  // PAT-03: Hồ sơ người thân
-  async getManagedPatients(): Promise<PatientProfile[]> {
-    const res = await axiosClient.get("/patients/managed");
-    return unwrapList<PatientProfile>(res.data);
-  },
-  async createManagedPatient(data: PatientProfile): Promise<PatientProfile> {
-    const res = await axiosClient.post("/patients/managed", data);
-    return unwrapData<PatientProfile>(res.data);
-  },
-
-  // PAT-04 & PAT-05: Chuyên khoa, Bác sĩ, Lịch làm việc & Khung giờ
   async getSpecialties(): Promise<SpecialtyItem[]> {
     const res = await axiosClient.get("/specialties", {
       params: { size: 100 },
     });
     return unwrapList<SpecialtyItem>(res.data);
   },
+
   async getDoctors(params?: {
     specialtyId?: number;
     keyword?: string;
-    name?: string;
+    page?: number;
+    size?: number;
   }): Promise<DoctorItem[]> {
     const res = await axiosClient.get("/doctors", {
-      params: { size: 100, ...params },
+      params: {
+        size: 100,
+        ...params,
+      },
     });
     return unwrapList<DoctorItem>(res.data);
   },
-  async getDoctorById(id: string | number): Promise<DoctorItem> {
+
+  async getDoctorById(id: number | string): Promise<DoctorItem> {
     const res = await axiosClient.get(`/doctors/${id}`);
     return unwrapData<DoctorItem>(res.data);
   },
-  async getDoctorSchedules(
-    doctorId: string | number,
-    dateOrRange?: string | { startDate?: string; endDate?: string },
-  ) {
-    const defaultWeek = getCurrentWeekRangeISO();
-    let startDate = defaultWeek.startDate;
-    let endDate = defaultWeek.endDate;
 
-    if (typeof dateOrRange === "string" && dateOrRange) {
-      startDate = dateOrRange;
-      endDate = dateOrRange;
-    } else if (dateOrRange && typeof dateOrRange === "object") {
-      startDate = dateOrRange.startDate || defaultWeek.startDate;
-      endDate = dateOrRange.endDate || defaultWeek.endDate;
-    }
-
-    const res = await axiosClient.get(`/doctor-schedules/doctor/${doctorId}`, {
-      params: { startDate, endDate },
-    });
-    return unwrapList<Record<string, unknown>>(res.data);
-  },
   async getTimeSlots(
-    doctorId: string | number,
+    doctorId: number | string,
     date: string,
   ): Promise<TimeSlotItem[]> {
-    const res = await axiosClient.get(
-      `/time-slots/doctor/${doctorId}/available`,
-      {
-        params: { date },
-      },
-    );
+    const res = await axiosClient.get(`/time-slots/doctor/${doctorId}`, {
+      params: { date },
+    });
     return unwrapList<TimeSlotItem>(res.data);
   },
 
-  // PAT-06, PAT-08, PAT-09, PAT-10: Đặt lịch & Quản lý lịch hẹn
-  async createAppointment(payload: {
-    patientId?: number;
-    doctorId?: number;
-    timeSlotId: number;
-    appointmentDate?: string;
-    note?: string;
-    notes?: string;
-  }): Promise<AppointmentItem> {
-    const resolvedNote = (payload.note ?? payload.notes)?.trim();
-    const res = await axiosClient.post("/appointments", {
-      patientId: payload.patientId,
-      timeSlotId: payload.timeSlotId,
-      ...(resolvedNote ? { note: resolvedNote } : {}),
-    });
+  async getMyProfile(): Promise<PatientProfile | null> {
+    const res = await axiosClient.get("/patients/me");
+    return unwrapData<PatientProfile | null>(res.data);
+  },
+
+  async createMyProfile(
+    payload: PatientProfilePayload,
+  ): Promise<PatientProfile> {
+    const res = await axiosClient.post("/patients/me", payload);
+    return unwrapData<PatientProfile>(res.data);
+  },
+
+  async updateMyProfile(
+    payload: PatientProfilePayload,
+  ): Promise<PatientProfile> {
+    const res = await axiosClient.put("/patients/me", payload);
+    return unwrapData<PatientProfile>(res.data);
+  },
+
+  async getManagedPatients(): Promise<PatientProfile[]> {
+    const res = await axiosClient.get("/patients/managed");
+    return unwrapList<PatientProfile>(res.data);
+  },
+
+  async getRelatives(): Promise<RelativeItem[]> {
+    const res = await axiosClient.get("/patients/managed");
+    return unwrapList<RelativeItem>(res.data);
+  },
+
+  async createRelative(payload: RelativePayload): Promise<RelativeItem> {
+    const res = await axiosClient.post("/patients/managed", payload);
+    return unwrapData<RelativeItem>(res.data);
+  },
+
+  async updateRelative(
+    id: number,
+    payload: RelativePayload,
+  ): Promise<RelativeItem> {
+    const res = await axiosClient.put(`/patients/${id}`, payload);
+    return unwrapData<RelativeItem>(res.data);
+  },
+
+  async deleteRelative(id: number): Promise<void> {
+    await axiosClient.delete(`/patients/${id}`);
+  },
+
+  async createAppointment(
+    payload: CreateAppointmentPayload,
+  ): Promise<AppointmentItem> {
+    const res = await axiosClient.post("/appointments", payload);
     return unwrapData<AppointmentItem>(res.data);
   },
 
-  // GET /appointments/me?page=&size=&status= (lọc phía server)
   async getMyAppointments(params?: {
-    status?: string;
     page?: number;
     size?: number;
+    status?: string;
+    date?: string;
   }): Promise<AppointmentItem[]> {
     const res = await axiosClient.get("/appointments/me", {
-      params: {
-        page: params?.page ?? 0,
-        size: params?.size ?? 50,
-        ...(params?.status ? { status: params.status } : {}),
-      },
+      params: { page: 0, size: 50, ...params },
     });
     return unwrapList<AppointmentItem>(res.data);
   },
 
-  // GET /appointments/patient/{patientId} (giữ lọc status phía client)
   async getAppointmentsByPatientId(
-    patientId: number,
-    params?: {
-      status?: string;
-      page?: number;
-      size?: number;
-    },
+    patientId: number | string,
+    params?: { page?: number; size?: number; status?: string },
   ): Promise<AppointmentItem[]> {
     const res = await axiosClient.get(`/appointments/patient/${patientId}`, {
-      params: {
-        page: params?.page ?? 0,
-        size: params?.size ?? 50,
-      },
+      params: { page: 0, size: 50, ...params },
     });
-    let list = unwrapList<AppointmentItem>(res.data);
-    if (params?.status) {
-      const targetStatus = params.status.toUpperCase();
-      list = list.filter((item) => item.status?.toUpperCase() === targetStatus);
-    }
-    return list;
+    return unwrapList<AppointmentItem>(res.data);
   },
 
-  async getAppointmentById(id: string | number): Promise<AppointmentItem> {
+  async getAppointmentById(id: number | string): Promise<AppointmentItem> {
     const res = await axiosClient.get(`/appointments/${id}`);
     return unwrapData<AppointmentItem>(res.data);
   },
 
+  async cancelAppointment(
+    id: number | string,
+    reason?: string,
+  ): Promise<AppointmentItem> {
+    const res = await axiosClient.put(`/appointments/${id}/cancel`, {
+      reason,
+      cancelReason: reason,
+    });
+    return unwrapData<AppointmentItem>(res.data);
+  },
+
+  async rescheduleAppointment(
+    id: number | string,
+    newTimeSlotIdOrPayload:
+      | number
+      | {
+          doctorId?: number;
+          timeSlotId: number;
+          appointmentDate: string;
+          reason?: string;
+        },
+    newDate?: string,
+    reason?: string,
+  ): Promise<AppointmentItem> {
+    const payload =
+      typeof newTimeSlotIdOrPayload === "object"
+        ? newTimeSlotIdOrPayload
+        : {
+            timeSlotId: Number(newTimeSlotIdOrPayload),
+            appointmentDate: newDate || "",
+            reason,
+          };
+    const res = await axiosClient.put(
+      `/appointments/${id}/reschedule`,
+      payload,
+    );
+    return unwrapData<AppointmentItem>(res.data);
+  },
+
   async getAppointmentSuggestions(
-    id: string | number,
+    appointmentId: number | string,
   ): Promise<AppointmentSuggestionItem[]> {
-    const res = await axiosClient.get(`/appointments/${id}/suggestions`);
+    const res = await axiosClient.get(
+      `/appointments/${appointmentId}/suggestions`,
+    );
     return unwrapList<AppointmentSuggestionItem>(res.data);
   },
 
   async getScheduleQueueStatus(
-    scheduleId: number,
+    scheduleId: number | string,
   ): Promise<ScheduleQueueStatus> {
     const res = await axiosClient.get(
       `/doctor-schedules/${scheduleId}/queue-status`,
@@ -333,39 +452,52 @@ export const patientService = {
     return unwrapData<ScheduleQueueStatus>(res.data);
   },
 
-  async cancelAppointment(id: string | number, reason: string) {
-    const res = await axiosClient.put(`/appointments/${id}/cancel`, {
-      reason,
-    });
-    return unwrapData<AppointmentItem>(res.data);
-  },
-
-  async rescheduleAppointment(
-    id: string | number,
-    newTimeSlotId: number,
-    _appointmentDate?: string,
-    reason?: string,
-  ) {
-    const trimmedReason = reason?.trim();
-    const res = await axiosClient.put(`/appointments/${id}/reschedule`, {
-      newTimeSlotId,
-      ...(trimmedReason ? { reason: trimmedReason } : {}),
-    });
-    return unwrapData<AppointmentItem>(res.data);
-  },
-
-  // PAT-07: Thanh toán VNPay
-  async createPayment(appointmentId: number): Promise<PaymentResultData> {
+  async createPayment(appointmentId: number | string): Promise<{
+    paymentUrl?: string;
+    url?: string;
+    vnpUrl?: string;
+    transactionCode?: string;
+  }> {
     const res = await axiosClient.post("/payments", {
-      appointmentId,
-      paymentMethod: "VNPAY",
+      appointmentId: Number(appointmentId),
     });
-    return unwrapData<PaymentResultData>(res.data);
+    const data = unwrapData<Record<string, unknown> | string>(res.data);
+    if (typeof data === "string") {
+      return { paymentUrl: data, url: data, vnpUrl: data };
+    }
+    const resolvedUrl = String(
+      data?.paymentUrl ?? data?.vnpUrl ?? data?.url ?? data?.redirectUrl ?? "",
+    );
+    return {
+      ...data,
+      paymentUrl: resolvedUrl,
+      url: resolvedUrl,
+      vnpUrl: resolvedUrl,
+      transactionCode:
+        typeof data?.transactionCode === "string"
+          ? data.transactionCode
+          : undefined,
+    };
   },
+
+  async createVnPayPaymentUrl(appointmentId: number | string): Promise<string> {
+    const res = await this.createPayment(appointmentId);
+    return res.paymentUrl || "";
+  },
+
   async getPaymentByTransactionCode(
     transactionCode: string,
   ): Promise<PaymentResultData> {
-    const res = await axiosClient.get(`/payments/${transactionCode}`);
+    const res = await axiosClient.get(
+      `/payments/transaction/${encodeURIComponent(transactionCode)}`,
+    );
     return unwrapData<PaymentResultData>(res.data);
+  },
+
+  async suggestSpecialtyBySymptoms(
+    symptoms: string,
+  ): Promise<TriageSuggestion> {
+    const res = await axiosClient.post("/triage/suggest", { symptoms });
+    return unwrapData<TriageSuggestion>(res.data);
   },
 };

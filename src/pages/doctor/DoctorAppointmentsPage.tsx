@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   Calendar,
   CheckCircle2,
   Clock,
+  Eye,
   Hash,
   Phone,
   Stethoscope,
@@ -94,7 +96,7 @@ export function DoctorAppointmentsPage() {
       <div className="page-header">
         <div>
           <div className="page-eyebrow">Khám chữa bệnh hàng ngày</div>
-          <h1 className="page-title">Lịch làm việc của tôi</h1>
+          <h1 className="page-title">Lịch hẹn khám</h1>
           <p className="page-subtitle">
             Danh sách bệnh nhân đặt hẹn theo ngày và cập nhật kết quả lượt khám
           </p>
@@ -209,7 +211,7 @@ export function DoctorAppointmentsPage() {
                         }}
                       >
                         {" "}
-                        • {appt.specialtyName}
+                        - {appt.specialtyName}
                       </span>
                     )}
                   </h3>
@@ -243,7 +245,7 @@ export function DoctorAppointmentsPage() {
                     )}
                   </div>
 
-                  {appt.note && (
+                  {(appt.symptoms || appt.note) && (
                     <div
                       style={{
                         marginTop: "0.55rem",
@@ -253,7 +255,8 @@ export function DoctorAppointmentsPage() {
                         fontSize: "0.86rem",
                       }}
                     >
-                      <strong>Triệu chứng / Ghi chú:</strong> {appt.note}
+                      <strong>Triệu chứng / Ghi chú:</strong>{" "}
+                      {appt.symptoms || appt.note}
                     </div>
                   )}
 
@@ -275,30 +278,42 @@ export function DoctorAppointmentsPage() {
                   )}
                 </div>
 
-                {canProcess && (
-                  <div
-                    style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}
+                <div
+                  style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}
+                >
+                  <Link
+                    to={`/doctor/appointments/${appt.id}`}
+                    state={{ appointment: appt }}
+                    className="btn btn-outline btn-sm"
                   >
-                    <button
-                      type="button"
-                      className="btn btn-teal btn-sm"
-                      disabled={notStartedYet}
-                      title={notStartedYet ? "Chưa đến giờ khám" : undefined}
-                      onClick={() => setModalState({ type: "COMPLETE", appt })}
-                    >
-                      <CheckCircle2 size={15} /> Hoàn thành khám
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      disabled={notStartedYet}
-                      title={notStartedYet ? "Chưa đến giờ khám" : undefined}
-                      onClick={() => setModalState({ type: "NO_SHOW", appt })}
-                    >
-                      <UserX size={15} /> Không đến
-                    </button>
-                  </div>
-                )}
+                    <Eye size={15} /> Chi tiết
+                  </Link>
+
+                  {canProcess && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-teal btn-sm"
+                        disabled={notStartedYet}
+                        title={notStartedYet ? "Chưa đến giờ khám" : undefined}
+                        onClick={() =>
+                          setModalState({ type: "COMPLETE", appt })
+                        }
+                      >
+                        <CheckCircle2 size={15} /> Hoàn thành khám
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        disabled={notStartedYet}
+                        title={notStartedYet ? "Chưa đến giờ khám" : undefined}
+                        onClick={() => setModalState({ type: "NO_SHOW", appt })}
+                      >
+                        <UserX size={15} /> Không đến
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             );
           })}

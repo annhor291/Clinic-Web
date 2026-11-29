@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
@@ -8,6 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import type { PatientProfile } from "@/api/patientService";
+import { needsGuardianSupplement } from "@/utils/guardian";
 
 interface ProfileSelectorStepProps {
   myProfile: PatientProfile | null;
@@ -37,11 +39,17 @@ export function ProfileSelectorStep({
   isSubmitting,
   onStart,
 }: ProfileSelectorStepProps) {
+  const isMyProfileBlocked =
+    myProfile != null && needsGuardianSupplement(myProfile);
+  const firstValidRelative = relatives.find(
+    (r) => r.id != null && !needsGuardianSupplement(r),
+  );
+
   const defaultChoice =
-    myProfile?.id != null
+    myProfile?.id != null && !isMyProfileBlocked
       ? String(myProfile.id)
-      : relatives[0]?.id != null
-        ? String(relatives[0].id)
+      : firstValidRelative?.id != null
+        ? String(firstValidRelative.id)
         : "ANONYMOUS";
 
   const [selectedValue, setSelectedValue] = useState<string>(defaultChoice);
@@ -94,27 +102,111 @@ export function ProfileSelectorStep({
         {myProfile?.id != null &&
           (() => {
             const val = String(myProfile.id);
-            const isSelected = selectedValue === val;
+            const blocked = needsGuardianSupplement(myProfile);
+            const isSelected = !blocked && selectedValue === val;
             const age = calculateAge(myProfile.dateOfBirth);
             return (
+              <div key={myProfile.id}>
+                <label
+                  className={`triage-option-card ${isSelected ? "selected" : ""}`}
+                  style={{
+                    opacity: blocked ? 0.65 : 1,
+                    cursor: blocked ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="triage-profile"
+                    className="sr-only"
+                    value={val}
+                    disabled={blocked}
+                    checked={isSelected}
+                    onChange={() => {
+                      if (!blocked) setSelectedValue(val);
+                    }}
+                  />
+                  <span className="triage-indicator radio">
+                    {isSelected && <Check size={14} strokeWidth={3} />}
+                  </span>
+                  <UserCheck size={20} style={{ flexShrink: 0 }} />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700 }}>
+                      {myProfile.fullName} (Bản thân)
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "0.86rem",
+                        color: "var(--color-text-muted)",
+                        fontWeight: 400,
+                      }}
+                    >
+                      {age != null
+                        ? `${age} tuổi`
+                        : "Chưa có ngày sinh — hệ thống sẽ hỏi nhóm tuổi ở câu đầu"}
+                    </div>
+                  </div>
+                </label>
+
+                {blocked && (
+                  <div
+                    className="alert-banner alert-warning"
+                    style={{
+                      marginTop: "0.5rem",
+                      marginBottom: 0,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: "0.5rem",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <span style={{ fontSize: "0.84rem" }}>
+                      Hồ sơ dưới 14 tuổi chưa có số định danh và chưa đủ thông
+                      tin người giám hộ.
+                    </span>
+                    <Link to="/profile" className="btn btn-outline btn-sm">
+                      Bổ sung giám hộ
+                    </Link>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+        {/* 2. Người thân */}
+        {relatives.map((rel) => {
+          if (rel.id == null) return null;
+          const val = String(rel.id);
+          const blocked = needsGuardianSupplement(rel);
+          const isSelected = !blocked && selectedValue === val;
+          const age = calculateAge(rel.dateOfBirth);
+          return (
+            <div key={rel.id}>
               <label
                 className={`triage-option-card ${isSelected ? "selected" : ""}`}
+                style={{
+                  opacity: blocked ? 0.65 : 1,
+                  cursor: blocked ? "not-allowed" : "pointer",
+                }}
               >
                 <input
                   type="radio"
                   name="triage-profile"
                   className="sr-only"
                   value={val}
+                  disabled={blocked}
                   checked={isSelected}
-                  onChange={() => setSelectedValue(val)}
+                  onChange={() => {
+                    if (!blocked) setSelectedValue(val);
+                  }}
                 />
                 <span className="triage-indicator radio">
                   {isSelected && <Check size={14} strokeWidth={3} />}
                 </span>
-                <UserCheck size={20} style={{ flexShrink: 0 }} />
+                <Users size={20} style={{ flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700 }}>
-                    {myProfile.fullName} (Bản thân)
+                    {rel.fullName} ({rel.relationship || "Người thân"})
                   </div>
                   <div
                     style={{
@@ -129,49 +221,30 @@ export function ProfileSelectorStep({
                   </div>
                 </div>
               </label>
-            );
-          })()}
 
-        {/* 2. Người thân */}
-        {relatives.map((rel) => {
-          if (rel.id == null) return null;
-          const val = String(rel.id);
-          const isSelected = selectedValue === val;
-          const age = calculateAge(rel.dateOfBirth);
-          return (
-            <label
-              key={rel.id}
-              className={`triage-option-card ${isSelected ? "selected" : ""}`}
-            >
-              <input
-                type="radio"
-                name="triage-profile"
-                className="sr-only"
-                value={val}
-                checked={isSelected}
-                onChange={() => setSelectedValue(val)}
-              />
-              <span className="triage-indicator radio">
-                {isSelected && <Check size={14} strokeWidth={3} />}
-              </span>
-              <Users size={20} style={{ flexShrink: 0 }} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700 }}>
-                  {rel.fullName} ({rel.relationship || "Người thân"})
-                </div>
+              {blocked && (
                 <div
+                  className="alert-banner alert-warning"
                   style={{
-                    fontSize: "0.86rem",
-                    color: "var(--color-text-muted)",
-                    fontWeight: 400,
+                    marginTop: "0.5rem",
+                    marginBottom: 0,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    flexWrap: "wrap",
                   }}
                 >
-                  {age != null
-                    ? `${age} tuổi`
-                    : "Chưa có ngày sinh — hệ thống sẽ hỏi nhóm tuổi ở câu đầu"}
+                  <span style={{ fontSize: "0.84rem" }}>
+                    Hồ sơ dưới 14 tuổi chưa có số định danh và chưa đủ thông tin
+                    người giám hộ.
+                  </span>
+                  <Link to="/relatives" className="btn btn-outline btn-sm">
+                    Bổ sung giám hộ
+                  </Link>
                 </div>
-              </div>
-            </label>
+              )}
+            </div>
           );
         })}
 

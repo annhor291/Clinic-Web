@@ -1,9 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2, FileHeart, X } from "lucide-react";
 import { patientService, type PatientProfile } from "@/api/patientService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { GuardianFieldsSection } from "@/components/patient/GuardianFieldsSection";
+import {
+  isUnder14,
+  normalizeNullableString,
+  validateProfileWithGuardian,
+  type GuardianFormErrors,
+} from "@/utils/guardian";
 
 interface CompleteProfileModalProps {
   open: boolean;
@@ -31,28 +38,98 @@ export function CompleteProfileModal({
     identityNumber: "",
     medicalHistory: "",
     allergies: "",
+    guardianFullName: "",
+    guardianRelationship: "",
+    guardianPhone: "",
+    guardianEmail: "",
+    guardianIdentityNumber: "",
   });
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Record<string, string | undefined> & GuardianFormErrors
+  >({});
+
+  useEffect(() => {
+    if (open && user?.email) {
+      setForm((prev) => ({ ...prev, email: prev.email || user.email }));
+    }
+  }, [open, user?.email]);
 
   if (!open) return null;
+
+  const under14 = isUnder14(form.dateOfBirth);
+
+  const handleGuardianChange = (
+    field:
+      | "guardianFullName"
+      | "guardianRelationship"
+      | "guardianPhone"
+      | "guardianEmail"
+      | "guardianIdentityNumber",
+    value: string,
+  ) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    setErrorMsg(null);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
+    const errs: Record<string, string | undefined> & GuardianFormErrors = {};
     if (!form.fullName.trim()) {
-      setErrorMsg("Vui lòng nhập họ và tên.");
+      errs.fullName = "Vui lòng nhập họ và tên.";
+    }
+    if (!form.phone.trim()) {
+      errs.phone = "Vui lòng nhập số điện thoại.";
+    }
+    if (!form.dateOfBirth) {
+      errs.dateOfBirth = "Vui lòng chọn ngày sinh.";
+    }
+
+    const guardianErrs = validateProfileWithGuardian({
+      dateOfBirth: form.dateOfBirth,
+      identityNumber: form.identityNumber || "",
+      guardianFullName: form.guardianFullName || "",
+      guardianRelationship: form.guardianRelationship || "",
+      guardianPhone: form.guardianPhone || "",
+      guardianEmail: form.guardianEmail || "",
+      guardianIdentityNumber: form.guardianIdentityNumber || "",
+    });
+    Object.assign(errs, guardianErrs);
+
+    setFieldErrors(errs);
+    if (Object.keys(errs).some((k) => Boolean(errs[k]))) {
       return;
     }
 
     setSaving(true);
     try {
+      const trimmedAddress = (form.address || "").trim();
       const payload: PatientProfile = {
         ...form,
         fullName: form.fullName.trim(),
         phone: form.phone.trim(),
         email: (form.email || user?.email || "").trim(),
+        address: trimmedAddress || undefined,
+        identityNumber: normalizeNullableString(form.identityNumber),
+        guardianFullName: under14
+          ? normalizeNullableString(form.guardianFullName)
+          : null,
+        guardianRelationship: under14
+          ? normalizeNullableString(form.guardianRelationship)
+          : null,
+        guardianPhone: under14
+          ? normalizeNullableString(form.guardianPhone)
+          : null,
+        guardianEmail: under14
+          ? normalizeNullableString(form.guardianEmail)
+          : null,
+        guardianIdentityNumber: under14
+          ? normalizeNullableString(form.guardianIdentityNumber)
+          : null,
       };
       const saved = await patientService.createMyProfile(payload);
       const resolvedName = saved?.fullName || payload.fullName;
@@ -157,7 +234,7 @@ export function CompleteProfileModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <div className="grid-2">
             <div className="form-group">
               <label className="form-label">Họ và tên *</label>
@@ -167,9 +244,15 @@ export function CompleteProfileModal({
                 className="form-input"
                 placeholder="Nguyễn Văn A"
                 value={form.fullName}
-                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, fullName: e.target.value });
+                  setFieldErrors((p) => ({ ...p, fullName: undefined }));
+                }}
                 disabled={saving}
               />
+              {fieldErrors.fullName && (
+                <div className="form-error">{fieldErrors.fullName}</div>
+              )}
             </div>
 
             <div className="form-group">
@@ -180,9 +263,15 @@ export function CompleteProfileModal({
                 className="form-input"
                 placeholder="0901234567"
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, phone: e.target.value });
+                  setFieldErrors((p) => ({ ...p, phone: undefined }));
+                }}
                 disabled={saving}
               />
+              {fieldErrors.phone && (
+                <div className="form-error">{fieldErrors.phone}</div>
+              )}
             </div>
 
             <div className="form-group">
@@ -206,25 +295,54 @@ export function CompleteProfileModal({
                 required
                 className="form-input"
                 value={form.dateOfBirth}
-                onChange={(e) =>
-                  setForm({ ...form, dateOfBirth: e.target.value })
-                }
+                onChange={(e) => {
+                  setForm({ ...form, dateOfBirth: e.target.value });
+                  setFieldErrors((p) => ({
+                    ...p,
+                    dateOfBirth: undefined,
+                    identityNumber: undefined,
+                  }));
+                }}
                 disabled={saving}
               />
+              {fieldErrors.dateOfBirth && (
+                <div className="form-error">{fieldErrors.dateOfBirth}</div>
+              )}
             </div>
 
             <div className="form-group">
-              <label className="form-label">Số CCCD / CMND</label>
+              <label className="form-label">
+                Số định danh (CCCD/CMND){under14 ? "" : " *"}
+              </label>
               <input
                 type="text"
                 className="form-input"
-                placeholder="079099001234"
-                value={form.identityNumber || ""}
-                onChange={(e) =>
-                  setForm({ ...form, identityNumber: e.target.value })
+                placeholder={
+                  under14
+                    ? "Nếu trẻ đã có số định danh thì nhập"
+                    : "079099001234"
                 }
+                value={form.identityNumber || ""}
+                onChange={(e) => {
+                  setForm({ ...form, identityNumber: e.target.value });
+                  setFieldErrors((p) => ({ ...p, identityNumber: undefined }));
+                }}
                 disabled={saving}
               />
+              {under14 && (
+                <div
+                  style={{
+                    fontSize: "0.78rem",
+                    color: "var(--color-text-muted)",
+                    marginTop: 4,
+                  }}
+                >
+                  Nếu trẻ đã có số định danh thì nhập
+                </div>
+              )}
+              {fieldErrors.identityNumber && (
+                <div className="form-error">{fieldErrors.identityNumber}</div>
+              )}
             </div>
 
             <div className="form-group">
@@ -239,6 +357,18 @@ export function CompleteProfileModal({
               />
             </div>
           </div>
+
+          {under14 && (
+            <GuardianFieldsSection
+              guardianFullName={form.guardianFullName || ""}
+              guardianRelationship={form.guardianRelationship || ""}
+              guardianPhone={form.guardianPhone || ""}
+              guardianEmail={form.guardianEmail || ""}
+              guardianIdentityNumber={form.guardianIdentityNumber || ""}
+              onChangeField={handleGuardianChange}
+              errors={fieldErrors}
+            />
+          )}
 
           <div
             style={{

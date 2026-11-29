@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
-  Activity,
+  AlertCircle,
   AlertTriangle,
   ArrowLeft,
   Calendar,
-  CalendarClock,
-  CalendarPlus,
+  CheckCircle2,
   Clock,
   CreditCard,
-  Hash,
-  Info,
+  FileText,
+  RefreshCw,
   Stethoscope,
   User,
   XCircle,
@@ -24,50 +23,71 @@ import {
   type TimeSlotItem,
 } from "@/api/patientService";
 import {
-  AppointmentStatusBadge,
-  PaymentStatusBadge,
-} from "@/components/common/StatusBadge";
-import { ConfirmModal } from "@/components/common/ConfirmModal";
-import { useToast } from "@/components/common/useToast";
+  classifyAppointmentBucket,
+  isTodayLocalISO,
+} from "@/utils/appointmentBucket";
 import { extractApiError } from "@/utils/apiError";
 
-const MAX_CANCEL_REASON_LEN = 500;
-const QUEUE_POLL_MS = 30000;
+function formatVnd(amount: number): string {
+  return `${amount.toLocaleString("vi-VN")} VND`;
+}
 
-function getTodayLocalISO(): string {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  return new Date(now.getTime() - offset * 60000).toISOString().slice(0, 10);
+function renderBackendStatusBadge(status?: string) {
+  const normalized = (status || "").toUpperCase();
+  const map: Record<string, { label: string; className: string }> = {
+    PENDING: { label: "Chờ xác nhận", className: "ui-badge ui-badge-warning" },
+    CONFIRMED: { label: "Đã xác nhận", className: "ui-badge ui-badge-teal" },
+    COMPLETED: { label: "Hoàn thành", className: "ui-badge ui-badge-success" },
+    CANCELLED: { label: "Đã huỷ", className: "ui-badge ui-badge-danger" },
+    EXPIRED: { label: "Hết hạn", className: "ui-badge" },
+    NO_SHOW: { label: "Không đến khám", className: "ui-badge ui-badge-danger" },
+    UNPAID: { label: "Chưa thanh toán", className: "ui-badge" },
+    PAID: { label: "Đã thanh toán", className: "ui-badge ui-badge-success" },
+    SUCCESS: { label: "Đã thanh toán", className: "ui-badge ui-badge-success" },
+    FAILED: {
+      label: "Thanh toán thất bại",
+      className: "ui-badge ui-badge-danger",
+    },
+    REFUNDED: { label: "Đã hoàn tiền", className: "ui-badge" },
+  };
+  const info = map[normalized] || {
+    label: status || "Không xác định",
+    className: "ui-badge",
+  };
+  return <span className={info.className}>{info.label}</span>;
 }
 
 export function AppointmentDetailPage() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
+  const location = useLocation();
   const navigate = useNavigate();
-  const toast = useToast();
+
+  const justBooked = Boolean(
+    (location.state as { justBooked?: boolean } | null)?.justBooked,
+  );
 
   const [appointment, setAppointment] = useState<AppointmentItem | null>(null);
+  const [clinicHotline, setClinicHotline] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(
+    justBooked ? "Đặt lịch khám thành công!" : null,
+  );
+  const [paying, setPaying] = useState(false);
 
-  // Gợi ý khung giờ tương tự khi phòng khám hủy
+  const [showCancelBox, setShowCancelBox] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+
   const [suggestions, setSuggestions] = useState<AppointmentSuggestionItem[]>(
     [],
   );
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
-
-  // Trạng thái hàng chờ trong ngày khám
   const [queueStatus, setQueueStatus] = useState<ScheduleQueueStatus | null>(
     null,
   );
 
-  // Hủy lịch hẹn
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [cancelReason, setCancelReason] = useState("");
-  const [cancelTouched, setCancelTouched] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
-  const [repaying, setRepaying] = useState(false);
-
-  const fetchDetail = useCallback(async () => {
+  const loadAppointment = async () => {
     if (!id) return;
     setLoading(true);
     setErrorMsg(null);
@@ -75,33 +95,53 @@ export function AppointmentDetailPage() {
       const data = await patientService.getAppointmentById(id);
       setAppointment(data);
     } catch (err) {
-      setErrorMsg(extractApiError(err, "Không thể tải thông tin phiếu khám."));
+      setErrorMsg(extractApiError(err, "Không thể tải chi tiết lịch hẹn."));
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    loadAppointment();
   }, [id]);
 
+  // Lấy hotline phòng khám khi ở chế độ PAST_DUE
   useEffect(() => {
-    fetchDetail();
-  }, [fetchDetail]);
+    if (!appointment) return;
+    if (classifyAppointmentBucket(appointment) !== "PAST_DUE") return;
 
-  // Chỉ gọi GET /appointments/{id}/suggestions khi status === "CANCELLED" và cancelledByClinic === true
+    let active = true;
+    patientService
+      .getClinicInfo()
+      .then((clinic) => {
+        if (active && clinic?.phone) {
+          setClinicHotline(clinic.phone);
+        }
+      })
+      .catch(() => {
+        // ignore
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [appointment]);
+
+  // Tải gợi ý lịch thay thế chỉ ở chế độ UPCOMING (hoặc CANCELLED do phòng khám huỷ)
   useEffect(() => {
-    if (
-      !appointment?.id ||
-      appointment.status?.toUpperCase() !== "CANCELLED" ||
-      appointment.cancelledByClinic !== true
-    ) {
-      setSuggestions([]);
-      return;
-    }
+    if (!appointment?.id) return;
+    const bucket = classifyAppointmentBucket(appointment);
+    const shouldFetchSuggestions =
+      bucket === "UPCOMING" || appointment.status === "CANCELLED";
+
+    if (!shouldFetchSuggestions) return;
 
     let active = true;
     setLoadingSuggestions(true);
     patientService
       .getAppointmentSuggestions(appointment.id)
       .then((list) => {
-        if (active) setSuggestions(Array.isArray(list) ? list : []);
+        if (active) setSuggestions(list);
       })
       .catch(() => {
         if (active) setSuggestions([]);
@@ -113,93 +153,88 @@ export function AppointmentDetailPage() {
     return () => {
       active = false;
     };
-  }, [appointment?.id, appointment?.status, appointment?.cancelledByClinic]);
+  }, [appointment]);
 
-  // Gọi GET /doctor-schedules/{scheduleId}/queue-status mỗi 30s khi CONFIRMED + hôm nay + có scheduleId
+  // Polling queue-status (cập nhật 30 giây) CHỈ khi lịch UPCOMING và ngày khám là hôm nay
   useEffect(() => {
-    const isConfirmed = appointment?.status?.toUpperCase() === "CONFIRMED";
-    const isToday = appointment?.appointmentDate === getTodayLocalISO();
-    const scheduleId = appointment?.scheduleId;
+    if (!appointment?.scheduleId) return;
+    const bucket = classifyAppointmentBucket(appointment);
+    const isToday = isTodayLocalISO(appointment.appointmentDate);
 
-    if (!isConfirmed || !isToday || !scheduleId) {
+    if (bucket !== "UPCOMING" || !isToday) {
       setQueueStatus(null);
       return;
     }
 
     let active = true;
+    const scheduleId = appointment.scheduleId;
 
-    const loadQueueStatus = () => {
+    const fetchQueue = () => {
       patientService
         .getScheduleQueueStatus(scheduleId)
         .then((data) => {
           if (active) setQueueStatus(data);
         })
         .catch(() => {
-          if (active) setQueueStatus(null);
+          // ignore
         });
     };
 
-    loadQueueStatus();
-    const intervalId = window.setInterval(loadQueueStatus, QUEUE_POLL_MS);
-
+    fetchQueue();
+    const timer = window.setInterval(fetchQueue, 30000);
     return () => {
       active = false;
-      window.clearInterval(intervalId);
+      window.clearInterval(timer);
     };
-  }, [
-    appointment?.status,
-    appointment?.appointmentDate,
-    appointment?.scheduleId,
-  ]);
-
-  const trimmedCancelReason = cancelReason.trim();
-  const cancelReasonInvalid =
-    trimmedCancelReason.length === 0 ||
-    trimmedCancelReason.length > MAX_CANCEL_REASON_LEN;
+  }, [appointment]);
 
   const handleCancel = async () => {
     if (!appointment) return;
-    setCancelTouched(true);
-    if (cancelReasonInvalid) return;
-
     setCancelling(true);
+    setErrorMsg(null);
     try {
-      await patientService.cancelAppointment(
+      const updated = await patientService.cancelAppointment(
         appointment.id,
-        trimmedCancelReason,
+        cancelReason.trim() || "Bệnh nhân chủ động huỷ lịch",
       );
-      toast.success("Đã huỷ lịch hẹn.");
-      setCancelOpen(false);
-      setCancelReason("");
-      setCancelTouched(false);
-      await fetchDetail();
+      setAppointment(updated);
+      setShowCancelBox(false);
+      setActionMsg("Đã huỷ lịch hẹn thành công.");
     } catch (err) {
-      toast.error(extractApiError(err, "Không thể huỷ lịch hẹn này."));
+      setErrorMsg(extractApiError(err, "Không thể huỷ lịch hẹn này."));
     } finally {
       setCancelling(false);
     }
   };
 
-  const handleRetryPayment = async () => {
+  const handlePrepayConsultationFee = async () => {
     if (!appointment) return;
-    setRepaying(true);
+    setPaying(true);
+    setErrorMsg(null);
     try {
       const res = await patientService.createPayment(appointment.id);
-      if (res.paymentUrl) {
-        window.location.href = res.paymentUrl;
-      } else {
-        toast.info("Đã khởi tạo yêu cầu thanh toán.");
-        await fetchDetail();
+      const payUrl = res.paymentUrl || res.vnpUrl || res.url;
+      if (payUrl) {
+        window.location.href = payUrl;
+        return;
       }
+      if (res.transactionCode) {
+        navigate(
+          `/payment/result?transactionCode=${encodeURIComponent(res.transactionCode)}`,
+          { state: { appointment } },
+        );
+        return;
+      }
+      setErrorMsg("Hệ thống chưa trả về đường dẫn thanh toán.");
     } catch (err) {
-      toast.error(extractApiError(err, "Không thể khởi tạo thanh toán lại."));
+      setErrorMsg(extractApiError(err, "Không thể tạo giao dịch thanh toán."));
     } finally {
-      setRepaying(false);
+      setPaying(false);
     }
   };
 
   const handleSelectSuggestion = (item: AppointmentSuggestionItem) => {
-    const doctorPayload: DoctorItem = {
+    const suggestedDoctor: DoctorItem = {
       id: item.doctorId,
       fullName: item.doctorName,
       degree: item.doctorTitle,
@@ -208,21 +243,21 @@ export function AppointmentDetailPage() {
       consultationFee: item.consultationFee,
     };
 
-    const slotPayload: TimeSlotItem = {
+    const suggestedSlot: TimeSlotItem = {
       id: item.timeSlotId,
       doctorId: item.doctorId,
       date: item.slotDate,
       startTime: item.startTime,
       endTime: item.endTime,
+      remainingCapacity: item.remainingCapacity,
       available: true,
     };
 
     navigate("/booking/confirm", {
       state: {
-        doctor: doctorPayload,
-        slot: slotPayload,
+        doctor: suggestedDoctor,
+        slot: suggestedSlot,
         appointmentDate: item.slotDate,
-        patientId: appointment?.patientId,
       },
     });
   };
@@ -233,214 +268,321 @@ export function AppointmentDetailPage() {
         <div className="ui-card">
           <div
             className="skeleton-line"
-            style={{ width: "45%", height: 26, marginBottom: 14 }}
+            style={{ width: "45%", height: 26, marginBottom: 16 }}
           />
-          <div className="skeleton-line" style={{ height: 120 }} />
+          <div className="skeleton-line" style={{ height: 220 }} />
         </div>
       </div>
     );
   }
 
-  if (errorMsg || !appointment) {
+  if (!appointment) {
     return (
       <div className="page-container page-narrow">
-        <div className="alert-banner alert-danger">
-          {errorMsg || "Không tìm thấy phiếu khám."}
+        <div className="ui-card state-box">
+          <AlertCircle size={36} />
+          <h3>Không tìm thấy lịch hẹn</h3>
+          <p>
+            {errorMsg ||
+              "Lịch hẹn không tồn tại hoặc bạn không có quyền truy cập."}
+          </p>
+          <Link to="/appointments" className="btn btn-teal">
+            Quay lại danh sách lịch hẹn
+          </Link>
         </div>
-        <Link to="/appointments" className="btn btn-secondary">
-          Quay lại danh sách lịch hẹn
-        </Link>
       </div>
     );
   }
 
-  const canCancelOrReschedule = ["PENDING", "CONFIRMED"].includes(
-    appointment.status?.toUpperCase(),
-  );
-  const needsPayment =
-    appointment.status?.toUpperCase() === "PENDING" &&
-    (!appointment.paymentStatus ||
-      ["PENDING", "FAILED", "CANCELLED"].includes(
-        appointment.paymentStatus.toUpperCase(),
-      ));
+  const bucket = classifyAppointmentBucket(appointment);
+  const isUpcoming = bucket === "UPCOMING";
+  const isPastDue = bucket === "PAST_DUE";
+  const isHistory = bucket === "HISTORY";
+
+  const normalizedStatus = (appointment.status || "").toUpperCase();
+  const normalizedPaymentStatus = (
+    appointment.paymentStatus || ""
+  ).toUpperCase();
+
+  const isToday = isTodayLocalISO(appointment.appointmentDate);
+  const isPaidSuccess = normalizedPaymentStatus === "SUCCESS";
+  const isPendingPaid =
+    isUpcoming && normalizedStatus === "PENDING" && isPaidSuccess;
+
+  const feeAmount = Number(appointment.consultationFee ?? 0);
+  const canShowConsultationFeeCard =
+    isUpcoming && !isPaidSuccess && feeAmount > 0;
 
   const isClinicCancelled =
-    appointment.status?.toUpperCase() === "CANCELLED" &&
-    appointment.cancelledByClinic === true;
+    normalizedStatus === "CANCELLED" && appointment.cancelledByClinic === true;
 
   const displayCancelReason =
     appointment.cancellationReason ?? appointment.cancelReason;
-  const displayEstimated =
+
+  const estimatedTimeDisplay =
     appointment.estimatedTimeLabel ??
     (appointment.estimatedTime ? appointment.estimatedTime.slice(0, 5) : null);
 
-  const currentServing = queueStatus?.currentServingNumber ?? null;
-  const myQueueNumber = appointment.queueNumber ?? null;
-  const turnsAhead =
-    currentServing != null && myQueueNumber != null
-      ? Math.max(0, myQueueNumber - currentServing)
-      : null;
+  const currentServing =
+    isUpcoming && isToday ? (queueStatus?.currentServingNumber ?? null) : null;
+
+  const showLateBanner =
+    isUpcoming &&
+    isToday &&
+    Boolean(appointment.delayed || appointment.isLateWarning);
+
+  const hotlineDisplay = clinicHotline || "hotline phòng khám";
 
   return (
     <div className="page-container page-narrow">
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm"
-        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-        onClick={() => navigate("/appointments")}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "0.75rem",
+        }}
       >
-        <ArrowLeft size={16} /> Quay lại danh sách lịch hẹn
-      </button>
-
-      {/* Thẻ Tình trạng khám hôm nay */}
-      {queueStatus && (
-        <div
-          className="ui-card"
-          style={{
-            marginBottom: "1.25rem",
-            borderColor: "var(--color-primary)",
-            background: "var(--color-primary-light)",
-          }}
+        <Link
+          to="/appointments"
+          className="btn btn-ghost btn-sm"
+          style={{ paddingLeft: 0 }}
         >
+          <ArrowLeft size={16} /> Danh sách lịch hẹn
+        </Link>
+
+        {isUpcoming && (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={loadAppointment}
+          >
+            <RefreshCw size={14} /> Làm mới trạng thái
+          </button>
+        )}
+      </div>
+
+      {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
+      {actionMsg && (
+        <div className="alert-banner alert-success">
+          <CheckCircle2 size={18} /> {actionMsg}
+        </div>
+      )}
+
+      {/* Chế độ PAST_DUE: Khối vàng thông báo qua giờ khám nhưng phòng khám chưa cập nhật kết quả */}
+      {isPastDue && (
+        <div
+          className="alert-banner alert-warning"
+          style={{ alignItems: "flex-start" }}
+        >
+          <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div style={{ lineHeight: 1.55 }}>
+            Lịch hẹn này đã qua giờ khám nhưng phòng khám chưa cập nhật kết quả.
+            Nếu bạn đã đi khám, phòng khám sẽ cập nhật sớm. Cần hỗ trợ, vui lòng
+            liên hệ <strong>{hotlineDisplay}</strong>.
+          </div>
+        </div>
+      )}
+
+      {/* Banner thông báo khi lịch UPCOMING PENDING và đã thanh toán thành công */}
+      {isPendingPaid && (
+        <div className="alert-banner alert-success">
+          <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>Đã nhận thanh toán. Lịch hẹn đang chờ phòng khám xác nhận.</div>
+        </div>
+      )}
+
+      {/* Banner thông báo khi phòng khám huỷ lịch */}
+      {isClinicCancelled && (
+        <div
+          className="alert-banner alert-danger"
+          style={{ alignItems: "flex-start" }}
+        >
+          <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <strong>
+              Phòng khám đã huỷ lịch hẹn này do bác sĩ nghỉ đột xuất
+            </strong>
+            {displayCancelReason && (
+              <div style={{ marginTop: 4 }}>Lý do: {displayCancelReason}</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Thẻ Số thứ tự trực tiếp tại quầy (chỉ hiện khi UPCOMING và ngày khám là hôm nay) */}
+      {isUpcoming &&
+        isToday &&
+        currentServing != null &&
+        currentServing > 0 && (
           <div
+            className="ui-card"
             style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: "0.75rem",
-              marginBottom: queueStatus.delayed ? "0.75rem" : 0,
+              marginBottom: "1rem",
+              background: "#f0fdfa",
+              border: "1px solid #99f6e4",
             }}
           >
             <div
-              style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+              }}
             >
-              <Activity size={22} color="var(--color-primary-dark)" />
               <div>
                 <div
                   style={{
-                    fontSize: "0.8rem",
+                    fontSize: "0.78rem",
                     fontWeight: 700,
-                    color: "var(--color-primary-dark)",
+                    color: "#0f766e",
                     textTransform: "uppercase",
                   }}
                 >
-                  Tình trạng khám hôm nay
+                  Tiến độ phòng khám trực tiếp
                 </div>
-                <div style={{ fontSize: "1.05rem", fontWeight: 800 }}>
-                  {currentServing == null
-                    ? "Ca khám chưa bắt đầu"
-                    : `Đang khám số ${currentServing} / ${queueStatus.totalInShift}`}
-                </div>
-              </div>
-            </div>
-
-            {myQueueNumber != null && currentServing != null && (
-              <div style={{ textAlign: "right" }}>
                 <div
                   style={{
-                    fontSize: "0.86rem",
+                    fontSize: "1.05rem",
                     fontWeight: 700,
-                    color: "var(--color-primary-dark)",
+                    marginTop: 2,
+                    color: "#115e59",
                   }}
                 >
-                  Số của bạn: #{myQueueNumber}
+                  {queueStatus?.totalInShift == null
+                    ? `Bác sĩ đang khám số ${currentServing}`
+                    : currentServing > queueStatus.totalInShift
+                      ? `Đã khám xong (${queueStatus.totalInShift} lượt)`
+                      : `Đang khám số ${currentServing} / ${queueStatus.totalInShift}`}
                 </div>
-                <div
-                  style={{
-                    fontSize: "0.9rem",
-                    fontWeight: 800,
-                    color:
-                      turnsAhead === 0
-                        ? "var(--color-accent)"
-                        : "var(--color-text)",
-                  }}
-                >
-                  {turnsAhead === 0
-                    ? "Đến lượt bạn"
-                    : `Còn ${turnsAhead} lượt trước bạn`}
-                </div>
+                {appointment.queueNumber != null && (
+                  <div
+                    style={{
+                      fontSize: "0.85rem",
+                      color: "#0f766e",
+                      marginTop: 2,
+                    }}
+                  >
+                    Số thứ tự của bạn:{" "}
+                    <strong>#{appointment.queueNumber}</strong>
+                    {currentServing <= (queueStatus?.totalInShift ?? 9999) &&
+                      appointment.queueNumber > currentServing && (
+                        <span>
+                          {" "}
+                          (còn{" "}
+                          <strong>
+                            {appointment.queueNumber - currentServing}
+                          </strong>{" "}
+                          lượt nữa tới bạn)
+                        </span>
+                      )}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-
-          {queueStatus.delayed && queueStatus.delayMessage && (
-            <div
-              className="alert-banner alert-warning"
-              style={{ marginBottom: 0 }}
-            >
-              <AlertTriangle
-                size={18}
-                style={{ flexShrink: 0, marginTop: 2 }}
-              />
-              <span>{queueStatus.delayMessage}</span>
+              {estimatedTimeDisplay && (
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: "0.75rem", color: "#0f766e" }}>
+                    Dự kiến tới lượt
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "1.2rem",
+                      fontWeight: 800,
+                      color: "#0d9488",
+                    }}
+                  >
+                    {estimatedTimeDisplay}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* Cảnh báo trễ giờ từ backend (delayed / delayMessage) */}
-      {(appointment.delayed || appointment.isLateWarning) && (
-        <div className="alert-banner alert-warning">
-          <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: 2 }} />
+      {/* Banner cảnh báo bác sĩ trễ lịch (chỉ chạy khi UPCOMING và ngày khám là hôm nay) */}
+      {showLateBanner && (
+        <div
+          className="alert-banner alert-warning"
+          style={{ alignItems: "flex-start" }}
+        >
+          <Clock size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>Thông báo tiến độ khám:</strong>{" "}
             {appointment.delayMessage ||
-              "Lịch khám hiện đang có điều chỉnh về thời gian dự kiến. Vui lòng theo dõi thông báo từ phòng khám."}
+              "Lịch hẹn đang bị trễ so với giờ dự kiến. Nếu không thể chờ, bạn có thể chọn một khung giờ khác bên dưới."}
           </div>
         </div>
       )}
 
-      {/* Ghi chú hướng dẫn đến khám (arrivalNote) */}
-      {appointment.arrivalNote && (
-        <div className="alert-banner alert-teal">
-          <Info size={19} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{appointment.arrivalNote}</span>
+      {/* Ghi chú đến trước 15–20 phút (chỉ hiện ở chế độ UPCOMING) */}
+      {isUpcoming && (
+        <div className="alert-banner alert-info">
+          <Clock size={18} style={{ flexShrink: 0 }} />
+          <span>
+            {appointment.arrivalNote ||
+              "Vui lòng có mặt tại phòng khám trước giờ hẹn 15–20 phút để làm thủ tục tiếp đón."}
+          </span>
         </div>
       )}
 
-      {/* Phiếu khám điện tử */}
-      <div className="ui-card" style={{ padding: 0, overflow: "hidden" }}>
-        {/* Header phiếu */}
+      {/* Thẻ thông tin chính */}
+      <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
         <div
           style={{
-            background:
-              "linear-gradient(135deg, var(--color-primary-dark), var(--color-primary))",
-            color: "#fff",
-            padding: "1.5rem 1.75rem",
             display: "flex",
-            flexWrap: "wrap",
             justifyContent: "space-between",
-            alignItems: "center",
+            alignItems: "flex-start",
+            flexWrap: "wrap",
             gap: "1rem",
+            paddingBottom: "1rem",
+            borderBottom: "1px solid var(--color-border)",
           }}
         >
           <div>
+            <div className="page-eyebrow">
+              {isUpcoming ? "Phiếu khám điện tử" : "Chi tiết lịch hẹn"}
+            </div>
+            <h1 style={{ fontSize: "1.45rem", margin: 0 }}>
+              {isUpcoming
+                ? `Mã phiếu: ${appointment.bookingCode || `#${appointment.id}`}`
+                : `Chi tiết lịch hẹn · ${appointment.bookingCode || `#${appointment.id}`}`}
+            </h1>
             <div
               style={{
-                fontSize: "0.78rem",
-                textTransform: "uppercase",
-                opacity: 0.85,
+                marginTop: 6,
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "0.5rem",
+                alignItems: "center",
               }}
             >
-              Phiếu khám bệnh điện tử
+              {isPastDue ? (
+                <span className="ui-badge ui-badge-warning">
+                  Đã qua giờ hẹn · chờ cập nhật kết quả
+                </span>
+              ) : (
+                renderBackendStatusBadge(appointment.status)
+              )}
+
+              {isPaidSuccess ? (
+                <span className="ui-badge ui-badge-success">
+                  <CheckCircle2 size={13} style={{ marginRight: 4 }} />
+                  Đã thanh toán
+                </span>
+              ) : (
+                appointment.paymentStatus &&
+                renderBackendStatusBadge(appointment.paymentStatus)
+              )}
             </div>
-            <h1
-              style={{
-                color: "#fff",
-                fontSize: "1.45rem",
-                margin: "0.2rem 0 0",
-              }}
-            >
-              Mã đặt lịch: {appointment.bookingCode || `#${appointment.id}`}
-            </h1>
           </div>
 
-          {appointment.queueNumber != null && (
+          {/* Ô Số thứ tự khám chỉ hiện ở chế độ UPCOMING */}
+          {isUpcoming && appointment.queueNumber != null && (
             <div
               style={{
-                background: "rgba(255,255,255,0.18)",
-                border: "1px solid rgba(255,255,255,0.35)",
+                background: "var(--color-primary-light)",
+                border: "1.5px solid var(--color-primary)",
                 borderRadius: "var(--radius-md)",
                 padding: "0.65rem 1.15rem",
                 textAlign: "center",
@@ -449,8 +591,9 @@ export function AppointmentDetailPage() {
               <div
                 style={{
                   fontSize: "0.72rem",
+                  fontWeight: 700,
+                  color: "var(--color-primary-dark)",
                   textTransform: "uppercase",
-                  opacity: 0.9,
                 }}
               >
                 Số thứ tự khám
@@ -459,412 +602,481 @@ export function AppointmentDetailPage() {
                 style={{
                   fontSize: "1.75rem",
                   fontWeight: 800,
+                  color: "var(--color-primary-dark)",
                   lineHeight: 1.1,
                 }}
               >
-                <Hash size={18} style={{ verticalAlign: "-2px" }} />
-                {appointment.queueNumber}
+                #{appointment.queueNumber}
+              </div>
+              {estimatedTimeDisplay && (
+                <div
+                  style={{
+                    fontSize: "0.75rem",
+                    color: "var(--color-primary-dark)",
+                    marginTop: 4,
+                    fontWeight: 600,
+                  }}
+                >
+                  Dự kiến: {estimatedTimeDisplay}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Chi tiết bác sĩ & thời gian */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: "1rem",
+            padding: "1.15rem 0",
+            borderBottom: "1px solid var(--color-border)",
+          }}
+        >
+          <div>
+            <div
+              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+            >
+              <Stethoscope size={13} /> Bác sĩ khám
+            </div>
+            <div style={{ fontWeight: 700, marginTop: 3 }}>
+              {appointment.doctorDegree ? `${appointment.doctorDegree}. ` : ""}
+              {appointment.doctorName || "Bác sĩ chuyên khoa"}
+            </div>
+            {appointment.specialtyName && (
+              <div
+                style={{
+                  fontSize: "0.83rem",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                Chuyên khoa: {appointment.specialtyName}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <div
+              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+            >
+              <User size={13} /> Bệnh nhân
+            </div>
+            <div style={{ fontWeight: 700, marginTop: 3 }}>
+              {appointment.patientName || "Bệnh nhân"}
+            </div>
+          </div>
+
+          <div>
+            <div
+              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+            >
+              <Calendar size={13} /> Ngày khám
+            </div>
+            <div style={{ fontWeight: 700, marginTop: 3 }}>
+              {appointment.appointmentDate}
+            </div>
+          </div>
+
+          <div>
+            <div
+              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
+            >
+              <Clock size={13} /> Khung giờ khám
+            </div>
+            <div style={{ fontWeight: 700, marginTop: 3 }}>
+              {appointment.startTime?.slice(0, 5)} –{" "}
+              {appointment.endTime?.slice(0, 5)}
+            </div>
+          </div>
+
+          {isUpcoming && estimatedTimeDisplay && (
+            <div>
+              <div
+                style={{
+                  fontSize: "0.78rem",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                <Clock size={13} /> Giờ khám dự kiến
+              </div>
+              <div
+                style={{
+                  fontWeight: 700,
+                  marginTop: 3,
+                  color: "var(--color-primary-dark)",
+                }}
+              >
+                {estimatedTimeDisplay}
+              </div>
+            </div>
+          )}
+
+          {appointment.consultationFee != null && (
+            <div>
+              <div
+                style={{
+                  fontSize: "0.78rem",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                <CreditCard size={13} /> Phí khám
+              </div>
+              <div
+                style={{
+                  fontWeight: 800,
+                  color: "var(--color-primary-dark)",
+                  marginTop: 3,
+                }}
+              >
+                {formatVnd(appointment.consultationFee)}
               </div>
             </div>
           )}
         </div>
 
-        {/* Body phiếu */}
-        <div style={{ padding: "1.75rem" }}>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "0.65rem",
-              marginBottom: "1.5rem",
-            }}
-          >
-            <AppointmentStatusBadge status={appointment.status} />
-            <PaymentStatusBadge status={appointment.paymentStatus} />
-          </div>
-
-          <div
-            className="grid-2"
-            style={{ gap: "1.15rem", marginBottom: "1.5rem" }}
-          >
-            <div style={{ display: "flex", gap: "0.65rem" }}>
-              <Stethoscope size={19} color="var(--color-primary)" />
-              <div>
-                <div
-                  style={{
-                    fontSize: "0.8rem",
-                    color: "var(--color-text-muted)",
-                  }}
-                >
-                  Bác sĩ khám
-                </div>
-                <div style={{ fontWeight: 700 }}>
-                  {appointment.doctorName
-                    ? `BS. ${appointment.doctorName}`
-                    : "Bác sĩ phụ trách"}
-                </div>
-                {appointment.specialtyName && (
-                  <div
-                    style={{
-                      fontSize: "0.84rem",
-                      color: "var(--color-primary)",
-                    }}
-                  >
-                    {appointment.specialtyName}
-                  </div>
-                )}
-              </div>
+        {/* Triệu chứng & Lý do huỷ */}
+        <div style={{ paddingTop: "1rem" }}>
+          <div style={{ marginBottom: "0.75rem" }}>
+            <div
+              style={{
+                fontSize: "0.82rem",
+                fontWeight: 600,
+                color: "var(--color-text-muted)",
+                marginBottom: 4,
+              }}
+            >
+              <FileText size={13} /> Triệu chứng / Lý do khám
             </div>
-
-            <div style={{ display: "flex", gap: "0.65rem" }}>
-              <User size={19} color="var(--color-primary)" />
-              <div>
-                <div
-                  style={{
-                    fontSize: "0.8rem",
-                    color: "var(--color-text-muted)",
-                  }}
-                >
-                  Bệnh nhân
-                </div>
-                <div style={{ fontWeight: 700 }}>
-                  {appointment.patientName || "Bản thân"}
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: "0.65rem" }}>
-              <Calendar size={19} color="var(--color-primary)" />
-              <div>
-                <div
-                  style={{
-                    fontSize: "0.8rem",
-                    color: "var(--color-text-muted)",
-                  }}
-                >
-                  Ngày khám
-                </div>
-                <div style={{ fontWeight: 700 }}>
-                  {appointment.appointmentDate}
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: "0.65rem" }}>
-              <Clock size={19} color="var(--color-primary)" />
-              <div>
-                <div
-                  style={{
-                    fontSize: "0.8rem",
-                    color: "var(--color-text-muted)",
-                  }}
-                >
-                  Khung giờ & Giờ dự kiến
-                </div>
-                <div style={{ fontWeight: 700 }}>
-                  {appointment.startTime?.slice(0, 5)} –{" "}
-                  {appointment.endTime?.slice(0, 5)}
-                  {displayEstimated && (
-                    <span
-                      style={{ color: "var(--color-primary)", marginLeft: 6 }}
-                    >
-                      ({displayEstimated})
-                    </span>
-                  )}
-                </div>
-              </div>
+            <div style={{ fontSize: "0.93rem" }}>
+              {appointment.symptoms || "Không có ghi chú triệu chứng."}
             </div>
           </div>
 
           {appointment.note && (
             <div
               style={{
-                padding: "0.9rem 1rem",
-                borderRadius: "var(--radius-sm)",
+                marginTop: "0.75rem",
+                padding: "0.75rem",
                 background: "var(--color-surface-subtle)",
                 border: "1px solid var(--color-border)",
-                marginBottom: "1.25rem",
+                borderRadius: "var(--radius-sm)",
+                color: "var(--color-text)",
               }}
             >
-              <div
-                style={{ fontSize: "0.8rem", fontWeight: 700, marginBottom: 4 }}
-              >
-                Triệu chứng / Ghi chú:
+              <div style={{ fontSize: "0.78rem", fontWeight: 700 }}>
+                Ghi chú bổ sung:
               </div>
               <div style={{ fontSize: "0.9rem" }}>{appointment.note}</div>
             </div>
           )}
 
-          {displayCancelReason && (
-            <div className="alert-banner alert-danger">
-              <div>
-                <strong>
-                  {appointment.cancelledByClinic
-                    ? "Phòng khám đã huỷ lịch hẹn:"
-                    : "Lý do huỷ:"}
-                </strong>{" "}
-                {displayCancelReason}
-              </div>
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div
-            style={{
-              paddingTop: "1.25rem",
-              borderTop: "1px solid var(--color-border)",
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "0.75rem",
-            }}
-          >
-            {needsPayment && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleRetryPayment}
-                disabled={repaying}
-              >
-                <CreditCard size={16} />
-                {repaying ? "Đang chuyển VNPay..." : "Thanh toán lại ngay"}
-              </button>
-            )}
-
-            {canCancelOrReschedule && (
-              <>
-                <Link
-                  to={`/appointments/${appointment.id}/reschedule`}
-                  className="btn btn-secondary"
-                >
-                  <CalendarClock size={16} /> Đổi lịch khám
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={() => {
-                    setCancelReason("");
-                    setCancelTouched(false);
-                    setCancelOpen(true);
-                  }}
-                >
-                  <XCircle size={16} /> Huỷ lịch hẹn
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Khối Gợi ý khung giờ tương tự khi phòng khám hủy */}
-      {isClinicCancelled && (
-        <div className="ui-card" style={{ marginTop: "1.5rem" }}>
-          <div style={{ marginBottom: "1rem" }}>
-            <h2 style={{ fontSize: "1.15rem", marginBottom: "0.25rem" }}>
-              Gợi ý khung giờ tương tự
-            </h2>
-            <p style={{ margin: 0, fontSize: "0.88rem" }}>
-              Chọn nhanh một khung giờ thay thế phù hợp cho{" "}
-              <strong>{appointment.patientName || "bệnh nhân"}</strong>
-            </p>
-          </div>
-
-          {loadingSuggestions ? (
-            <div className="skeleton-line" style={{ height: 90 }} />
-          ) : suggestions.length === 0 ? (
-            <div className="state-box" style={{ padding: "1.75rem 1rem" }}>
-              <p style={{ marginBottom: "0.85rem" }}>
-                Hiện chưa có khung giờ phù hợp, bạn có thể chọn lịch khác.
-              </p>
-              <Link to="/doctors" className="btn btn-teal btn-sm">
-                <CalendarPlus size={15} /> Chọn lịch khác
-              </Link>
-            </div>
-          ) : (
+          {/* Với CANCELLED (hoặc có lý do huỷ): hiển thị lý do huỷ và người huỷ */}
+          {(normalizedStatus === "CANCELLED" || displayCancelReason) && (
             <div
               style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "0.85rem",
+                marginTop: "0.75rem",
+                padding: "0.75rem",
+                background: "#fef2f2",
+                border: "1px solid #fecaca",
+                borderRadius: "var(--radius-sm)",
+                color: "#991b1b",
               }}
             >
-              {suggestions.map((sg) => (
-                <div
-                  key={`${sg.timeSlotId}-${sg.slotDate}`}
-                  style={{
-                    padding: "1rem 1.15rem",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--color-border)",
-                    background: "var(--color-surface-subtle)",
-                    display: "flex",
-                    flexWrap: "wrap",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: "1rem",
-                  }}
-                >
-                  <div style={{ flex: 1, minWidth: 230 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        gap: "0.65rem",
-                        marginBottom: "0.35rem",
-                        fontWeight: 700,
-                      }}
-                    >
-                      <span>
-                        <Calendar
-                          size={14}
-                          style={{
-                            verticalAlign: "-2px",
-                            marginRight: 4,
-                            color: "var(--color-primary)",
-                          }}
-                        />
-                        {sg.slotDate}
-                      </span>
-                      <span>
-                        <Clock
-                          size={14}
-                          style={{
-                            verticalAlign: "-2px",
-                            marginRight: 4,
-                            color: "var(--color-primary)",
-                          }}
-                        />
-                        {sg.startTime?.slice(0, 5)} – {sg.endTime?.slice(0, 5)}
-                      </span>
-                    </div>
+              <div style={{ fontSize: "0.78rem", fontWeight: 700 }}>
+                {appointment.cancelledBy
+                  ? `Người huỷ: ${appointment.cancelledBy}`
+                  : appointment.cancelledByClinic
+                    ? "Người huỷ: Phòng khám"
+                    : "Người huỷ: Bệnh nhân"}
+              </div>
+              {displayCancelReason && (
+                <div style={{ fontSize: "0.9rem", marginTop: 2 }}>
+                  Lý do huỷ: {displayCancelReason}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
-                    <div style={{ fontWeight: 700, fontSize: "0.98rem" }}>
-                      {sg.doctorTitle ? `${sg.doctorTitle}. ` : "BS. "}
-                      {sg.doctorName}
-                      {sg.specialtyName && (
-                        <span
-                          style={{
-                            fontWeight: 500,
-                            color: "var(--color-text-muted)",
-                          }}
-                        >
-                          {" "}
-                          — {sg.specialtyName}
-                        </span>
-                      )}
-                    </div>
+        {/* Khối Phí khám bệnh (chỉ hiện ở chế độ UPCOMING khi chưa thanh toán thành công và phí > 0) */}
+        {canShowConsultationFeeCard && (
+          <div
+            style={{
+              marginTop: "1.25rem",
+              padding: "1rem 1.15rem",
+              borderRadius: "var(--radius-md)",
+              border: "1px solid var(--color-border)",
+              background: "var(--color-surface-subtle)",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "0.78rem",
+                fontWeight: 700,
+                textTransform: "uppercase",
+                color: "var(--color-text-muted)",
+                marginBottom: 6,
+              }}
+            >
+              Phí khám bệnh
+            </div>
 
-                    {sg.consultationFee != null && (
-                      <div
-                        style={{
-                          fontSize: "0.85rem",
-                          color: "var(--color-primary-dark)",
-                          fontWeight: 600,
-                          marginTop: 3,
-                        }}
-                      >
-                        Phí khám: {sg.consultationFee.toLocaleString("vi-VN")} đ
-                      </div>
-                    )}
+            <div
+              style={{
+                fontSize: "1.02rem",
+                fontWeight: 700,
+                color: "var(--color-text)",
+                marginBottom: 6,
+              }}
+            >
+              Phí khám bệnh với bác sĩ{" "}
+              {appointment.doctorName || "Bác sĩ chuyên khoa"}:{" "}
+              <span style={{ color: "var(--color-primary-dark)" }}>
+                {formatVnd(feeAmount)}
+              </span>
+            </div>
 
-                    {sg.reasons && sg.reasons.length > 0 && (
+            <p
+              style={{
+                margin: "0 0 0.85rem",
+                fontSize: "0.84rem",
+                color: "var(--color-text-muted)",
+                lineHeight: 1.5,
+              }}
+            >
+              Đây là phí khám bệnh với bác sĩ, chưa bao gồm phí dịch vụ xét
+              nghiệm, siêu âm, thuốc và các dịch vụ phát sinh khác.
+            </p>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={paying}
+              onClick={handlePrepayConsultationFee}
+            >
+              <CreditCard size={16} />
+              {paying
+                ? "Đang chuyển sang thanh toán..."
+                : "Thanh toán trước phí khám"}
+            </button>
+
+            <p
+              style={{
+                margin: "0.65rem 0 0",
+                fontSize: "0.8rem",
+                color: "var(--color-text-muted)",
+              }}
+            >
+              Thanh toán trước là tùy chọn, không ảnh hưởng việc phòng khám xác
+              nhận lịch hẹn của bạn.
+            </p>
+          </div>
+        )}
+
+        {/* Các nút hành động: chỉ hiện ở chế độ UPCOMING (ẩn hoàn toàn ở PAST_DUE và HISTORY) */}
+        {isUpcoming && !isHistory && (
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "0.65rem",
+              marginTop: "1.25rem",
+              paddingTop: "1rem",
+              borderTop: "1px solid var(--color-border)",
+            }}
+          >
+            <Link
+              to={`/appointments/${appointment.id}/reschedule`}
+              state={{ appointment }}
+              className="btn btn-outline"
+            >
+              <Calendar size={16} /> Đổi lịch khám
+            </Link>
+
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => setShowCancelBox((v) => !v)}
+            >
+              <XCircle size={16} /> Huỷ lịch hẹn
+            </button>
+          </div>
+        )}
+
+        {/* Form xác nhận huỷ lịch */}
+        {isUpcoming && showCancelBox && (
+          <div
+            style={{
+              marginTop: "1rem",
+              padding: "1rem",
+              borderRadius: "var(--radius-md)",
+              background: "#fef2f2",
+              border: "1px solid #fecaca",
+            }}
+          >
+            <h4
+              style={{
+                margin: "0 0 0.5rem",
+                color: "#991b1b",
+                fontSize: "0.95rem",
+              }}
+            >
+              Xác nhận huỷ lịch hẹn
+            </h4>
+            <div className="form-group" style={{ marginBottom: "0.65rem" }}>
+              <input
+                type="text"
+                className="form-input"
+                placeholder="Nhập lý do huỷ lịch (không bắt buộc)..."
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+              />
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                disabled={cancelling}
+                onClick={handleCancel}
+              >
+                {cancelling ? "Đang huỷ..." : "Xác nhận huỷ"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setShowCancelBox(false)}
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Gợi ý khung giờ / bác sĩ thay thế (ẩn ở PAST_DUE và các trạng thái HISTORY khác ngoài CANCELLED) */}
+      {(isUpcoming || normalizedStatus === "CANCELLED") &&
+        (loadingSuggestions || suggestions.length > 0) && (
+          <div className="ui-card">
+            <div style={{ marginBottom: "0.85rem" }}>
+              <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
+                Gợi ý khung giờ khám thay thế phù hợp
+              </h3>
+              <p
+                style={{
+                  margin: "3px 0 0",
+                  fontSize: "0.84rem",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                Các khung giờ cùng chuyên khoa còn chỗ trong những ngày gần nhất
+              </p>
+            </div>
+
+            {loadingSuggestions ? (
+              <div className="skeleton-line" style={{ height: 76 }} />
+            ) : (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                  gap: "0.85rem",
+                }}
+              >
+                {suggestions.map((sg) => (
+                  <div
+                    key={`${sg.timeSlotId}-${sg.slotDate}`}
+                    style={{
+                      border: "1px solid var(--color-border)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "0.85rem",
+                      background: "var(--color-surface-subtle)",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      gap: "0.65rem",
+                    }}
+                  >
+                    <div>
                       <div
                         style={{
                           display: "flex",
-                          flexWrap: "wrap",
-                          gap: "0.4rem",
-                          marginTop: "0.55rem",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "0.5rem",
                         }}
                       >
-                        {sg.reasons.map((reasonText, rIdx) => (
-                          <span key={rIdx} className="ui-badge ui-badge-teal">
-                            {reasonText}
-                          </span>
-                        ))}
+                        <span className="ui-badge ui-badge-teal">
+                          {sg.slotDate}
+                        </span>
+                        <span
+                          style={{
+                            fontWeight: 700,
+                            fontSize: "0.86rem",
+                            color: "var(--color-primary-dark)",
+                          }}
+                        >
+                          {sg.startTime?.slice(0, 5)} –{" "}
+                          {sg.endTime?.slice(0, 5)}
+                        </span>
                       </div>
-                    )}
+
+                      <div style={{ fontWeight: 700, marginTop: 6 }}>
+                        {sg.doctorTitle ? `${sg.doctorTitle}. ` : "BS. "}
+                        {sg.doctorName}
+                      </div>
+
+                      {sg.specialtyName && (
+                        <div
+                          style={{
+                            fontSize: "0.8rem",
+                            color: "var(--color-text-muted)",
+                          }}
+                        >
+                          {sg.specialtyName}
+                        </div>
+                      )}
+
+                      {Array.isArray(sg.reasons) && sg.reasons.length > 0 && (
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: "0.35rem",
+                            marginTop: 6,
+                          }}
+                        >
+                          {sg.reasons.map((reasonText, rIdx) => (
+                            <span
+                              key={rIdx}
+                              style={{
+                                fontSize: "0.72rem",
+                                padding: "2px 6px",
+                                borderRadius: "999px",
+                                background: "#e0f2fe",
+                                color: "#0369a1",
+                              }}
+                            >
+                              {reasonText}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn btn-teal btn-sm"
+                      onClick={() => handleSelectSuggestion(sg)}
+                    >
+                      Đặt khung giờ này
+                    </button>
                   </div>
-
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => handleSelectSuggestion(sg)}
-                  >
-                    <CalendarPlus size={15} /> Đặt khung giờ này
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Modal xác nhận huỷ */}
-      <ConfirmModal
-        open={cancelOpen}
-        title="Xác nhận huỷ lịch hẹn"
-        description="Bạn có chắc chắn muốn huỷ lịch hẹn này không? Hành động này không thể hoàn tác."
-        confirmText="Xác nhận huỷ"
-        confirmDisabled={cancelReasonInvalid}
-        loading={cancelling}
-        onConfirm={handleCancel}
-        onClose={() => {
-          setCancelOpen(false);
-          setCancelReason("");
-          setCancelTouched(false);
-        }}
-      >
-        <div
-          className="form-group"
-          style={{ marginTop: "0.85rem", marginBottom: 0 }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <label className="form-label">Lý do huỷ *</label>
-            <span
-              style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
-            >
-              {cancelReason.length}/{MAX_CANCEL_REASON_LEN}
-            </span>
+                ))}
+              </div>
+            )}
           </div>
-          <textarea
-            required
-            maxLength={MAX_CANCEL_REASON_LEN}
-            className="form-textarea"
-            rows={3}
-            placeholder="Nhập lý do huỷ lịch hẹn (bắt buộc)..."
-            value={cancelReason}
-            onBlur={() => setCancelTouched(true)}
-            onChange={(e) => setCancelReason(e.target.value)}
-          />
-          {cancelTouched && trimmedCancelReason.length === 0 && (
-            <div
-              style={{
-                color: "var(--color-danger)",
-                fontSize: "0.82rem",
-                marginTop: 4,
-              }}
-            >
-              Vui lòng nhập lý do hủy
-            </div>
-          )}
-          {trimmedCancelReason.length > MAX_CANCEL_REASON_LEN && (
-            <div
-              style={{
-                color: "var(--color-danger)",
-                fontSize: "0.82rem",
-                marginTop: 4,
-              }}
-            >
-              Lý do hủy không được vượt quá {MAX_CANCEL_REASON_LEN} ký tự
-            </div>
-          )}
-        </div>
-      </ConfirmModal>
+        )}
     </div>
   );
 }
