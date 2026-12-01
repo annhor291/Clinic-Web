@@ -23,10 +23,15 @@ import {
   type TimeSlotItem,
 } from "@/api/patientService";
 import {
+  CANCEL_PARTIAL_REFUND_WINDOW_HOURS,
+  RESCHEDULE_MIN_HOURS_BEFORE,
+  canRescheduleByTime,
   classifyAppointmentBucket,
   isTodayLocalISO,
+  isWithinPartialRefundWindow,
 } from "@/utils/appointmentBucket";
 import { extractApiError } from "@/utils/apiError";
+import { PaymentStatusBadge } from "@/components/common/StatusBadge";
 
 function formatVnd(amount: number): string {
   return `${amount.toLocaleString("vi-VN")} VND`;
@@ -41,14 +46,6 @@ function renderBackendStatusBadge(status?: string) {
     CANCELLED: { label: "Đã huỷ", className: "ui-badge ui-badge-danger" },
     EXPIRED: { label: "Hết hạn", className: "ui-badge" },
     NO_SHOW: { label: "Không đến khám", className: "ui-badge ui-badge-danger" },
-    UNPAID: { label: "Chưa thanh toán", className: "ui-badge" },
-    PAID: { label: "Đã thanh toán", className: "ui-badge ui-badge-success" },
-    SUCCESS: { label: "Đã thanh toán", className: "ui-badge ui-badge-success" },
-    FAILED: {
-      label: "Thanh toán thất bại",
-      className: "ui-badge ui-badge-danger",
-    },
-    REFUNDED: { label: "Đã hoàn tiền", className: "ui-badge" },
   };
   const info = map[normalized] || {
     label: status || "Không xác định",
@@ -62,22 +59,31 @@ export function AppointmentDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const justBooked = Boolean(
+  // Cờ justBooked chỉ dùng một lần ngay sau khi đặt lịch: đọc vào state rồi xoá khỏi
+  // history state để F5 / quay lại trang không hiện lại banner "Đặt lịch thành công".
+  const justBookedFromState = Boolean(
     (location.state as { justBooked?: boolean } | null)?.justBooked,
   );
+  const [justBooked] = useState(justBookedFromState);
+
+  useEffect(() => {
+    if (justBookedFromState) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [justBookedFromState, location.pathname, navigate]);
 
   const [appointment, setAppointment] = useState<AppointmentItem | null>(null);
   const [clinicHotline, setClinicHotline] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [actionMsg, setActionMsg] = useState<string | null>(
-    justBooked ? "Đặt lịch khám thành công!" : null,
-  );
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const [showCancelBox, setShowCancelBox] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const [suggestions, setSuggestions] = useState<AppointmentSuggestionItem[]>(
     [],
@@ -127,12 +133,12 @@ export function AppointmentDetailPage() {
     };
   }, [appointment]);
 
-  // Tải gợi ý lịch thay thế chỉ ở chế độ UPCOMING (hoặc CANCELLED do phòng khám huỷ)
+  // BE chỉ trả gợi ý lịch thay thế cho lịch CANCELLED do phòng khám huỷ
   useEffect(() => {
     if (!appointment?.id) return;
-    const bucket = classifyAppointmentBucket(appointment);
     const shouldFetchSuggestions =
-      bucket === "UPCOMING" || appointment.status === "CANCELLED";
+      (appointment.status || "").toUpperCase() === "CANCELLED" &&
+      appointment.cancelledByClinic === true;
 
     if (!shouldFetchSuggestions) return;
 
@@ -191,7 +197,7 @@ export function AppointmentDetailPage() {
   const handleCancel = async () => {
     if (!appointment) return;
     setCancelling(true);
-    setErrorMsg(null);
+    setCancelError(null);
     try {
       const updated = await patientService.cancelAppointment(
         appointment.id,
@@ -201,8 +207,7 @@ export function AppointmentDetailPage() {
       setShowCancelBox(false);
       setActionMsg("Đã huỷ lịch hẹn thành công.");
     } catch (err) {
-      setErrorMsg(extractApiError(err, "Không thể huỷ lịch hẹn này."));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setCancelError(extractApiError(err, "Không thể huỷ lịch hẹn này."));
     } finally {
       setCancelling(false);
     }
@@ -211,7 +216,7 @@ export function AppointmentDetailPage() {
   const handlePrepayConsultationFee = async () => {
     if (!appointment) return;
     setPaying(true);
-    setErrorMsg(null);
+    setPayError(null);
     try {
       const res = await patientService.createPayment(appointment.id);
       const payUrl = res.paymentUrl || res.vnpUrl || res.url;
@@ -226,9 +231,9 @@ export function AppointmentDetailPage() {
         );
         return;
       }
-      setErrorMsg("Hệ thống chưa trả về đường dẫn thanh toán.");
+      setPayError("Hệ thống chưa trả về đường dẫn thanh toán.");
     } catch (err) {
-      setErrorMsg(extractApiError(err, "Không thể tạo giao dịch thanh toán."));
+      setPayError(extractApiError(err, "Không thể tạo giao dịch thanh toán."));
     } finally {
       setPaying(false);
     }
@@ -311,11 +316,24 @@ export function AppointmentDetailPage() {
     isUpcoming && normalizedStatus === "PENDING" && isPaidSuccess;
 
   const feeAmount = Number(appointment.consultationFee ?? 0);
+  // BE chỉ cho tạo giao dịch khi lịch hẹn còn PENDING
   const canShowConsultationFeeCard =
-    isUpcoming && !isPaidSuccess && feeAmount > 0;
+    isUpcoming &&
+    normalizedStatus === "PENDING" &&
+    !isPaidSuccess &&
+    feeAmount > 0;
 
   const isClinicCancelled =
     normalizedStatus === "CANCELLED" && appointment.cancelledByClinic === true;
+
+  const showJustBookedBanner =
+    justBooked &&
+    !actionMsg &&
+    (normalizedStatus === "PENDING" || normalizedStatus === "CONFIRMED");
+
+  const canReschedule = canRescheduleByTime(appointment);
+  const isPartialRefundCancel =
+    isPaidSuccess && isWithinPartialRefundWindow(appointment);
 
   const displayCancelReason =
     appointment.cancellationReason ?? appointment.cancelReason;
@@ -364,6 +382,11 @@ export function AppointmentDetailPage() {
       </div>
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
+      {showJustBookedBanner && (
+        <div className="alert-banner alert-success">
+          <CheckCircle2 size={18} /> Đặt lịch khám thành công!
+        </div>
+      )}
       {actionMsg && (
         <div className="alert-banner alert-success">
           <CheckCircle2 size={18} /> {actionMsg}
@@ -566,14 +589,8 @@ export function AppointmentDetailPage() {
                 renderBackendStatusBadge(appointment.status)
               )}
 
-              {isPaidSuccess ? (
-                <span className="ui-badge ui-badge-success">
-                  <CheckCircle2 size={13} style={{ marginRight: 4 }} />
-                  Đã thanh toán
-                </span>
-              ) : (
-                appointment.paymentStatus &&
-                renderBackendStatusBadge(appointment.paymentStatus)
+              {appointment.paymentStatus && (
+                <PaymentStatusBadge status={appointment.paymentStatus} />
               )}
             </div>
           </div>
@@ -850,6 +867,10 @@ export function AppointmentDetailPage() {
               nghiệm, siêu âm, thuốc và các dịch vụ phát sinh khác.
             </p>
 
+            {payError && (
+              <div className="alert-banner alert-danger">{payError}</div>
+            )}
+
             <button
               type="button"
               className="btn btn-primary"
@@ -887,21 +908,48 @@ export function AppointmentDetailPage() {
               borderTop: "1px solid var(--color-border)",
             }}
           >
-            <Link
-              to={`/appointments/${appointment.id}/reschedule`}
-              state={{ appointment }}
-              className="btn btn-outline"
-            >
-              <Calendar size={16} /> Đổi lịch khám
-            </Link>
+            {canReschedule ? (
+              <Link
+                to={`/appointments/${appointment.id}/reschedule`}
+                state={{ appointment }}
+                className="btn btn-outline"
+              >
+                <Calendar size={16} /> Đổi lịch khám
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled
+                title={`Lịch đã xác nhận chỉ có thể đổi trước giờ khám ít nhất ${RESCHEDULE_MIN_HOURS_BEFORE} giờ`}
+              >
+                <Calendar size={16} /> Đổi lịch khám
+              </button>
+            )}
 
             <button
               type="button"
               className="btn btn-danger"
-              onClick={() => setShowCancelBox((v) => !v)}
+              onClick={() => {
+                setShowCancelBox((v) => !v);
+                setCancelError(null);
+              }}
             >
               <XCircle size={16} /> Huỷ lịch hẹn
             </button>
+
+            {!canReschedule && (
+              <div
+                style={{
+                  flexBasis: "100%",
+                  fontSize: "0.8rem",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                Đã quá thời hạn đổi lịch: lịch đã xác nhận chỉ có thể đổi trước giờ khám ít
+                nhất {RESCHEDULE_MIN_HOURS_BEFORE} giờ.
+              </div>
+            )}
           </div>
         )}
 
@@ -925,6 +973,19 @@ export function AppointmentDetailPage() {
             >
               Xác nhận huỷ lịch hẹn
             </h4>
+            {isPartialRefundCancel && (
+              <div className="alert-banner alert-warning">
+                <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  Bạn đang huỷ trong vòng {CANCEL_PARTIAL_REFUND_WINDOW_HOURS} giờ
+                  trước giờ khám. Theo quy định, phí khám đã thanh toán chỉ được
+                  hoàn một phần.
+                </div>
+              </div>
+            )}
+            {cancelError && (
+              <div className="alert-banner alert-danger">{cancelError}</div>
+            )}
             <div className="form-group" style={{ marginBottom: "0.65rem" }}>
               <input
                 type="text"
@@ -946,7 +1007,10 @@ export function AppointmentDetailPage() {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => setShowCancelBox(false)}
+                onClick={() => {
+                  setShowCancelBox(false);
+                  setCancelError(null);
+                }}
               >
                 Đóng
               </button>
@@ -955,8 +1019,8 @@ export function AppointmentDetailPage() {
         )}
       </div>
 
-      {/* Gợi ý khung giờ / bác sĩ thay thế (ẩn ở PAST_DUE và các trạng thái HISTORY khác ngoài CANCELLED) */}
-      {(isUpcoming || normalizedStatus === "CANCELLED") &&
+      {/* Gợi ý khung giờ / bác sĩ thay thế: chỉ cho lịch bị phòng khám huỷ */}
+      {isClinicCancelled &&
         (loadingSuggestions || suggestions.length > 0) && (
           <div className="ui-card">
             <div style={{ marginBottom: "0.85rem" }}>

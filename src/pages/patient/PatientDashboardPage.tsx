@@ -54,8 +54,8 @@ export function PatientDashboardPage() {
     let active = true;
     Promise.all([
       patientService.getMyAppointments({ size: 20 }).catch(() => []),
-      patientService.getSpecialties().catch(() => []),
-      patientService.getDoctors().catch(() => []),
+      patientService.getSpecialties({ active: true }).catch(() => []),
+      patientService.getDoctors({ active: true }).catch(() => []),
       axiosClient
         .get("/notifications/unread-count")
         .then((res) =>

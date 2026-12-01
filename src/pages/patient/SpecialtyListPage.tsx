@@ -18,7 +18,7 @@ export function SpecialtyListPage() {
     setErrorMsg(null);
 
     patientService
-      .getSpecialties()
+      .getSpecialties({ active: true })
       .then((list) => {
         if (active) setSpecialties(list);
       })

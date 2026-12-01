@@ -28,7 +28,10 @@ export function DoctorListPage() {
     setLoading(true);
     setErrorMsg(null);
 
-    Promise.all([patientService.getSpecialties(), patientService.getDoctors()])
+    Promise.all([
+      patientService.getSpecialties({ active: true }),
+      patientService.getDoctors({ active: true }),
+    ])
       .then(([specList, docList]) => {
         if (!active) return;
         setSpecialties(specList);

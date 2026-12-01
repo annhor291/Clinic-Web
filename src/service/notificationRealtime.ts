@@ -78,11 +78,6 @@ const TYPE_META_MAP: Record<string, NotificationTypeMeta> = {
     badgeClass: "ui-badge-info",
     iconKey: "calendar_plus",
   },
-  APPOINTMENT_CREATED: {
-    label: "Đặt lịch hẹn",
-    badgeClass: "ui-badge-info",
-    iconKey: "calendar_plus",
-  },
   APPOINTMENT_CONFIRMED: {
     label: "Xác nhận lịch hẹn",
     badgeClass: "ui-badge-success",
@@ -103,8 +98,13 @@ const TYPE_META_MAP: Record<string, NotificationTypeMeta> = {
     badgeClass: "ui-badge-warning",
     iconKey: "calendar_plus",
   },
-  APPOINTMENT_REMINDER: {
-    label: "Nhắc lịch khám",
+  APPOINTMENT_REMINDER_24H: {
+    label: "Nhắc lịch khám (trước 24 giờ)",
+    badgeClass: "ui-badge-info",
+    iconKey: "bell",
+  },
+  APPOINTMENT_REMINDER_1H: {
+    label: "Nhắc lịch khám (trước 1 giờ)",
     badgeClass: "ui-badge-info",
     iconKey: "bell",
   },
@@ -125,10 +125,17 @@ const TYPE_META_MAP: Record<string, NotificationTypeMeta> = {
     badgeClass: "ui-badge-success",
     iconKey: "credit_card",
   },
-  PAYMENT_FAILED: {
-    label: "Thanh toán thất bại",
-    badgeClass: "ui-badge-danger",
+  PAYMENT_REFUNDED: {
+    label: "Hoàn tiền",
+    badgeClass: "ui-badge-info",
     iconKey: "credit_card",
+  },
+
+  // Tài khoản
+  WELCOME: {
+    label: "Chào mừng",
+    badgeClass: "ui-badge-teal",
+    iconKey: "bell",
   },
 
   // Thông báo chung

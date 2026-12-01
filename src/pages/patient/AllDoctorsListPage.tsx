@@ -33,7 +33,7 @@ export function AllDoctorsListPage() {
     setErrorMsg(null);
 
     patientService
-      .getDoctors()
+      .getDoctors({ active: true })
       .then((list) => {
         if (active) setDoctors(list);
       })

@@ -8,11 +8,27 @@ export function extractApiError(
   if (axios.isAxiosError(err)) {
     const data = err.response?.data as
       | {
+          success?: boolean;
           message?: string;
           error?: string;
           errors?: Record<string, string> | string[];
+          data?: unknown;
         }
       | undefined;
+
+    // Lỗi validation của BE: message chung "Dữ liệu không hợp lệ",
+    // chi tiết từng trường nằm trong data: { field: "thông báo" }
+    if (
+      data?.success === false &&
+      data.data &&
+      typeof data.data === "object" &&
+      !Array.isArray(data.data)
+    ) {
+      const fieldMessages = Object.values(data.data as Record<string, unknown>)
+        .filter((v): v is string => typeof v === "string" && v.trim() !== "")
+        .map((v) => v.trim());
+      if (fieldMessages.length > 0) return fieldMessages.join(", ");
+    }
 
     if (data?.message) return data.message;
     if (data?.error) return data.error;

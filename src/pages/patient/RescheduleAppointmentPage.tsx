@@ -22,6 +22,10 @@ import {
   evaluateAppointmentsConflict,
 } from "@/components/booking/BookingConflictChecker";
 import { extractApiError } from "@/utils/apiError";
+import {
+  RESCHEDULE_MIN_HOURS_BEFORE,
+  canRescheduleByTime,
+} from "@/utils/appointmentBucket";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -91,6 +95,8 @@ export function RescheduleAppointmentPage() {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Lỗi khi bấm "Xác nhận đổi lịch" — hiện ngay cạnh nút, tách khỏi lỗi tải dữ liệu
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialAppt || !id) return;
@@ -194,8 +200,14 @@ export function RescheduleAppointmentPage() {
 
   const handleReschedule = async () => {
     if (!appointment || !selectedSlotId || !newDate || firstConflict) return;
+    if (!canRescheduleByTime(appointment)) {
+      setSubmitError(
+        `Lịch đã xác nhận chỉ có thể đổi trước giờ khám ít nhất ${RESCHEDULE_MIN_HOURS_BEFORE} giờ.`,
+      );
+      return;
+    }
     setSubmitting(true);
-    setErrorMsg(null);
+    setSubmitError(null);
     try {
       await patientService.rescheduleAppointment(
         appointment.id,
@@ -212,14 +224,14 @@ export function RescheduleAppointmentPage() {
 
       if (isSlotTakenError(displayMsg, status) && appointment.doctorId) {
         setSelectedSlotId(null);
-        setErrorMsg(
+        setSubmitError(
           "Khung giờ này vừa có người đặt, vui lòng chọn khung giờ khác",
         );
         await fetchSlotsForDate(appointment.doctorId, newDate);
         return;
       }
 
-      setErrorMsg(displayMsg);
+      setSubmitError(displayMsg);
     } finally {
       setSubmitting(false);
     }
@@ -248,6 +260,8 @@ export function RescheduleAppointmentPage() {
       </div>
     );
   }
+
+  const rescheduleAllowed = canRescheduleByTime(appointment);
 
   return (
     <div className="page-container page-narrow">
@@ -336,6 +350,7 @@ export function RescheduleAppointmentPage() {
             onChange={(e) => {
               setNewDate(e.target.value);
               setErrorMsg(null);
+              setSubmitError(null);
             }}
             style={{ maxWidth: 240 }}
           />
@@ -355,7 +370,7 @@ export function RescheduleAppointmentPage() {
             loading={loadingSlots}
             onSelectSlot={(slot) => {
               setSelectedSlotId(slot.id);
-              setErrorMsg(null);
+              setSubmitError(null);
             }}
           />
         </div>
@@ -386,6 +401,25 @@ export function RescheduleAppointmentPage() {
           />
         )}
 
+        {!rescheduleAllowed && (
+          <div className="alert-banner alert-warning" style={{ marginTop: "1rem" }}>
+            <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>
+              Đã quá thời hạn đổi lịch: lịch đã xác nhận chỉ có thể đổi trước giờ khám ít
+              nhất {RESCHEDULE_MIN_HOURS_BEFORE} giờ.
+            </span>
+          </div>
+        )}
+
+        {submitError && (
+          <div
+            className="alert-banner alert-danger"
+            style={{ whiteSpace: "pre-line", marginTop: "1rem" }}
+          >
+            {submitError}
+          </div>
+        )}
+
         <div
           style={{
             display: "flex",
@@ -403,7 +437,12 @@ export function RescheduleAppointmentPage() {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={!selectedSlotId || submitting || Boolean(firstConflict)}
+            disabled={
+              !selectedSlotId ||
+              submitting ||
+              Boolean(firstConflict) ||
+              !rescheduleAllowed
+            }
             onClick={handleReschedule}
           >
             <CheckCircle2 size={16} />

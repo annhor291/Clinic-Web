@@ -283,9 +283,11 @@ export const patientService = {
     return unwrapData<ClinicInfo | null>(res.data);
   },
 
-  async getSpecialties(): Promise<SpecialtyItem[]> {
+  // `active: true` để chỉ lấy chuyên khoa/bác sĩ đang hoạt động (trang bệnh nhân);
+  // admin/lễ tân không truyền để thấy cả mục đã ngừng hoạt động.
+  async getSpecialties(params?: { active?: boolean }): Promise<SpecialtyItem[]> {
     const res = await axiosClient.get("/specialties", {
-      params: { size: 100 },
+      params: { size: 100, ...params },
     });
     return unwrapList<SpecialtyItem>(res.data);
   },
@@ -293,6 +295,7 @@ export const patientService = {
   async getDoctors(params?: {
     specialtyId?: number;
     keyword?: string;
+    active?: boolean;
     page?: number;
     size?: number;
   }): Promise<DoctorItem[]> {
