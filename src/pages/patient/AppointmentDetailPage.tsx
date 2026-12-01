@@ -23,12 +23,11 @@ import {
   type TimeSlotItem,
 } from "@/api/patientService";
 import {
-  CANCEL_PARTIAL_REFUND_WINDOW_HOURS,
   RESCHEDULE_MIN_HOURS_BEFORE,
   canRescheduleByTime,
   classifyAppointmentBucket,
+  hasAppointmentStarted,
   isTodayLocalISO,
-  isWithinPartialRefundWindow,
 } from "@/utils/appointmentBucket";
 import { extractApiError } from "@/utils/apiError";
 import { PaymentStatusBadge } from "@/components/common/StatusBadge";
@@ -60,7 +59,7 @@ export function AppointmentDetailPage() {
   const navigate = useNavigate();
 
   // Cờ justBooked chỉ dùng một lần ngay sau khi đặt lịch: đọc vào state rồi xoá khỏi
-  // history state để F5 / quay lại trang không hiện lại banner "Đặt lịch thành công".
+  // history state để F5 / quay lại trang không hiện lại banner "đã gửi yêu cầu đặt lịch".
   const justBookedFromState = Boolean(
     (location.state as { justBooked?: boolean } | null)?.justBooked,
   );
@@ -196,6 +195,10 @@ export function AppointmentDetailPage() {
 
   const handleCancel = async () => {
     if (!appointment) return;
+    if (hasAppointmentStarted(appointment)) {
+      setCancelError("Lịch hẹn đã đến giờ khám, không thể hủy");
+      return;
+    }
     setCancelling(true);
     setCancelError(null);
     try {
@@ -312,28 +315,31 @@ export function AppointmentDetailPage() {
 
   const isToday = isTodayLocalISO(appointment.appointmentDate);
   const isPaidSuccess = normalizedPaymentStatus === "SUCCESS";
-  const isPendingPaid =
-    isUpcoming && normalizedStatus === "PENDING" && isPaidSuccess;
+  const hasStarted = hasAppointmentStarted(appointment);
 
   const feeAmount = Number(appointment.consultationFee ?? 0);
-  // BE chỉ cho tạo giao dịch khi lịch hẹn còn PENDING
+  // BE chỉ cho thanh toán trước khi lịch đã được duyệt (CONFIRMED), chưa có
+  // giao dịch SUCCESS và chưa đến giờ khám.
   const canShowConsultationFeeCard =
     isUpcoming &&
-    normalizedStatus === "PENDING" &&
+    normalizedStatus === "CONFIRMED" &&
     !isPaidSuccess &&
+    !hasStarted &&
     feeAmount > 0;
+  const showPrepayAfterApprovalHint =
+    isUpcoming && normalizedStatus === "PENDING" && feeAmount > 0;
 
   const isClinicCancelled =
     normalizedStatus === "CANCELLED" && appointment.cancelledByClinic === true;
 
   const showJustBookedBanner =
-    justBooked &&
-    !actionMsg &&
-    (normalizedStatus === "PENDING" || normalizedStatus === "CONFIRMED");
+    justBooked && !actionMsg && normalizedStatus === "PENDING";
 
   const canReschedule = canRescheduleByTime(appointment);
-  const isPartialRefundCancel =
-    isPaidSuccess && isWithinPartialRefundWindow(appointment);
+  const canCancel = !hasStarted;
+  const showCannotCancelNote =
+    (normalizedStatus === "PENDING" || normalizedStatus === "CONFIRMED") &&
+    hasStarted;
 
   const displayCancelReason =
     appointment.cancellationReason ?? appointment.cancelReason;
@@ -383,8 +389,16 @@ export function AppointmentDetailPage() {
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
       {showJustBookedBanner && (
-        <div className="alert-banner alert-success">
-          <CheckCircle2 size={18} /> Đặt lịch khám thành công!
+        <div
+          className="alert-banner alert-info"
+          style={{ alignItems: "flex-start" }}
+        >
+          <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <strong>Đã gửi yêu cầu đặt lịch.</strong> Lịch hẹn đang chờ phòng
+            khám duyệt và <strong>chưa được xác nhận</strong>. Bạn sẽ nhận được
+            thông báo khi phòng khám duyệt lịch.
+          </div>
         </div>
       )}
       {actionMsg && (
@@ -405,14 +419,6 @@ export function AppointmentDetailPage() {
             Nếu bạn đã đi khám, phòng khám sẽ cập nhật sớm. Cần hỗ trợ, vui lòng
             liên hệ <strong>{hotlineDisplay}</strong>.
           </div>
-        </div>
-      )}
-
-      {/* Banner thông báo khi lịch UPCOMING PENDING và đã thanh toán thành công */}
-      {isPendingPaid && (
-        <div className="alert-banner alert-success">
-          <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>Đã nhận thanh toán. Lịch hẹn đang chờ phòng khám xác nhận.</div>
         </div>
       )}
 
@@ -813,11 +819,30 @@ export function AppointmentDetailPage() {
                   Lý do huỷ: {displayCancelReason}
                 </div>
               )}
+              {normalizedPaymentStatus === "REFUNDED" && (
+                <div style={{ fontSize: "0.9rem", marginTop: 2 }}>
+                  Phí khám đã thanh toán trước được hoàn 100%.
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* Khối Phí khám bệnh (chỉ hiện ở chế độ UPCOMING khi chưa thanh toán thành công và phí > 0) */}
+        {/* Lịch PENDING: chỉ nhắc có thể thanh toán trước sau khi được duyệt */}
+        {showPrepayAfterApprovalHint && (
+          <p
+            style={{
+              margin: "1rem 0 0",
+              fontSize: "0.84rem",
+              color: "var(--color-text-muted)",
+            }}
+          >
+            <CreditCard size={13} /> Bạn có thể thanh toán trước sau khi phòng
+            khám duyệt lịch.
+          </p>
+        )}
+
+        {/* Khối Thanh toán trước: chỉ khi lịch CONFIRMED, chưa có giao dịch SUCCESS, chưa đến giờ khám và phí > 0 */}
         {canShowConsultationFeeCard && (
           <div
             style={{
@@ -837,8 +862,21 @@ export function AppointmentDetailPage() {
                 marginBottom: 6,
               }}
             >
-              Phí khám bệnh
+              Thanh toán trước
             </div>
+
+            <p
+              style={{
+                margin: "0 0 0.65rem",
+                fontSize: "0.88rem",
+                color: "var(--color-text)",
+                lineHeight: 1.5,
+              }}
+            >
+              Lịch hẹn đã được duyệt. Bạn có thể thanh toán trước phí khám bệnh
+              qua VNPay (không bắt buộc). Nếu hủy lịch hoặc phòng khám hủy, bạn
+              được hoàn 100%.
+            </p>
 
             <div
               style={{
@@ -882,17 +920,6 @@ export function AppointmentDetailPage() {
                 ? "Đang chuyển sang thanh toán..."
                 : "Thanh toán trước phí khám"}
             </button>
-
-            <p
-              style={{
-                margin: "0.65rem 0 0",
-                fontSize: "0.8rem",
-                color: "var(--color-text-muted)",
-              }}
-            >
-              Thanh toán trước là tùy chọn, không ảnh hưởng việc phòng khám xác
-              nhận lịch hẹn của bạn.
-            </p>
           </div>
         )}
 
@@ -930,6 +957,12 @@ export function AppointmentDetailPage() {
             <button
               type="button"
               className="btn btn-danger"
+              disabled={!canCancel}
+              title={
+                canCancel
+                  ? undefined
+                  : "Lịch hẹn đã đến giờ khám, không thể hủy"
+              }
               onClick={() => {
                 setShowCancelBox((v) => !v);
                 setCancelError(null);
@@ -937,6 +970,18 @@ export function AppointmentDetailPage() {
             >
               <XCircle size={16} /> Huỷ lịch hẹn
             </button>
+
+            {!canCancel && (
+              <div
+                style={{
+                  flexBasis: "100%",
+                  fontSize: "0.8rem",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                Lịch hẹn đã đến giờ khám, không thể hủy.
+              </div>
+            )}
 
             {!canReschedule && (
               <div
@@ -954,7 +999,22 @@ export function AppointmentDetailPage() {
         )}
 
         {/* Form xác nhận huỷ lịch */}
-        {isUpcoming && showCancelBox && (
+        {/* Lịch đã đến/qua giờ khám (PAST_DUE): không còn nút hủy, nêu rõ lý do */}
+        {!isUpcoming && showCannotCancelNote && (
+          <div
+            style={{
+              marginTop: "1.25rem",
+              paddingTop: "1rem",
+              borderTop: "1px solid var(--color-border)",
+              fontSize: "0.85rem",
+              color: "var(--color-text-muted)",
+            }}
+          >
+            Lịch hẹn đã đến giờ khám, không thể hủy.
+          </div>
+        )}
+
+        {isUpcoming && canCancel && showCancelBox && (
           <div
             style={{
               marginTop: "1rem",
@@ -973,13 +1033,12 @@ export function AppointmentDetailPage() {
             >
               Xác nhận huỷ lịch hẹn
             </h4>
-            {isPartialRefundCancel && (
-              <div className="alert-banner alert-warning">
-                <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+            {isPaidSuccess && (
+              <div className="alert-banner alert-info">
+                <CreditCard size={18} style={{ flexShrink: 0, marginTop: 2 }} />
                 <div>
-                  Bạn đang huỷ trong vòng {CANCEL_PARTIAL_REFUND_WINDOW_HOURS} giờ
-                  trước giờ khám. Theo quy định, phí khám đã thanh toán chỉ được
-                  hoàn một phần.
+                  Phí khám bạn đã thanh toán trước sẽ được hoàn 100% sau khi
+                  huỷ lịch.
                 </div>
               </div>
             )}

@@ -400,8 +400,8 @@ export function HomePage() {
             </div>
             <h3>Cấp số thứ tự tự động</h3>
             <p style={{ margin: 0 }}>
-              Nhận ngay mã đặt lịch, số thứ tự và giờ khám dự kiến sau khi hoàn
-              tất thanh toán VNPay.
+              Nhận ngay mã đặt lịch, số thứ tự và giờ khám dự kiến trên phiếu
+              khám điện tử, theo dõi trạng thái duyệt lịch trực tuyến.
             </p>
           </div>
 

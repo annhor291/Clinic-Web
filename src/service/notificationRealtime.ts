@@ -74,12 +74,12 @@ const TYPE_META_MAP: Record<string, NotificationTypeMeta> = {
 
   // Lịch hẹn khám bệnh nhân
   APPOINTMENT_BOOKED: {
-    label: "Đặt lịch thành công",
+    label: "Đã gửi yêu cầu đặt lịch",
     badgeClass: "ui-badge-info",
     iconKey: "calendar_plus",
   },
   APPOINTMENT_CONFIRMED: {
-    label: "Xác nhận lịch hẹn",
+    label: "Lịch hẹn đã được duyệt",
     badgeClass: "ui-badge-success",
     iconKey: "calendar_check",
   },
@@ -126,7 +126,7 @@ const TYPE_META_MAP: Record<string, NotificationTypeMeta> = {
     iconKey: "credit_card",
   },
   PAYMENT_REFUNDED: {
-    label: "Hoàn tiền",
+    label: "Hoàn tiền 100%",
     badgeClass: "ui-badge-info",
     iconKey: "credit_card",
   },

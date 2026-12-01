@@ -93,19 +93,19 @@ export function PaymentResultPage() {
     rawPayStatus === "CANCELLED" ||
     (vnpResponseCode != null && vnpResponseCode !== "00");
 
-  const appointmentStatus = (appointment?.status || "").toUpperCase();
+  const isRefunded = rawPayStatus === "REFUNDED";
   const targetAppointmentId =
     appointment?.id || paymentInfo?.appointmentId || appointmentIdParam;
 
-  let statusDescription = "Giao dịch thanh toán đã được ghi nhận.";
-  if (isSuccess) {
-    if (appointmentStatus === "CONFIRMED") {
-      statusDescription =
-        "Đã nhận thanh toán. Lịch hẹn của bạn đã được xác nhận";
-    } else if (appointmentStatus === "PENDING" || !appointmentStatus) {
-      statusDescription =
-        "Đã nhận thanh toán. Lịch hẹn đang chờ phòng khám xác nhận";
-    }
+  // Thanh toán chỉ mở sau khi lịch đã được duyệt, nên không bao giờ nói
+  // "lịch sẽ được xác nhận sau khi thanh toán".
+  let statusDescription: string;
+  if (isRefunded) {
+    statusDescription =
+      "Phí khám đã thanh toán trước được hoàn 100% cho giao dịch này.";
+  } else if (isSuccess) {
+    statusDescription =
+      "Đã nhận thanh toán trước phí khám. Lịch hẹn của bạn đã được duyệt từ trước. Nếu hủy lịch hoặc phòng khám hủy, bạn được hoàn 100%.";
   } else if (isFailed) {
     statusDescription =
       paymentInfo?.message ||
@@ -132,7 +132,7 @@ export function PaymentResultPage() {
         ) : (
           <>
             <div style={{ marginBottom: "1rem" }}>
-              {isSuccess ? (
+              {isSuccess || isRefunded ? (
                 <CheckCircle2 size={54} color="#0d9488" />
               ) : isFailed ? (
                 <XCircle size={54} color="#dc2626" />
@@ -142,7 +142,9 @@ export function PaymentResultPage() {
             </div>
 
             <h1 style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>
-              {isSuccess
+              {isRefunded
+                ? "Đã hoàn tiền"
+                : isSuccess
                 ? "Thanh toán thành công"
                 : isFailed
                   ? "Thanh toán không thành công"
@@ -227,7 +229,7 @@ export function PaymentResultPage() {
                 </Link>
               )}
 
-              {!isSuccess && (
+              {!isSuccess && !isRefunded && (
                 <button
                   type="button"
                   className="btn btn-outline"

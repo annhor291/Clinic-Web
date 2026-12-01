@@ -60,7 +60,11 @@ There are no tests. Use `npm run build` (strict: `noUnusedLocals`, `noUnusedPara
 ## Quy tắc làm việc (nộp đồ án ngày 8/12/2026)
 - Đã đóng băng tính năng: chỉ sửa lỗi, sửa UI/UX và đóng gói. Không thêm tính năng mới.
 - BE (Spring Boot) là nguồn sự thật về nghiệp vụ. FE phải gọi đúng đường dẫn, tên trường, điều kiện của BE.
-- Quyết định đã chốt, không được tự đổi: thanh toán chỉ là tùy chọn và không tự xác nhận lịch; bệnh nhân hủy được đến trước giờ khám, hủy trong 2 giờ cuối chỉ hoàn một phần; đổi lịch giữ nguyên trạng thái lịch hẹn.
+- Quyết định đã chốt (chính sách 2/12/2026, BE và FE đã khớp), không được tự đổi:
+  - Thanh toán trước là tùy chọn và chỉ mở sau khi lịch được duyệt (CONFIRMED), trước giờ bắt đầu khám. Thanh toán không bao giờ tự duyệt lịch.
+  - Mọi khoản hoàn là 100% (bệnh nhân hủy hoặc phòng khám hủy). Không có hoàn một phần.
+  - Bệnh nhân chỉ hủy được trước giờ bắt đầu khám. FE không kiểm tra hủy theo 2 giờ.
+  - Đổi lịch giữ nguyên trạng thái lịch hẹn. Lịch CONFIRMED phải đổi trước giờ khám ít nhất 2 giờ; lịch PENDING không giới hạn.
 - Sau mỗi nhóm sửa: chạy `npm run build` và báo kết quả.
 - Không commit secret hay file .env, không commit file .zip.
 - Giao diện, thông báo và nhãn bằng tiếng Việt. Giữ design system hiện có (teal/coral, Be Vietnam Pro).

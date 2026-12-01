@@ -58,10 +58,9 @@ export function classifyAppointmentBucket(
   return "UPCOMING";
 }
 
-// Quy tắc đã chốt (khớp booking.cancel-window-hours / reschedule-window-hours của BE):
-// - Hủy trong 2 giờ cuối trước giờ khám chỉ được hoàn một phần tiền.
+// Chính sách chốt 2/12 (khớp BE):
+// - Bệnh nhân chỉ hủy được trước giờ bắt đầu khám; mọi khoản hoàn là 100%.
 // - Lịch CONFIRMED phải đổi trước giờ khám ít nhất 2 giờ (PENDING không giới hạn).
-export const CANCEL_PARTIAL_REFUND_WINDOW_HOURS = 2;
 export const RESCHEDULE_MIN_HOURS_BEFORE = 2;
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -77,8 +76,8 @@ function msUntilAppointment(
   return start ? start.getTime() - nowMs : null;
 }
 
-/** Còn chưa tới giờ khám nhưng đã vào 2 giờ cuối → hủy chỉ hoàn một phần. */
-export function isWithinPartialRefundWindow(
+/** Đã đến (hoặc qua) giờ bắt đầu khám → bệnh nhân không hủy / thanh toán trước được nữa. */
+export function hasAppointmentStarted(
   appointment: Pick<
     AppointmentItem,
     "appointmentDate" | "appointmentTime" | "startTime"
@@ -86,9 +85,7 @@ export function isWithinPartialRefundWindow(
   nowMs: number = Date.now(),
 ): boolean {
   const ms = msUntilAppointment(appointment, nowMs);
-  return (
-    ms !== null && ms > 0 && ms <= CANCEL_PARTIAL_REFUND_WINDOW_HOURS * HOUR_MS
-  );
+  return ms !== null && ms <= 0;
 }
 
 /**

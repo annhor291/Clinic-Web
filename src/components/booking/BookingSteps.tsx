@@ -8,7 +8,7 @@ const STEPS = [
   { step: 1, title: "Chuyên khoa & Bác sĩ", desc: "Tìm bác sĩ phù hợp" },
   { step: 2, title: "Chọn ngày & Giờ", desc: "Lịch trống thực tế" },
   { step: 3, title: "Xác nhận thông tin", desc: "Người khám & ghi chú" },
-  { step: 4, title: "Thanh toán VNPay", desc: "Nhận số thứ tự khám" },
+  { step: 4, title: "Chờ phòng khám duyệt", desc: "Nhận thông báo xác nhận" },
 ];
 
 export function BookingSteps({ currentStep }: BookingStepsProps) {
