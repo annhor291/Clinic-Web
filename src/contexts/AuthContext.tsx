@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import axios from "axios";
+import { unwrapData } from "@/api/patientService";
 
 export interface User {
   userId: number;
@@ -110,10 +111,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           { refreshToken: savedRefreshToken },
           { headers: { "Content-Type": "application/json" } },
         );
-        const { token: newToken, refreshToken: newRefreshToken } = res.data as {
-          token?: string;
-          refreshToken?: string;
-        };
+        // BE bọc kết quả trong ApiResponse: { success, message, data: AuthResponse }
+        const { token: newToken, refreshToken: newRefreshToken } =
+          (unwrapData<{ token?: string; refreshToken?: string } | null>(
+            res.data,
+          ) ?? {}) as { token?: string; refreshToken?: string };
 
         if (newToken) {
           localStorage.setItem("accessToken", newToken);

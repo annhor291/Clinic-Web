@@ -8,6 +8,8 @@ export interface NotificationItem {
   appointmentId?: number | null;
   type?: string;
   title: string;
+  // BE NotificationResponse trả nội dung trong `content`; FE hiển thị qua `message`
+  content?: string;
   message: string;
   read: boolean;
   isRead?: boolean;
@@ -213,6 +215,7 @@ export function resolveNotificationTargetPath(
 function normalizeNotification(raw: NotificationItem): NotificationItem {
   return {
     ...raw,
+    message: raw.message ?? raw.content ?? "",
     read: Boolean(raw.read ?? raw.isRead),
   };
 }

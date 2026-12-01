@@ -263,7 +263,7 @@ export function BookingConfirmPage() {
         timeSlotId: slot.id,
         appointmentDate,
         patientId: activePatientId,
-        symptoms: symptoms.trim() || undefined,
+        note: symptoms.trim() || undefined,
       });
 
       const bookingId = created?.id;
@@ -522,7 +522,7 @@ export function BookingConfirmPage() {
               {relatives.map((rel) => (
                 <option key={rel.id} value={rel.id}>
                   {rel.fullName}{" "}
-                  {rel.relationship ? `(${rel.relationship})` : ""} –{" "}
+                  {rel.relationshipLabel ? `(${rel.relationshipLabel})` : ""} –{" "}
                   {rel.phone || "Chưa có SĐT"}
                 </option>
               ))}

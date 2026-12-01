@@ -117,7 +117,7 @@ export function RelativesPage() {
   const openEditForm = (item: RelativeItem) => {
     setEditingItem(item);
     setFullName(item.fullName || "");
-    setRelationship(item.relationship || "Con");
+    setRelationship(item.relationshipLabel || "");
     setPhone(item.phone || "");
     setDateOfBirth(item.dateOfBirth?.slice(0, 10) || "");
     setGender(item.gender || "MALE");
@@ -125,9 +125,9 @@ export function RelativesPage() {
       item.identityNumber || item.identityCard || item.cccd || "",
     );
     setInsuranceNumber(item.insuranceNumber || "");
-    setEmail(item.email || "");
+    setEmail(item.contactEmail || "");
     setAddress(item.address || "");
-    setMedicalHistory(item.medicalHistory || "");
+    setMedicalHistory(item.medicalNotes || "");
     setAllergies(item.allergies || "");
     setGuardianFullName(item.guardianFullName || "");
     setGuardianRelationship(item.guardianRelationship || "");
@@ -195,17 +195,23 @@ export function RelativesPage() {
     setFormError(null);
     if (!validate()) return;
 
+    const isEditing = Boolean(editingItem?.id);
     const payload: RelativePayload = {
       fullName: fullName.trim(),
-      relationship: relationship.trim() || "Người thân",
+      // BE chỉ nhận mối quan hệ và email liên hệ khi tạo mới
+      ...(isEditing
+        ? {}
+        : {
+            relationshipLabel: relationship.trim() || "Người thân",
+            contactEmail: email.trim() || undefined,
+          }),
       phone: phone.trim(),
       dateOfBirth,
       gender,
       identityNumber: normalizeNullableString(identityNumber),
       insuranceNumber: normalizeNullableString(insuranceNumber),
-      email: email.trim(),
       address: address.trim(),
-      medicalHistory: medicalHistory.trim(),
+      medicalNotes: medicalHistory.trim(),
       allergies: allergies.trim(),
       guardianFullName: under14
         ? normalizeNullableString(guardianFullName)
@@ -326,17 +332,38 @@ export function RelativesPage() {
 
               <div className="form-group">
                 <label className="form-label">Mối quan hệ</label>
-                <select
-                  className="form-select"
-                  value={relationship}
-                  onChange={(e) => setRelationship(e.target.value)}
-                >
-                  {RELATIONSHIP_OPTIONS.map((rel) => (
-                    <option key={rel} value={rel}>
-                      {rel}
-                    </option>
-                  ))}
-                </select>
+                {editingItem ? (
+                  <>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={relationship || "Người thân"}
+                      disabled
+                      readOnly
+                    />
+                    <div
+                      style={{
+                        fontSize: "0.78rem",
+                        color: "var(--color-text-muted)",
+                        marginTop: 4,
+                      }}
+                    >
+                      Không thể thay đổi sau khi tạo hồ sơ.
+                    </div>
+                  </>
+                ) : (
+                  <select
+                    className="form-select"
+                    value={relationship}
+                    onChange={(e) => setRelationship(e.target.value)}
+                  >
+                    {RELATIONSHIP_OPTIONS.map((rel) => (
+                      <option key={rel} value={rel}>
+                        {rel}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div className="form-group">
@@ -436,13 +463,26 @@ export function RelativesPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Email</label>
+                <label className="form-label">Email liên hệ</label>
                 <input
                   type="email"
                   className="form-input"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={Boolean(editingItem)}
+                  readOnly={Boolean(editingItem)}
                 />
+                {editingItem && (
+                  <div
+                    style={{
+                      fontSize: "0.78rem",
+                      color: "var(--color-text-muted)",
+                      marginTop: 4,
+                    }}
+                  >
+                    Không thể thay đổi sau khi tạo hồ sơ.
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
@@ -582,7 +622,7 @@ export function RelativesPage() {
                       {rel.fullName}
                     </h3>
                     <span className="ui-badge ui-badge-info">
-                      {rel.relationship || "Người thân"}
+                      {rel.relationshipLabel || "Người thân"}
                     </span>
                   </div>
 

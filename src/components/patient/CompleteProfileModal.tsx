@@ -36,7 +36,7 @@ export function CompleteProfileModal({
     email: user?.email || "",
     address: "",
     identityNumber: "",
-    medicalHistory: "",
+    medicalNotes: "",
     allergies: "",
     guardianFullName: "",
     guardianRelationship: "",

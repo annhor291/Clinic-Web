@@ -157,7 +157,7 @@ export function StaffPatientDetailPage() {
           </div>
         </div>
 
-        {(patient.medicalHistory || patient.allergies) && (
+        {(patient.medicalNotes || patient.allergies) && (
           <div
             style={{
               marginTop: "1rem",
@@ -168,9 +168,9 @@ export function StaffPatientDetailPage() {
               fontSize: "0.9rem",
             }}
           >
-            {patient.medicalHistory && (
+            {patient.medicalNotes && (
               <div>
-                <strong>Tiền sử bệnh lý:</strong> {patient.medicalHistory}
+                <strong>Tiền sử bệnh lý:</strong> {patient.medicalNotes}
               </div>
             )}
             {patient.allergies && (

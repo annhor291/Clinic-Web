@@ -59,7 +59,7 @@ export function PatientProfilePage() {
       setInsuranceNumber(data?.insuranceNumber || "");
       setEmail(data?.email || user?.email || "");
       setAddress(data?.address || "");
-      setMedicalHistory(data?.medicalHistory || "");
+      setMedicalHistory(data?.medicalNotes || "");
       setAllergies(data?.allergies || "");
 
       setGuardianFullName(data?.guardianFullName || "");
@@ -173,7 +173,7 @@ export function PatientProfilePage() {
       insuranceNumber: normalizeNullableString(insuranceNumber),
       email: email.trim(),
       address: address.trim(),
-      medicalHistory: medicalHistory.trim(),
+      medicalNotes: medicalHistory.trim(),
       allergies: allergies.trim(),
       guardianFullName: under14
         ? normalizeNullableString(guardianFullName)

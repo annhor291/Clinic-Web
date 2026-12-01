@@ -39,7 +39,7 @@ export interface TimeSlotItem {
 export interface PatientProfile {
   id?: number;
   fullName: string;
-  relationship?: string;
+  relationshipLabel?: string;
   phone: string;
   dateOfBirth?: string;
   gender?: string;
@@ -49,7 +49,8 @@ export interface PatientProfile {
   cccd?: string | null;
   email?: string;
   address?: string;
-  medicalHistory?: string;
+  // BE PatientResponse dùng `medicalNotes` cho tiền sử bệnh
+  medicalNotes?: string;
   allergies?: string;
   guardianFullName?: string | null;
   guardianRelationship?: string | null;
@@ -67,7 +68,7 @@ export interface PatientProfilePayload {
   insuranceNumber?: string | null;
   email?: string;
   address?: string;
-  medicalHistory?: string;
+  medicalNotes?: string;
   allergies?: string;
   guardianFullName?: string | null;
   guardianRelationship?: string | null;
@@ -79,7 +80,9 @@ export interface PatientProfilePayload {
 export interface RelativeItem {
   id: number;
   fullName: string;
-  relationship?: string;
+  // BE trả mối quan hệ trong `relationshipLabel` và email liên hệ trong `contactEmail`
+  relationshipLabel?: string;
+  contactEmail?: string;
   phone?: string;
   dateOfBirth?: string;
   gender?: string;
@@ -89,7 +92,7 @@ export interface RelativeItem {
   cccd?: string | null;
   email?: string;
   address?: string;
-  medicalHistory?: string;
+  medicalNotes?: string;
   allergies?: string;
   guardianFullName?: string | null;
   guardianRelationship?: string | null;
@@ -98,17 +101,19 @@ export interface RelativeItem {
   guardianIdentityNumber?: string | null;
 }
 
+// relationshipLabel và contactEmail chỉ gửi khi tạo mới (ManagedPatientCreateRequest);
+// PatientUpdateRequest của BE không có hai trường này nên không gửi khi sửa.
 export interface RelativePayload {
   fullName: string;
-  relationship?: string;
+  relationshipLabel?: string;
   phone: string;
   dateOfBirth: string;
   gender: string;
   identityNumber: string | null;
   insuranceNumber: string | null;
-  email: string;
+  contactEmail?: string;
   address: string;
-  medicalHistory?: string;
+  medicalNotes?: string;
   allergies?: string;
   guardianFullName?: string | null;
   guardianRelationship?: string | null;
@@ -418,12 +423,16 @@ export const patientService = {
     newDate?: string,
     reason?: string,
   ): Promise<AppointmentItem> {
+    // BE RescheduleRequest chỉ nhận { newTimeSlotId, reason }
+    void newDate;
     const payload =
       typeof newTimeSlotIdOrPayload === "object"
-        ? newTimeSlotIdOrPayload
+        ? {
+            newTimeSlotId: Number(newTimeSlotIdOrPayload.timeSlotId),
+            reason: newTimeSlotIdOrPayload.reason,
+          }
         : {
-            timeSlotId: Number(newTimeSlotIdOrPayload),
-            appointmentDate: newDate || "",
+            newTimeSlotId: Number(newTimeSlotIdOrPayload),
             reason,
           };
     const res = await axiosClient.put(
@@ -488,7 +497,7 @@ export const patientService = {
     transactionCode: string,
   ): Promise<PaymentResultData> {
     const res = await axiosClient.get(
-      `/payments/transaction/${encodeURIComponent(transactionCode)}`,
+      `/payments/${encodeURIComponent(transactionCode)}`,
     );
     return unwrapData<PaymentResultData>(res.data);
   },

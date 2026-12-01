@@ -32,7 +32,11 @@ export function AccountSettingsPage() {
 
     setLoading(true);
     try {
-      await authService.changePassword(oldPassword, newPassword);
+      await authService.changePassword(
+        oldPassword,
+        newPassword,
+        confirmPassword,
+      );
       toast.success("Đổi mật khẩu thành công!");
       setOldPassword("");
       setNewPassword("");

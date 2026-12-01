@@ -128,11 +128,15 @@ export const authService = {
     return res.data;
   },
 
-  async changePassword(oldPassword: string, newPassword: string) {
+  async changePassword(
+    oldPassword: string,
+    newPassword: string,
+    confirmPassword: string,
+  ) {
     const res = await axiosClient.post("/auth/change-password", {
       oldPassword,
-      currentPassword: oldPassword,
       newPassword,
+      confirmPassword,
     });
     return res.data;
   },

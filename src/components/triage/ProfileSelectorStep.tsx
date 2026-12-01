@@ -206,7 +206,7 @@ export function ProfileSelectorStep({
                 <Users size={20} style={{ flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700 }}>
-                    {rel.fullName} ({rel.relationship || "Người thân"})
+                    {rel.fullName} ({rel.relationshipLabel || "Người thân"})
                   </div>
                   <div
                     style={{
