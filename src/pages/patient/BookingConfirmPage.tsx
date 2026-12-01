@@ -28,6 +28,8 @@ import {
 } from "@/components/booking/BookingConflictChecker";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError } from "@/utils/apiError";
+import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
 
 interface BookingLocationState {
   doctor?: DoctorItem;
@@ -89,9 +91,7 @@ function isSlotTakenError(message: string, status?: number): boolean {
 }
 
 function formatDoctorDisplayName(doctor: DoctorItem): string {
-  const rawName = (doctor.fullName || "").trim();
-  if (/^BS\./i.test(rawName)) return rawName;
-  return `${doctor.degree ? `${doctor.degree}. ` : "BS. "}${rawName}`;
+  return formatDoctorName(doctor.fullName, doctor.title);
 }
 
 export function BookingConfirmPage() {
@@ -424,7 +424,7 @@ export function BookingConfirmPage() {
               <Calendar size={13} /> Ngày khám
             </div>
             <div style={{ fontWeight: 700, marginTop: 2 }}>
-              {appointmentDate}
+              {formatDateVN(appointmentDate)}
             </div>
           </div>
 

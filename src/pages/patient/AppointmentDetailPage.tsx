@@ -32,6 +32,8 @@ import {
 import { extractApiError } from "@/utils/apiError";
 import { PaymentStatusBadge } from "@/components/common/StatusBadge";
 import { getCancelledByLabel } from "@/utils/cancelledBy";
+import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
 
 function formatVnd(amount: number): string {
   return `${amount.toLocaleString("vi-VN")} VND`;
@@ -436,9 +438,7 @@ export function AppointmentDetailPage() {
         >
           <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>
-              Phòng khám đã hủy lịch hẹn này do bác sĩ nghỉ đột xuất
-            </strong>
+            <strong>Phòng khám đã hủy lịch hẹn này</strong>
             {displayCancelReason && (
               <div style={{ marginTop: 4 }}>Lý do: {displayCancelReason}</div>
             )}
@@ -657,8 +657,7 @@ export function AppointmentDetailPage() {
               <Stethoscope size={13} /> Bác sĩ khám
             </div>
             <div style={{ fontWeight: 700, marginTop: 3 }}>
-              {appointment.doctorDegree ? `${appointment.doctorDegree}. ` : ""}
-              {appointment.doctorName || "Bác sĩ chuyên khoa"}
+              {formatDoctorName(appointment.doctorName, undefined, "Bác sĩ chuyên khoa")}
             </div>
             {appointment.specialtyName && (
               <div
@@ -690,7 +689,7 @@ export function AppointmentDetailPage() {
               <Calendar size={13} /> Ngày khám
             </div>
             <div style={{ fontWeight: 700, marginTop: 3 }}>
-              {appointment.appointmentDate}
+              {formatDateVN(appointment.appointmentDate)}
             </div>
           </div>
 
@@ -755,28 +754,13 @@ export function AppointmentDetailPage() {
             >
               <FileText size={13} /> Triệu chứng / Lý do khám
             </div>
-            <div style={{ fontSize: "0.93rem" }}>
-              {appointment.symptoms || "Không có ghi chú triệu chứng."}
+            {/* BE trả nội dung bệnh nhân nhập khi đặt lịch trong `note` */}
+            <div style={{ fontSize: "0.93rem", whiteSpace: "pre-line" }}>
+              {appointment.note?.trim() ||
+                appointment.symptoms?.trim() ||
+                "Không có ghi chú"}
             </div>
           </div>
-
-          {appointment.note && (
-            <div
-              style={{
-                marginTop: "0.75rem",
-                padding: "0.75rem",
-                background: "var(--color-surface-subtle)",
-                border: "1px solid var(--color-border)",
-                borderRadius: "var(--radius-sm)",
-                color: "var(--color-text)",
-              }}
-            >
-              <div style={{ fontSize: "0.78rem", fontWeight: 700 }}>
-                Ghi chú bổ sung:
-              </div>
-              <div style={{ fontSize: "0.9rem" }}>{appointment.note}</div>
-            </div>
-          )}
 
           {/* Với CANCELLED (hoặc có lý do hủy): hiển thị lý do hủy và người hủy */}
           {(normalizedStatus === "CANCELLED" || displayCancelReason) && (
@@ -1113,7 +1097,7 @@ export function AppointmentDetailPage() {
                       }}
                     >
                       <span className="ui-badge ui-badge-teal">
-                        {sg.slotDate}
+                        {formatDateVN(sg.slotDate)}
                       </span>
                       <span
                         style={{
@@ -1127,8 +1111,7 @@ export function AppointmentDetailPage() {
                     </div>
 
                     <div style={{ fontWeight: 700, marginTop: 6 }}>
-                      {sg.doctorTitle ? `${sg.doctorTitle}. ` : "BS. "}
-                      {sg.doctorName}
+                      {formatDoctorName(sg.doctorName, sg.doctorTitle)}
                     </div>
 
                     {sg.specialtyName && (

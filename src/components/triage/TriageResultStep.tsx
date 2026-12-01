@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import type { TriageDoctorDto, TriageResponse } from "@/types/triage";
+import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
 
 interface TriageResultStepProps {
   response: TriageResponse;
@@ -390,8 +392,7 @@ export function TriageResultStep({
                 >
                   <div style={{ flex: 1, minWidth: 230 }}>
                     <h3 style={{ fontSize: "1.08rem", marginBottom: "0.3rem" }}>
-                      {doc.title ? `${doc.title} ` : "BS. "}
-                      {doc.fullName}
+                      {formatDoctorName(doc.fullName, doc.title)}
                     </h3>
 
                     <div
@@ -435,7 +436,7 @@ export function TriageResultStep({
                         }}
                       >
                         <Calendar size={14} />
-                        <span>Lịch trống gần nhất: {slot.date}</span>
+                        <span>Lịch trống gần nhất: {formatDateVN(slot.date)}</span>
                         <span>•</span>
                         <Clock size={14} />
                         <span>

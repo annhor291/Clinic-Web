@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { patientService, type DoctorItem } from "@/api/patientService";
 import { extractApiError } from "@/utils/apiError";
+import { formatDoctorName } from "@/utils/doctorName";
 
 interface DoctorNavLocationState {
   backTo?: string;
@@ -17,9 +18,7 @@ interface DoctorNavLocationState {
 }
 
 function formatDoctorDisplayName(doc: DoctorItem): string {
-  const name = doc.fullName?.trim() || "";
-  if (/^BS\./i.test(name)) return name;
-  return `${doc.degree ? `${doc.degree}. ` : "BS. "}${name}`;
+  return formatDoctorName(doc.fullName, doc.title);
 }
 
 export function DoctorDetailPage() {

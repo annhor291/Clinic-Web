@@ -24,6 +24,7 @@ import {
   evaluateDaySlots,
 } from "@/components/booking/TimeSlotSeatGrid";
 import { extractApiError } from "@/utils/apiError";
+import { formatDoctorName } from "@/utils/doctorName";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -32,9 +33,7 @@ function getTodayISO(): string {
 }
 
 function formatDoctorDisplayName(doctor: DoctorItem): string {
-  const rawName = (doctor.fullName || "").trim();
-  if (/^BS\./i.test(rawName)) return rawName;
-  return `${doctor.degree ? `${doctor.degree}. ` : "BS. "}${rawName}`;
+  return formatDoctorName(doctor.fullName, doctor.title);
 }
 
 interface DoctorSlotsLocationState {

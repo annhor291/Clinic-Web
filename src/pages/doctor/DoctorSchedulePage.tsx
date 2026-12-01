@@ -9,6 +9,7 @@ import {
 import type { DoctorScheduleItem } from "@/api/staffService";
 import { extractApiError } from "@/utils/apiError";
 import { getAppointmentStatusLabel } from "@/components/common/StatusBadge";
+import { formatDateVN } from "@/utils/formatDate";
 
 function addDaysToISO(isoDate: string, days: number): string {
   const [y, m, d] = isoDate.split("-").map(Number);
@@ -376,8 +377,8 @@ export function DoctorSchedulePage() {
           <div className="page-eyebrow">Lịch trực chính thức</div>
           <h1 className="page-title">Lịch làm việc của tôi</h1>
           <p className="page-subtitle">
-            Tuần từ <strong>{weekRange.startDate}</strong> đến{" "}
-            <strong>{weekRange.endDate}</strong> — bấm vào từng ô lịch hẹn để
+            Tuần từ <strong>{formatDateVN(weekRange.startDate)}</strong> đến{" "}
+            <strong>{formatDateVN(weekRange.endDate)}</strong> — bấm vào từng ô lịch hẹn để
             xem chi tiết bệnh nhân
           </p>
         </div>

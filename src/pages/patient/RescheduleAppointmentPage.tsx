@@ -26,6 +26,8 @@ import {
   RESCHEDULE_MIN_HOURS_BEFORE,
   canRescheduleByTime,
 } from "@/utils/appointmentBucket";
+import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -314,13 +316,12 @@ export function RescheduleAppointmentPage() {
           <div>
             <Stethoscope size={14} />{" "}
             <strong>
-              {appointment.doctorDegree ? `${appointment.doctorDegree}. ` : ""}
-              {appointment.doctorName}
+              {formatDoctorName(appointment.doctorName)}
             </strong>
           </div>
           <div>
             <Calendar size={14} /> Ngày cũ:{" "}
-            <strong>{appointment.appointmentDate}</strong>
+            <strong>{formatDateVN(appointment.appointmentDate)}</strong>
           </div>
           <div>
             <Clock size={14} /> Giờ cũ:{" "}

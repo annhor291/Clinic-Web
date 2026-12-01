@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { authService } from "@/api/authService";
 import { NotificationBell } from "@/components/common/NotificationBell";
 import { CompleteProfileModal } from "@/components/patient/CompleteProfileModal";
 import { getHomeRouteByRole, getRoleLabel } from "@/utils/apiError";
@@ -295,9 +296,18 @@ export function MainLayout() {
   const menuGroups = getMenuByRole(user?.role);
   const homePath = getHomeRouteByRole(user?.role);
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login", { replace: true });
+  // Gọi /auth/logout để BE thu hồi refresh token (giống trang Cài đặt tài khoản).
+  // Lỗi mạng / token hết hạn thì vẫn xóa phiên ở FE và về trang đăng nhập.
+  const handleLogout = async () => {
+    const refreshToken = localStorage.getItem("refreshToken");
+    try {
+      await authService.logout(refreshToken);
+    } catch {
+      // bỏ qua, vẫn đăng xuất phía FE
+    } finally {
+      logout();
+      navigate("/login", { replace: true });
+    }
   };
 
   return (

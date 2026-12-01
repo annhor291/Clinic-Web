@@ -24,6 +24,7 @@ import {
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { formatDateVN } from "@/utils/formatDate";
 
 function isBeforeAppointmentStart(
   appointmentDate?: string,
@@ -273,7 +274,7 @@ export function DoctorAppointmentDetailPage() {
               <Calendar size={13} /> Ngày khám
             </div>
             <div style={{ fontWeight: 700, marginTop: 3 }}>
-              {appointment.appointmentDate}
+              {formatDateVN(appointment.appointmentDate)}
             </div>
           </div>
 

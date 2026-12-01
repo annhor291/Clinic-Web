@@ -20,6 +20,7 @@ import {
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { formatDateVN } from "@/utils/formatDate";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -231,7 +232,7 @@ export function DoctorAppointmentsPage() {
                   >
                     <span>
                       <Calendar size={14} style={{ verticalAlign: "-2px" }} />{" "}
-                      Ngày: <strong>{appt.appointmentDate}</strong>
+                      Ngày: <strong>{formatDateVN(appt.appointmentDate)}</strong>
                     </span>
                     <span>
                       <Clock size={14} style={{ verticalAlign: "-2px" }} />{" "}

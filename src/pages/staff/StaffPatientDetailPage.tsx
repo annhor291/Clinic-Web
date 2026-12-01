@@ -8,8 +8,9 @@ import {
   PaymentStatusBadge,
 } from "@/components/common/StatusBadge";
 import { extractApiError } from "@/utils/apiError";
-
 import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
+
 export function StaffPatientDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -212,7 +213,7 @@ export function StaffPatientDetailPage() {
                       </span>
                     </td>
                     <td>
-                      {appt.appointmentDate} ({appt.startTime?.slice(0, 5)} –{" "}
+                      {formatDateVN(appt.appointmentDate)} ({appt.startTime?.slice(0, 5)} –{" "}
                       {appt.endTime?.slice(0, 5)})
                     </td>
                     <td>{formatDoctorName(appt.doctorName)}</td>

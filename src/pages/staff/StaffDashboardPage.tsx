@@ -15,8 +15,8 @@ import {
   AppointmentStatusBadge,
   PaymentStatusBadge,
 } from "@/components/common/StatusBadge";
-
 import { formatDoctorName } from "@/utils/doctorName";
+
 function getTodayISO(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset();

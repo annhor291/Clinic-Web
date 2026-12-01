@@ -9,8 +9,8 @@ import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
-
 import { formatDoctorName } from "@/utils/doctorName";
+
 const DAY_LABELS: Record<string, string> = {
   MONDAY: "Thứ 2",
   TUESDAY: "Thứ 3",
@@ -97,7 +97,7 @@ export function StaffRegistrationsPage() {
     try {
       await staffService.approveRegistration(item.id);
       toast.success(
-        `Đã duyệt đăng ký lịch của ${formatDoctorName(item.doctorName, `BS. #${item.doctorId}`)}`,
+        `Đã duyệt đăng ký lịch của ${formatDoctorName(item.doctorName, undefined, `BS. #${item.doctorId}`)}`,
       );
       await loadRegistrations();
     } catch (err) {
@@ -135,7 +135,7 @@ export function StaffRegistrationsPage() {
       render: (item) => (
         <div>
           <div style={{ fontWeight: 700 }}>
-            {formatDoctorName(item.doctorName, `BS. #${item.doctorId}`)}
+            {formatDoctorName(item.doctorName, undefined, `BS. #${item.doctorId}`)}
           </div>
           {item.submittedAt && (
             <div
@@ -297,7 +297,7 @@ export function StaffRegistrationsPage() {
       <ConfirmModal
         open={Boolean(rejectTarget)}
         title="Từ chối đăng ký lịch làm việc"
-        description={`Nhập lý do từ chối yêu cầu của ${formatDoctorName(rejectTarget?.doctorName, "")}:`}
+        description={`Nhập lý do từ chối yêu cầu của ${formatDoctorName(rejectTarget?.doctorName, undefined, "")}:`}
         confirmText="Xác nhận từ chối"
         loading={processing}
         onConfirm={handleReject}

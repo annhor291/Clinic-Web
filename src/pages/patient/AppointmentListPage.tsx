@@ -25,6 +25,8 @@ import { classifyAppointmentBucket } from "@/utils/appointmentBucket";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError } from "@/utils/apiError";
 import { PaymentStatusBadge } from "@/components/common/StatusBadge";
+import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
 
 type StatusFilterValue =
   | ""
@@ -63,9 +65,7 @@ function renderBackendStatusBadge(status?: string) {
 }
 
 function formatDoctorDisplayName(appt: AppointmentItem): string {
-  const rawName = (appt.doctorName || "Bác sĩ chuyên khoa").trim();
-  if (/^BS\./i.test(rawName)) return rawName;
-  return `${appt.doctorDegree ? `${appt.doctorDegree}. ` : "BS. "}${rawName}`;
+  return formatDoctorName(appt.doctorName, undefined, "Bác sĩ chuyên khoa");
 }
 
 export function AppointmentListPage() {
@@ -286,7 +286,7 @@ export function AppointmentListPage() {
                   size={13}
                   style={{ verticalAlign: "-2px", marginRight: 4 }}
                 />
-                Ngày: <strong>{appt.appointmentDate}</strong>
+                Ngày: <strong>{formatDateVN(appt.appointmentDate)}</strong>
               </span>
               <span>
                 <Clock
@@ -373,7 +373,7 @@ export function AppointmentListPage() {
               }}
             >
               <span>
-                Ngày: <strong>{appt.appointmentDate}</strong>
+                Ngày: <strong>{formatDateVN(appt.appointmentDate)}</strong>
               </span>
               <span>
                 Khung giờ:{" "}
@@ -468,7 +468,7 @@ export function AppointmentListPage() {
                 size={13}
                 style={{ verticalAlign: "-2px", marginRight: 4 }}
               />
-              Ngày: <strong>{appt.appointmentDate}</strong>
+              Ngày: <strong>{formatDateVN(appt.appointmentDate)}</strong>
             </span>
             <span>
               <Clock

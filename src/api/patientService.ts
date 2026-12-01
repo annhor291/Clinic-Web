@@ -9,6 +9,8 @@ export interface SpecialtyItem {
 
 export interface DoctorItem {
   id: number;
+  // Tài khoản (User) gắn với hồ sơ bác sĩ — BE DoctorResponse.userId
+  userId?: number;
   fullName: string;
   degree?: string;
   title?: string;

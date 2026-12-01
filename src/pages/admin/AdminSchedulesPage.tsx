@@ -5,8 +5,9 @@ import { staffService, type DoctorScheduleItem } from "@/api/staffService";
 import { patientService, type DoctorItem } from "@/api/patientService";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
-
 import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
+
 export function AdminSchedulesPage() {
   const toast = useToast();
   const [doctors, setDoctors] = useState<DoctorItem[]>([]);
@@ -189,8 +190,8 @@ export function AdminSchedulesPage() {
                   const isActive = s.active !== false;
                   return (
                     <tr key={s.id}>
-                      <td style={{ fontWeight: 700 }}>{s.workDate}</td>
-                      <td>{formatDoctorName(s.doctorName, `BS. #${s.doctorId}`)}</td>
+                      <td style={{ fontWeight: 700 }}>{formatDateVN(s.workDate)}</td>
+                      <td>{formatDoctorName(s.doctorName, undefined, `BS. #${s.doctorId}`)}</td>
                       <td>
                         <span className="ui-badge ui-badge-teal">
                           {s.startTime?.slice(0, 5)} – {s.endTime?.slice(0, 5)}

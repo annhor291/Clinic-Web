@@ -14,8 +14,9 @@ import type { AppointmentItem, DoctorItem } from "@/api/patientService";
 import type { DoctorScheduleItem } from "@/api/staffService";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppointmentStatusBadge } from "@/components/common/StatusBadge";
-
 import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
+
 function getTodayISO(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset();
@@ -342,7 +343,7 @@ export function DoctorDashboardPage() {
                     alignItems: "center",
                   }}
                 >
-                  <span style={{ fontWeight: 700 }}>{s.workDate}</span>
+                  <span style={{ fontWeight: 700 }}>{formatDateVN(s.workDate)}</span>
                   <span className="ui-badge ui-badge-teal">
                     {s.startTime?.slice(0, 5)} – {s.endTime?.slice(0, 5)}
                   </span>

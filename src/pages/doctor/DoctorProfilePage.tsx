@@ -4,6 +4,10 @@ import { doctorPortalService } from "@/api/doctorPortalService";
 import type { DoctorItem } from "@/api/patientService";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import {
+  DOCTOR_TITLE_MAX_LENGTH,
+  DOCTOR_TITLE_OPTIONS,
+} from "@/utils/doctorName";
 
 export function DoctorProfilePage() {
   const toast = useToast();
@@ -37,12 +41,12 @@ export function DoctorProfilePage() {
     setSaving(true);
     setErrorMsg(null);
     try {
+      // Gửi đúng các trường DoctorUpdateRequest của BE. Không gửi consultationFee:
+      // BE chỉ cho admin đổi phí khám (bác sĩ gửi phí khác sẽ bị từ chối).
       const updated = await doctorPortalService.updateDoctorProfile(doctor.id, {
-        fullName: doctor.fullName,
-        degree: doctor.degree,
-        title: doctor.title,
+        fullName: doctor.fullName?.trim(),
+        title: (doctor.title || "").trim(),
         experienceYears: doctor.experienceYears,
-        consultationFee: doctor.consultationFee,
         bio: doctor.bio,
       });
       setDoctor((prev) => ({ ...prev, ...updated }));
@@ -108,13 +112,21 @@ export function DoctorProfilePage() {
 
           <div className="form-group">
             <label className="form-label">Học hàm / Học vị</label>
+            {/* BE lưu ở `title` (chuỗi tự do, tối đa 50 ký tự), vd. "BS", "ThS.BS" */}
             <input
               type="text"
               className="form-input"
-              placeholder="Ví dụ: ThS.BS, BS.CKI, PGS.TS"
-              value={doctor.degree || ""}
-              onChange={(e) => setDoctor({ ...doctor, degree: e.target.value })}
+              list="doctor-profile-title-options"
+              maxLength={DOCTOR_TITLE_MAX_LENGTH}
+              placeholder="Ví dụ: BS, ThS.BS, PGS.TS"
+              value={doctor.title || ""}
+              onChange={(e) => setDoctor({ ...doctor, title: e.target.value })}
             />
+            <datalist id="doctor-profile-title-options">
+              {DOCTOR_TITLE_OPTIONS.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
           </div>
 
           <div className="form-group">
@@ -122,6 +134,7 @@ export function DoctorProfilePage() {
             <input
               type="number"
               min={0}
+              max={60}
               className="form-input"
               value={doctor.experienceYears ?? 0}
               onChange={(e) =>
@@ -137,17 +150,20 @@ export function DoctorProfilePage() {
             <label className="form-label">Phí khám tham khảo (VNĐ)</label>
             <input
               type="number"
-              min={0}
-              step={10000}
               className="form-input"
               value={doctor.consultationFee ?? 0}
-              onChange={(e) =>
-                setDoctor({
-                  ...doctor,
-                  consultationFee: Number(e.target.value),
-                })
-              }
+              readOnly
+              disabled
             />
+            <div
+              style={{
+                fontSize: "0.8rem",
+                color: "var(--color-text-muted)",
+                marginTop: 4,
+              }}
+            >
+              Chỉ quản trị viên được thay đổi phí khám.
+            </div>
           </div>
         </div>
 

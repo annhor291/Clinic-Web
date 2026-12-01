@@ -4,6 +4,7 @@ import { doctorPortalService } from "@/api/doctorPortalService";
 import type { LeaveRequestItem } from "@/api/staffService";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { formatDateVN } from "@/utils/formatDate";
 
 const LEAVE_TYPE_LABELS: Record<string, string> = {
   PLANNED: "Nghỉ có kế hoạch",
@@ -192,7 +193,7 @@ export function DoctorLeavePage() {
                         )}
                       </td>
                       <td style={{ fontWeight: 700 }}>
-                        {item.startDate} → {item.endDate}
+                        {formatDateVN(item.startDate)} → {formatDateVN(item.endDate)}
                       </td>
                       <td>{item.reason}</td>
                       <td style={{ fontSize: "0.84rem" }}>

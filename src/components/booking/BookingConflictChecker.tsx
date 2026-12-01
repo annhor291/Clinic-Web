@@ -1,7 +1,8 @@
 import { AlertTriangle, Calendar, Clock } from "lucide-react";
 import type { AppointmentItem } from "@/api/patientService";
-
 import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
+
 export const BOOKING_BUFFER_MINUTES = 15;
 
 export type ConflictKind = "OVERLAP" | "TOO_CLOSE";
@@ -135,7 +136,7 @@ export function DayAppointmentsPanel({
       >
         <Calendar size={17} color="var(--color-primary)" />
         <h3 style={{ margin: 0, fontSize: "1rem" }}>
-          Lịch hẹn khác của hồ sơ này trong ngày {appointmentDate}
+          Lịch hẹn khác của hồ sơ này trong ngày {formatDateVN(appointmentDate)}
         </h3>
       </div>
 

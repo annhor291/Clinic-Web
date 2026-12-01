@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Edit3, Plus, Power, PowerOff, X } from "lucide-react";
-import { adminService, type AdminUserItem } from "@/api/adminService";
+import axios from "axios";
+import {
+  adminService,
+  type AdminUserItem,
+  type DoctorFormPayload,
+} from "@/api/adminService";
 import {
   patientService,
   type DoctorItem,
@@ -9,8 +14,12 @@ import {
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import {
+  DOCTOR_TITLE_MAX_LENGTH,
+  DOCTOR_TITLE_OPTIONS,
+  formatDoctorName,
+} from "@/utils/doctorName";
 
-import { formatDoctorName } from "@/utils/doctorName";
 export function AdminDoctorsPage() {
   const toast = useToast();
   const [doctors, setDoctors] = useState<DoctorItem[]>([]);
@@ -24,12 +33,13 @@ export function AdminDoctorsPage() {
     fullName: "",
     userId: "",
     specialtyId: "",
-    degree: "ThS.BS",
+    title: "ThS.BS",
     experienceYears: 5,
     consultationFee: 200000,
     bio: "",
   });
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [statusTarget, setStatusTarget] = useState<{
     doctor: DoctorItem;
     nextActive: boolean;
@@ -38,18 +48,16 @@ export function AdminDoctorsPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [docList, specList, usersRaw] = await Promise.all([
-        patientService.getDoctors(),
+      // Lấy đủ mọi trang để danh sách đầy đủ và so được tài khoản đã có hồ sơ bác sĩ
+      const [docList, specList, uList] = await Promise.all([
+        adminService.getAllDoctors(),
         patientService.getSpecialties(),
-        adminService.getUsers({ role: "DOCTOR", size: 100 }).catch(() => []),
+        adminService
+          .getAllDoctorAccounts()
+          .catch(() => [] as AdminUserItem[]),
       ]);
       setDoctors(docList);
       setSpecialties(specList);
-      const uList = Array.isArray(usersRaw)
-        ? (usersRaw as AdminUserItem[])
-        : Array.isArray((usersRaw as { content?: AdminUserItem[] })?.content)
-          ? (usersRaw as { content: AdminUserItem[] }).content
-          : [];
       setDoctorAccounts(uList);
     } catch (err) {
       toast.error(extractApiError(err, "Không thể tải danh sách bác sĩ."));
@@ -62,17 +70,26 @@ export function AdminDoctorsPage() {
     loadAll();
   }, [loadAll]);
 
+  // Chỉ cho chọn tài khoản DOCTOR chưa gắn hồ sơ bác sĩ (BE từ chối gắn trùng)
+  const linkedUserIds = new Set(
+    doctors.map((d) => d.userId).filter((id): id is number => id != null),
+  );
+  const availableDoctorAccounts = doctorAccounts.filter(
+    (u) => !linkedUserIds.has(u.id),
+  );
+
   const openCreate = () => {
     setEditingDoc(null);
     setForm({
       fullName: "",
       userId: "",
       specialtyId: specialties[0]?.id ? String(specialties[0].id) : "",
-      degree: "ThS.BS",
+      title: "ThS.BS",
       experienceYears: 5,
       consultationFee: 200000,
       bio: "",
     });
+    setFormError(null);
     setModalOpen(true);
   };
 
@@ -82,23 +99,33 @@ export function AdminDoctorsPage() {
       fullName: doc.fullName,
       userId: "",
       specialtyId: doc.specialtyId ? String(doc.specialtyId) : "",
-      degree: doc.degree || "",
+      title: doc.title || "",
       experienceYears: doc.experienceYears ?? 0,
       consultationFee: doc.consultationFee ?? 0,
       bio: doc.bio || "",
     });
+    setFormError(null);
     setModalOpen(true);
   };
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    if (!editingDoc && !form.userId) {
+      setFormError("Vui lòng chọn tài khoản bác sĩ để gắn với hồ sơ.");
+      return;
+    }
+    if (!form.specialtyId) {
+      setFormError("Vui lòng chọn chuyên khoa.");
+      return;
+    }
     setSaving(true);
     try {
-      const payload = {
-        fullName: form.fullName,
-        userId: form.userId ? Number(form.userId) : undefined,
-        specialtyId: form.specialtyId ? Number(form.specialtyId) : undefined,
-        degree: form.degree,
+      // Chỉ các trường của DoctorCreateRequest / DoctorUpdateRequest; userId không nằm trong body
+      const payload: DoctorFormPayload = {
+        fullName: form.fullName.trim(),
+        specialtyId: Number(form.specialtyId),
+        title: form.title.trim(),
         experienceYears: Number(form.experienceYears),
         consultationFee: Number(form.consultationFee),
         bio: form.bio,
@@ -107,13 +134,18 @@ export function AdminDoctorsPage() {
         await adminService.updateDoctor(editingDoc.id, payload);
         toast.success("Cập nhật thông tin bác sĩ thành công!");
       } else {
-        await adminService.createDoctor(payload);
+        await adminService.createDoctor(Number(form.userId), payload);
         toast.success("Thêm hồ sơ bác sĩ thành công!");
       }
       setModalOpen(false);
       await loadAll();
     } catch (err) {
-      toast.error(extractApiError(err, "Lưu thông tin bác sĩ thất bại."));
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      setFormError(
+        status === 409
+          ? "Tài khoản này đã được gắn với một hồ sơ bác sĩ khác. Vui lòng chọn tài khoản khác."
+          : extractApiError(err, "Lưu thông tin bác sĩ thất bại."),
+      );
     } finally {
       setSaving(false);
     }
@@ -188,8 +220,7 @@ export function AdminDoctorsPage() {
                   return (
                     <tr key={d.id}>
                       <td style={{ fontWeight: 700 }}>
-                        {d.degree ? `${d.degree}. ` : "BS. "}
-                        {d.fullName}
+                        {formatDoctorName(d.fullName, d.title)}
                       </td>
                       <td>
                         <span className="ui-badge ui-badge-teal">
@@ -316,7 +347,7 @@ export function AdminDoctorsPage() {
                 {!editingDoc && (
                   <div className="form-group">
                     <label className="form-label">
-                      Gắn tài khoản người dùng (Role DOCTOR)
+                      Gắn tài khoản bác sĩ *
                     </label>
                     <select
                       className="form-select"
@@ -325,27 +356,53 @@ export function AdminDoctorsPage() {
                         setForm({ ...form, userId: e.target.value })
                       }
                     >
-                      <option value="">-- Chọn tài khoản DOCTOR --</option>
-                      {doctorAccounts.map((u) => (
+                      <option value="">-- Chọn tài khoản bác sĩ --</option>
+                      {availableDoctorAccounts.map((u) => (
                         <option key={u.id} value={u.id}>
                           {u.username} ({u.email})
                         </option>
                       ))}
                     </select>
+                    {availableDoctorAccounts.length === 0 && (
+                      <div
+                        style={{
+                          fontSize: "0.8rem",
+                          color: "var(--color-text-muted)",
+                          marginTop: 4,
+                        }}
+                      >
+                        Không còn tài khoản bác sĩ nào chưa có hồ sơ. Hãy tạo
+                        tài khoản vai trò Bác sĩ ở trang Quản lý người dùng
+                        trước.
+                      </div>
+                    )}
                   </div>
+                )}
+
+                {formError && (
+                  <div className="alert-banner alert-danger">{formError}</div>
                 )}
 
                 <div className="grid-3">
                   <div className="form-group">
-                    <label className="form-label">Học vị</label>
+                    <label className="form-label">Học hàm / Học vị</label>
+                    {/* BE lưu `title` dạng chuỗi tự do (tối đa 50 ký tự), quy ước như dữ liệu mẫu: "BS", "ThS.BS"... */}
                     <input
                       type="text"
                       className="form-input"
-                      value={form.degree}
+                      list="doctor-title-options"
+                      maxLength={DOCTOR_TITLE_MAX_LENGTH}
+                      placeholder="Ví dụ: BS, ThS.BS, PGS.TS"
+                      value={form.title}
                       onChange={(e) =>
-                        setForm({ ...form, degree: e.target.value })
+                        setForm({ ...form, title: e.target.value })
                       }
                     />
+                    <datalist id="doctor-title-options">
+                      {DOCTOR_TITLE_OPTIONS.map((t) => (
+                        <option key={t} value={t} />
+                      ))}
+                    </datalist>
                   </div>
                   <div className="form-group">
                     <label className="form-label">Kinh nghiệm (năm)</label>

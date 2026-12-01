@@ -5,6 +5,46 @@ import {
   type SpecialtyItem,
 } from "./patientService";
 
+// Khớp DoctorCreateRequest / DoctorUpdateRequest của BE
+export interface DoctorFormPayload {
+  specialtyId?: number;
+  fullName?: string;
+  title?: string;
+  experienceYears?: number;
+  phone?: string;
+  bio?: string;
+  consultationFee?: number;
+}
+
+// Đọc lần lượt các trang của một endpoint PageResponse cho tới trang cuối
+async function fetchAllPages<T>(
+  url: string,
+  params: Record<string, unknown> = {},
+  pageSize = 100,
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let page = 0; page < 100; page++) {
+    const res = await axiosClient.get(url, {
+      params: { ...params, page, size: pageSize },
+    });
+    const data = unwrapData<unknown>(res.data);
+    if (Array.isArray(data)) return [...all, ...(data as T[])];
+    const paged = (data ?? {}) as {
+      content?: T[];
+      last?: boolean;
+      totalPages?: number;
+    };
+    const items = Array.isArray(paged.content) ? paged.content : [];
+    all.push(...items);
+    const reachedEnd =
+      paged.last === true ||
+      items.length < pageSize ||
+      (paged.totalPages != null && page + 1 >= paged.totalPages);
+    if (reachedEnd) break;
+  }
+  return all;
+}
+
 export interface AdminUserItem {
   id: number;
   username: string;
@@ -163,14 +203,24 @@ export const adminService = {
   },
 
   // ADM-03: Quản lý bác sĩ
-  async createDoctor(payload: Partial<DoctorItem> & { userId?: number }) {
-    const res = await axiosClient.post("/doctors", payload);
+  // Lấy đủ mọi trang (BE phân trang /doctors), dùng để so tài khoản đã có hồ sơ bác sĩ
+  async getAllDoctors(): Promise<DoctorItem[]> {
+    return fetchAllPages<DoctorItem>("/doctors");
+  },
+  // Lấy đủ mọi trang tài khoản role DOCTOR
+  async getAllDoctorAccounts(): Promise<AdminUserItem[]> {
+    return fetchAllPages<AdminUserItem>("/users", { role: "DOCTOR" });
+  },
+  // BE: POST /doctors?userId=… — userId là tham số đường dẫn bắt buộc,
+  // body chỉ gồm các trường của DoctorCreateRequest.
+  async createDoctor(userId: number, payload: DoctorFormPayload) {
+    const res = await axiosClient.post("/doctors", payload, {
+      params: { userId },
+    });
     return unwrapData<DoctorItem>(res.data);
   },
-  async updateDoctor(
-    id: number,
-    payload: Partial<DoctorItem> & { userId?: number },
-  ) {
+  // BE: PUT /doctors/{id} với DoctorUpdateRequest (không có userId)
+  async updateDoctor(id: number, payload: DoctorFormPayload) {
     const res = await axiosClient.put(`/doctors/${id}`, payload);
     return unwrapData<DoctorItem>(res.data);
   },

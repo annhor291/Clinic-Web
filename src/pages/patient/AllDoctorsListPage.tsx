@@ -12,11 +12,10 @@ import { patientService, type DoctorItem } from "@/api/patientService";
 import { BookingSteps } from "@/components/booking/BookingSteps";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { extractApiError } from "@/utils/apiError";
+import { formatDoctorName } from "@/utils/doctorName";
 
 function formatDoctorDisplayName(doc: DoctorItem): string {
-  const name = doc.fullName?.trim() || "";
-  if (/^BS\./i.test(name)) return name;
-  return `${doc.degree ? `${doc.degree}. ` : "BS. "}${name}`;
+  return formatDoctorName(doc.fullName, doc.title);
 }
 
 export function AllDoctorsListPage() {

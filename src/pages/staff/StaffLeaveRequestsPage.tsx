@@ -5,8 +5,9 @@ import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
-
 import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
+
 const LEAVE_TYPE_LABELS: Record<string, string> = {
   PLANNED: "Nghỉ có kế hoạch",
   EMERGENCY: "Nghỉ đột xuất",
@@ -73,7 +74,7 @@ export function StaffLeaveRequestsPage() {
     try {
       await staffService.approveLeaveRequest(item.id);
       toast.success(
-        `Đã duyệt đơn nghỉ của ${formatDoctorName(item.doctorName, `BS. #${item.doctorId}`)}`,
+        `Đã duyệt đơn nghỉ của ${formatDoctorName(item.doctorName, undefined, `BS. #${item.doctorId}`)}`,
       );
       await loadLeaveRequests();
     } catch (err) {
@@ -111,7 +112,7 @@ export function StaffLeaveRequestsPage() {
       render: (item) => (
         <div>
           <div style={{ fontWeight: 700 }}>
-            {formatDoctorName(item.doctorName, `BS. #${item.doctorId}`)}
+            {formatDoctorName(item.doctorName, undefined, `BS. #${item.doctorId}`)}
           </div>
           {item.submittedAt && (
             <div
@@ -138,7 +139,7 @@ export function StaffLeaveRequestsPage() {
     {
       key: "dates",
       header: "Thời gian nghỉ",
-      render: (item) => `${item.startDate} → ${item.endDate}`,
+      render: (item) => `${formatDateVN(item.startDate)} → ${formatDateVN(item.endDate)}`,
     },
     {
       key: "reason",
@@ -263,7 +264,7 @@ export function StaffLeaveRequestsPage() {
       <ConfirmModal
         open={Boolean(rejectTarget)}
         title="Từ chối đơn xin nghỉ"
-        description={`Nhập lý do từ chối đơn xin nghỉ của ${formatDoctorName(rejectTarget?.doctorName, "")}:`}
+        description={`Nhập lý do từ chối đơn xin nghỉ của ${formatDoctorName(rejectTarget?.doctorName, undefined, "")}:`}
         confirmText="Xác nhận từ chối"
         loading={processing}
         onConfirm={handleReject}

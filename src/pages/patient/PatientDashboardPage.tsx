@@ -27,12 +27,11 @@ import {
   PaymentStatusBadge,
 } from "@/components/common/StatusBadge";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
-
 import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
+
 function formatDoctorDisplayName(doc: DoctorItem): string {
-  const name = doc.fullName?.trim() || "";
-  if (/^BS\./i.test(name)) return name;
-  return `${doc.degree ? `${doc.degree}. ` : "BS. "}${name}`;
+  return formatDoctorName(doc.fullName, doc.title);
 }
 
 export function PatientDashboardPage() {
@@ -329,7 +328,7 @@ export function PatientDashboardPage() {
                       gap: "1rem",
                     }}
                   >
-                    <span>Ngày: {appt.appointmentDate}</span>
+                    <span>Ngày: {formatDateVN(appt.appointmentDate)}</span>
                     <span>
                       <Clock size={13} style={{ verticalAlign: "-2px" }} />{" "}
                       {appt.startTime?.slice(0, 5)} –{" "}

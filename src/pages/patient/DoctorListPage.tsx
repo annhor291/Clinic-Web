@@ -8,6 +8,7 @@ import {
 } from "@/api/patientService";
 import { BookingSteps } from "@/components/booking/BookingSteps";
 import { extractApiError } from "@/utils/apiError";
+import { formatDoctorName } from "@/utils/doctorName";
 
 export function DoctorListPage() {
   const navigate = useNavigate();
@@ -216,8 +217,7 @@ export function DoctorListPage() {
                       {doc.specialtyName || "Chuyên khoa"}
                     </span>
                     <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
-                      {doc.degree ? `${doc.degree}. ` : "BS. "}
-                      {doc.fullName}
+                      {formatDoctorName(doc.fullName, doc.title)}
                     </h3>
                   </div>
                 </div>

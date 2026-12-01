@@ -26,8 +26,9 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { isUnder14 } from "@/utils/guardian";
-
 import { formatDoctorName } from "@/utils/doctorName";
+import { formatDateVN } from "@/utils/formatDate";
+
 const MAX_CANCEL_REASON_LEN = 500;
 
 function isBeforeAppointmentStart(
@@ -380,7 +381,7 @@ export function StaffAppointmentsPage() {
       header: "Ngày & Giờ",
       render: (row) => (
         <div>
-          <div style={{ fontWeight: 600 }}>{row.appointmentDate}</div>
+          <div style={{ fontWeight: 600 }}>{formatDateVN(row.appointmentDate)}</div>
           <div
             style={{ fontSize: "0.82rem", color: "var(--color-text-muted)" }}
           >
@@ -526,7 +527,7 @@ export function StaffAppointmentsPage() {
 
               <div style={{ fontWeight: 700, fontSize: "1rem" }}>
                 Bệnh nhân: {lookupResult.patientName || "—"} •{" "}
-                {formatDoctorName(lookupResult.doctorName, "—")}
+                {formatDoctorName(lookupResult.doctorName, undefined, "—")}
                 {lookupResult.specialtyName
                   ? ` (${lookupResult.specialtyName})`
                   : ""}
@@ -539,7 +540,7 @@ export function StaffAppointmentsPage() {
                   marginTop: 3,
                 }}
               >
-                Ngày: <strong>{lookupResult.appointmentDate}</strong> • Khung
+                Ngày: <strong>{formatDateVN(lookupResult.appointmentDate)}</strong> • Khung
                 giờ:{" "}
                 <strong>
                   {lookupResult.startTime?.slice(0, 5)} –{" "}
@@ -698,7 +699,7 @@ export function StaffAppointmentsPage() {
               <div>
                 Ngày & giờ:{" "}
                 <strong>
-                  {detailAppt.appointmentDate} (
+                  {formatDateVN(detailAppt.appointmentDate)} (
                   {detailAppt.startTime?.slice(0, 5)} –{" "}
                   {detailAppt.endTime?.slice(0, 5)})
                 </strong>
