@@ -258,13 +258,12 @@ export function NotificationBell() {
           }}
         >
           <div
+            className="bell-dropdown-header"
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               padding: "0.7rem 0.9rem",
-              borderBottom: "1px solid var(--color-border)",
-              background: "var(--color-surface-subtle)",
             }}
           >
             <div

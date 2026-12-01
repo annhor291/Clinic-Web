@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Award, CalendarPlus, Eye, Search, Stethoscope } from "lucide-react";
+import { Search, Stethoscope } from "lucide-react";
 import {
   patientService,
   type DoctorItem,
@@ -9,6 +9,7 @@ import {
 import { BookingSteps } from "@/components/booking/BookingSteps";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
+import { DoctorCard } from "@/components/booking/DoctorCard";
 
 export function DoctorListPage() {
   const navigate = useNavigate();
@@ -172,121 +173,29 @@ export function DoctorListPage() {
           </button>
         </div>
       ) : (
-        <div className="grid-3">
+        <div className="info-card-grid-3">
           {filteredDoctors.map((doc) => (
-            <div
+            <DoctorCard
               key={doc.id}
-              className="ui-card ui-card-hover"
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.85rem",
-                    marginBottom: "0.85rem",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 50,
-                      height: 50,
-                      borderRadius: "50%",
-                      background: "var(--color-primary-light)",
-                      color: "var(--color-primary-dark)",
-                      fontWeight: 800,
-                      fontSize: "1.1rem",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {doc.fullName?.charAt(0) || "B"}
-                  </div>
-                  <div>
-                    <span
-                      className="ui-badge ui-badge-teal"
-                      style={{ marginBottom: 4 }}
-                    >
-                      {doc.specialtyName || "Chuyên khoa"}
-                    </span>
-                    <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
-                      {formatDoctorName(doc.fullName, doc.title)}
-                    </h3>
-                  </div>
-                </div>
-
-                {doc.experienceYears != null && (
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.4rem",
-                      fontSize: "0.85rem",
-                      color: "var(--color-text-muted)",
-                      marginBottom: "0.5rem",
-                    }}
-                  >
-                    <Award size={15} color="var(--color-primary)" />
-                    <span>{doc.experienceYears} năm kinh nghiệm</span>
-                  </div>
-                )}
-
-                {doc.consultationFee != null && (
-                  <div style={{ fontSize: "0.88rem", marginBottom: "1rem" }}>
-                    Phí khám:{" "}
-                    <strong style={{ color: "var(--color-primary-dark)" }}>
-                      {doc.consultationFee.toLocaleString("vi-VN")} đ
-                    </strong>
-                  </div>
-                )}
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  gap: "0.5rem",
-                  flexWrap: "wrap",
-                }}
-              >
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  style={{ flex: "1 1 auto" }}
-                  onClick={() =>
-                    navigate(`/doctors/${doc.id}/detail`, {
-                      state: {
-                        backTo: currentListUrl,
-                        backLabel: "Quay lại danh sách bác sĩ",
-                      },
-                    })
-                  }
-                >
-                  <Eye size={15} /> Xem chi tiết
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-teal btn-sm"
-                  style={{ flex: "1 1 auto" }}
-                  onClick={() =>
-                    navigate(`/doctors/${doc.id}`, {
-                      state: {
-                        backTo: currentListUrl,
-                        backLabel: "Quay lại danh sách bác sĩ",
-                      },
-                    })
-                  }
-                >
-                  <CalendarPlus size={15} /> Xem lịch & Đặt khám
-                </button>
-              </div>
-            </div>
+              doctor={doc}
+              displayName={formatDoctorName(doc.fullName, doc.title)}
+              onViewDetail={() =>
+                navigate(`/doctors/${doc.id}/detail`, {
+                  state: {
+                    backTo: currentListUrl,
+                    backLabel: "Quay lại danh sách bác sĩ",
+                  },
+                })
+              }
+              onBook={() =>
+                navigate(`/doctors/${doc.id}`, {
+                  state: {
+                    backTo: currentListUrl,
+                    backLabel: "Quay lại danh sách bác sĩ",
+                  },
+                })
+              }
+            />
           ))}
         </div>
       )}

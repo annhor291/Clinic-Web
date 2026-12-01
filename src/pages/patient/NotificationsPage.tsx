@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/common/useToast";
+import { Card, CardBody, CardHeader } from "@/components/common/Card";
 import { extractApiError } from "@/utils/apiError";
 import {
   emitUnreadCountSync,
@@ -43,22 +44,22 @@ function formatDateTime(iso?: string): string {
 function renderNotificationIcon(iconKey: NotificationTypeMeta["iconKey"]) {
   switch (iconKey) {
     case "calendar_plus":
-      return <CalendarPlus size={18} />;
+      return <CalendarPlus size={13} style={{ verticalAlign: "-2px" }} />;
     case "calendar_check":
-      return <CalendarCheck size={18} />;
+      return <CalendarCheck size={13} style={{ verticalAlign: "-2px" }} />;
     case "calendar_x":
-      return <CalendarX size={18} />;
+      return <CalendarX size={13} style={{ verticalAlign: "-2px" }} />;
     case "file_plus":
-      return <FilePlus size={18} />;
+      return <FilePlus size={13} style={{ verticalAlign: "-2px" }} />;
     case "file_check":
-      return <FileCheck size={18} />;
+      return <FileCheck size={13} style={{ verticalAlign: "-2px" }} />;
     case "file_x":
-      return <FileX size={18} />;
+      return <FileX size={13} style={{ verticalAlign: "-2px" }} />;
     case "credit_card":
-      return <CreditCard size={18} />;
+      return <CreditCard size={13} style={{ verticalAlign: "-2px" }} />;
     case "bell":
     default:
-      return <Bell size={18} />;
+      return <Bell size={13} style={{ verticalAlign: "-2px" }} />;
   }
 }
 
@@ -216,9 +217,7 @@ export function NotificationsPage() {
           </p>
         </div>
       ) : (
-        <div
-          style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}
-        >
+        <div className="info-card-list">
           {notifications.map((item) => {
             const typeMeta = getNotificationTypeMeta(item.type);
             const targetPath = resolveNotificationTargetPath(item, user?.role);
@@ -230,122 +229,75 @@ export function NotificationsPage() {
                 ref={(el) => {
                   itemRefs.current[String(item.id)] = el;
                 }}
-                onClick={() => void handleOpenNotification(item)}
-                className="ui-card"
-                style={{
-                  cursor: "pointer",
-                  background: "var(--color-surface, #ffffff)",
-                  border: isHighlighted
-                    ? "2px solid var(--color-primary)"
-                    : "1px solid var(--color-border)",
-                  transition: "transform 0.15s ease",
-                }}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: "1rem",
-                  }}
+                <Card
+                  tone={item.read ? "default" : "unread"}
+                  className={isHighlighted ? "info-card-highlighted" : undefined}
+                  onClick={() => void handleOpenNotification(item)}
+                  ariaLabel={`${item.read ? "" : "Chưa đọc. "}${item.title}`}
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: "0.75rem",
-                      flex: 1,
-                      minWidth: 0,
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: "var(--radius-md)",
-                        background: "var(--color-surface-subtle)",
-                        border: "1px solid var(--color-border)",
-                        color: "var(--color-primary-dark)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                        marginTop: 2,
-                      }}
-                    >
-                      {renderNotificationIcon(typeMeta.iconKey)}
-                    </div>
-
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          alignItems: "center",
-                          gap: "0.45rem",
-                          marginBottom: "0.3rem",
-                        }}
-                      >
-                        <span className={`ui-badge ${typeMeta.badgeClass}`}>
-                          {typeMeta.label}
-                        </span>
-                        {!item.read && (
-                          <span className="ui-badge ui-badge-teal">Mới</span>
-                        )}
-                      </div>
-
-                      <h3
-                        style={{
-                          fontSize: "0.98rem",
-                          fontWeight: item.read ? 600 : 800,
-                          marginBottom: "0.25rem",
-                        }}
-                      >
-                        {item.title}
-                      </h3>
-
-                      {item.message && (
-                        <p
-                          style={{
-                            fontSize: "0.88rem",
-                            color: "var(--color-text-secondary)",
-                            marginBottom: "0.35rem",
-                          }}
-                        >
-                          {item.message}
-                        </p>
-                      )}
-
-                      <div
-                        style={{
-                          fontSize: "0.78rem",
-                          color: "var(--color-text-muted)",
-                        }}
-                      >
+                  <CardHeader
+                    leading={
+                      !item.read ? (
+                        <span className="info-card-dot" aria-hidden="true" />
+                      ) : undefined
+                    }
+                    actions={
+                      <span style={{ whiteSpace: "nowrap" }}>
                         <Clock size={12} style={{ verticalAlign: "-1px" }} />{" "}
                         {formatDateTime(item.createdAt)}
-                      </div>
-                    </div>
-                  </div>
+                      </span>
+                    }
+                  >
+                    <span className={`ui-badge ${typeMeta.badgeClass}`}>
+                      {renderNotificationIcon(typeMeta.iconKey)}{" "}
+                      {typeMeta.label}
+                    </span>
+                    {!item.read && (
+                      <span className="ui-badge ui-badge-teal">Mới</span>
+                    )}
+                  </CardHeader>
 
-                  {targetPath && (
-                    <span
+                  <CardBody>
+                    <h3
                       style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 2,
-                        fontSize: "0.82rem",
-                        fontWeight: 600,
-                        color: "var(--color-primary-dark)",
-                        whiteSpace: "nowrap",
-                        flexShrink: 0,
+                        fontSize: "0.98rem",
+                        fontWeight: item.read ? 600 : 800,
+                        marginBottom: "0.25rem",
                       }}
                     >
-                      Xem chi tiết
-                      <ChevronRight size={15} />
-                    </span>
-                  )}
-                </div>
+                      {item.title}
+                    </h3>
+
+                    {item.message && (
+                      <p
+                        style={{
+                          fontSize: "0.88rem",
+                          color: "var(--color-text-secondary)",
+                          marginBottom: targetPath ? "0.5rem" : 0,
+                        }}
+                      >
+                        {item.message}
+                      </p>
+                    )}
+
+                    {targetPath && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 2,
+                          fontSize: "0.82rem",
+                          fontWeight: 600,
+                          color: "var(--color-primary-dark)",
+                        }}
+                      >
+                        Xem chi tiết
+                        <ChevronRight size={15} />
+                      </span>
+                    )}
+                  </CardBody>
+                </Card>
               </div>
             );
           })}

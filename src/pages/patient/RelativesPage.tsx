@@ -9,6 +9,8 @@ import { useToast } from "@/components/common/useToast";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { extractApiError } from "@/utils/apiError";
 import { GuardianFieldsSection } from "@/components/patient/GuardianFieldsSection";
+import { Card, CardBody, CardHeader } from "@/components/common/Card";
+import { formatDateVN } from "@/utils/formatDate";
 import {
   isUnder14,
   needsGuardianSupplement,
@@ -596,108 +598,97 @@ export function RelativesPage() {
           <p>Nhấn "Thêm người thân" để tạo hồ sơ khám cho gia đình.</p>
         </div>
       ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-            gap: "1rem",
-          }}
-        >
+        <div className="info-card-grid">
           {relatives.map((rel) => {
             const needGuardian = needsGuardianSupplement(rel);
 
             return (
-              <div key={rel.id} className="ui-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: "0.5rem",
-                    marginBottom: "0.5rem",
-                  }}
+              <Card key={rel.id}>
+                <CardHeader
+                  title={rel.fullName}
+                  actions={
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => openEditForm(rel)}
+                        title="Chỉnh sửa"
+                        aria-label={`Chỉnh sửa hồ sơ ${rel.fullName}`}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setDeletingTarget(rel)}
+                        title="Xóa"
+                        aria-label={`Xóa hồ sơ ${rel.fullName}`}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </>
+                  }
                 >
-                  <div>
-                    <h3 style={{ fontSize: "1.05rem", marginBottom: "0.2rem" }}>
-                      {rel.fullName}
-                    </h3>
-                    <span className="ui-badge ui-badge-info">
-                      {rel.relationshipLabel || "Người thân"}
-                    </span>
-                  </div>
+                  <span className="ui-badge ui-badge-info">
+                    {rel.relationshipLabel || "Người thân"}
+                  </span>
+                </CardHeader>
 
-                  <div style={{ display: "flex", gap: "0.35rem" }}>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => openEditForm(rel)}
-                      title="Chỉnh sửa"
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setDeletingTarget(rel)}
-                      title="Xóa"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    fontSize: "0.86rem",
-                    color: "var(--color-text-muted)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "0.25rem",
-                  }}
-                >
-                  <div>
-                    SĐT: <strong>{rel.phone || "—"}</strong>
-                  </div>
-                  {rel.dateOfBirth && (
-                    <div>
-                      Ngày sinh: <strong>{rel.dateOfBirth.slice(0, 10)}</strong>
-                    </div>
-                  )}
-                  <div>
-                    Giới tính: <strong>{formatGender(rel.gender)}</strong>
-                  </div>
-                  {rel.address && (
-                    <div>
-                      Địa chỉ: <strong>{rel.address}</strong>
-                    </div>
-                  )}
-                </div>
-
-                {needGuardian && (
+                <CardBody>
                   <div
-                    className="alert-banner alert-warning"
                     style={{
-                      marginTop: "0.75rem",
-                      marginBottom: 0,
+                      fontSize: "0.86rem",
+                      color: "var(--color-text-muted)",
                       display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: "0.5rem",
+                      flexDirection: "column",
+                      gap: "0.25rem",
                     }}
                   >
-                    <span style={{ fontSize: "0.82rem" }}>
-                      Cần bổ sung thông tin người giám hộ trước khi đặt lịch
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      onClick={() => openEditForm(rel)}
-                    >
-                      Bổ sung
-                    </button>
+                    <div>
+                      SĐT: <strong>{rel.phone || "—"}</strong>
+                    </div>
+                    {rel.dateOfBirth && (
+                      <div>
+                        Ngày sinh: <strong>{formatDateVN(rel.dateOfBirth)}</strong>
+                      </div>
+                    )}
+                    <div>
+                      Giới tính: <strong>{formatGender(rel.gender)}</strong>
+                    </div>
+                    {rel.address && (
+                      <div>
+                        Địa chỉ: <strong>{rel.address}</strong>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+
+                  {needGuardian && (
+                    <div
+                      className="alert-banner alert-warning"
+                      style={{
+                        marginTop: "0.75rem",
+                        marginBottom: 0,
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "0.5rem",
+                      }}
+                    >
+                      <span style={{ fontSize: "0.82rem" }}>
+                        Cần bổ sung thông tin người giám hộ trước khi đặt lịch
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => openEditForm(rel)}
+                      >
+                        Bổ sung
+                      </button>
+                    </div>
+                  )}
+                </CardBody>
+              </Card>
             );
           })}
         </div>

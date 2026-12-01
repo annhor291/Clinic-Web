@@ -3,9 +3,8 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Calendar,
   CalendarPlus,
@@ -27,6 +26,7 @@ import { extractApiError } from "@/utils/apiError";
 import { PaymentStatusBadge } from "@/components/common/StatusBadge";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { Card, CardBody, CardHeader } from "@/components/common/Card";
 
 type StatusFilterValue =
   | ""
@@ -70,7 +70,6 @@ function formatDoctorDisplayName(appt: AppointmentItem): string {
 
 export function AppointmentListPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
 
   const [myProfile, setMyProfile] = useState<PatientProfile | null>(null);
   const [relatives, setRelatives] = useState<RelativeItem[]>([]);
@@ -83,7 +82,6 @@ export function AppointmentListPage() {
 
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [hoveredCardId, setHoveredCardId] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -188,317 +186,118 @@ export function AppointmentListPage() {
 
   const selfDisplayName = myProfile?.fullName || user?.username || "Bản thân";
 
-  const getInteractiveCardStyle = (
-    apptId: number,
-    baseStyle: CSSProperties,
-  ): CSSProperties => {
-    const isHovered = hoveredCardId === apptId;
-    return {
-      ...baseStyle,
-      border: isHovered
-        ? "1.5px solid var(--color-primary-dark, #0f766e)"
-        : baseStyle.border || "1.5px solid var(--color-border)",
-      transform: isHovered ? "translateY(-2px)" : "none",
-      boxShadow: isHovered
-        ? "0 8px 20px rgba(13, 148, 136, 0.14)"
-        : baseStyle.boxShadow,
-      transition:
-        "transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.18s ease",
-    };
-  };
+  const renderAppointmentBody = (
+    appt: AppointmentItem,
+    action: { label: string; className: string },
+  ) => (
+    <CardBody>
+      <div
+        style={{
+          fontWeight: 700,
+          fontSize: "1rem",
+          marginBottom: "0.4rem",
+        }}
+      >
+        <Stethoscope size={15} style={{ verticalAlign: "-2px", marginRight: 5 }} />
+        {formatDoctorDisplayName(appt)}
+        {appt.specialtyName ? ` — ${appt.specialtyName}` : ""}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "0.4rem 1rem",
+          fontSize: "0.86rem",
+          color: "var(--color-text-muted)",
+        }}
+      >
+        <span>
+          <Calendar size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+          Ngày: <strong>{formatDateVN(appt.appointmentDate)}</strong>
+        </span>
+        <span>
+          <Clock size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+          Khung giờ:{" "}
+          <strong>
+            {appt.startTime?.slice(0, 5)} – {appt.endTime?.slice(0, 5)}
+          </strong>
+        </span>
+        {appt.patientName && (
+          <span>
+            <User size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+            Bệnh nhân: <strong>{appt.patientName}</strong>
+          </span>
+        )}
+      </div>
+
+      {/* Chỉ nút này dẫn tới chi tiết (tránh bấm nhầm cả thẻ) */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "flex-end",
+          marginTop: "0.85rem",
+        }}
+      >
+        <Link to={`/appointments/${appt.id}`} className={action.className}>
+          <Eye size={15} /> {action.label}
+        </Link>
+      </div>
+    </CardBody>
+  );
 
   const renderAppointmentCard = (appt: AppointmentItem) => {
     const bucket = classifyAppointmentBucket(appt, nowMs);
-    const isHovered = hoveredCardId === appt.id;
+    const code = appt.bookingCode || `#${appt.id}`;
 
     if (bucket === "PAST_DUE") {
       return (
-        <div
-          key={appt.id}
-          role="button"
-          tabIndex={0}
-          onClick={() => navigate(`/appointments/${appt.id}`)}
-          onMouseEnter={() => setHoveredCardId(appt.id)}
-          onMouseLeave={() =>
-            setHoveredCardId((prev) => (prev === appt.id ? null : prev))
-          }
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              navigate(`/appointments/${appt.id}`);
-            }
-          }}
-          className="ui-card"
-          style={getInteractiveCardStyle(appt.id, {
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "1rem",
-            cursor: "pointer",
-            border: "1.5px solid #fde68a",
+        <Card key={appt.id}>
+          <CardHeader title={code}>
+            <span className="ui-badge ui-badge-warning">
+              Đã qua giờ hẹn · chờ cập nhật kết quả
+            </span>
+          </CardHeader>
+          {renderAppointmentBody(appt, {
+            label: "Chi tiết phiếu khám",
+            className: "btn btn-outline btn-sm",
           })}
-        >
-          <div style={{ flex: 1, minWidth: 260 }}>
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: "0.5rem",
-                marginBottom: "0.45rem",
-              }}
-            >
-              <span className="ui-badge ui-badge-teal">
-                {appt.bookingCode || `#${appt.id}`}
-              </span>
-              <span className="ui-badge ui-badge-warning">
-                Đã qua giờ hẹn · chờ cập nhật kết quả
-              </span>
-            </div>
-
-            <div
-              style={{
-                fontWeight: 700,
-                fontSize: "1rem",
-                marginBottom: "0.35rem",
-              }}
-            >
-              <Stethoscope
-                size={15}
-                style={{ verticalAlign: "-2px", marginRight: 5 }}
-              />
-              {formatDoctorDisplayName(appt)}
-              {appt.specialtyName ? ` — ${appt.specialtyName}` : ""}
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "1rem",
-                fontSize: "0.86rem",
-                color: "var(--color-text-muted)",
-              }}
-            >
-              <span>
-                <Calendar
-                  size={13}
-                  style={{ verticalAlign: "-2px", marginRight: 4 }}
-                />
-                Ngày: <strong>{formatDateVN(appt.appointmentDate)}</strong>
-              </span>
-              <span>
-                <Clock
-                  size={13}
-                  style={{ verticalAlign: "-2px", marginRight: 4 }}
-                />
-                Khung giờ:{" "}
-                <strong>
-                  {appt.startTime?.slice(0, 5)} – {appt.endTime?.slice(0, 5)}
-                </strong>
-              </span>
-              {appt.patientName && (
-                <span>
-                  <User
-                    size={13}
-                    style={{ verticalAlign: "-2px", marginRight: 4 }}
-                  />
-                  Bệnh nhân: <strong>{appt.patientName}</strong>
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
+        </Card>
       );
     }
 
     if (bucket === "HISTORY") {
       return (
-        <div
-          key={appt.id}
-          onMouseEnter={() => setHoveredCardId(appt.id)}
-          onMouseLeave={() =>
-            setHoveredCardId((prev) => (prev === appt.id ? null : prev))
-          }
-          className="ui-card"
-          style={getInteractiveCardStyle(appt.id, {
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "0.85rem",
-            padding: "0.95rem 1.25rem",
-            background: "var(--color-surface-subtle, #f8fafc)",
-            border: "1.5px solid var(--color-border)",
-            opacity: isHovered ? 1 : 0.9,
+        <Card key={appt.id}>
+          <CardHeader title={code}>
+            {renderBackendStatusBadge(appt.status)}
+            <PaymentStatusBadge appointment={appt} />
+          </CardHeader>
+          {renderAppointmentBody(appt, {
+            label: "Xem chi tiết",
+            className: "btn btn-ghost btn-sm",
           })}
-        >
-          <div style={{ flex: 1, minWidth: 260 }}>
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: "0.5rem",
-                marginBottom: "0.35rem",
-              }}
-            >
-              <span className="ui-badge">
-                {appt.bookingCode || `#${appt.id}`}
-              </span>
-              {renderBackendStatusBadge(appt.status)}
-              <PaymentStatusBadge appointment={appt} />
-            </div>
-
-            <div
-              style={{
-                fontWeight: 600,
-                fontSize: "0.95rem",
-                color: "var(--color-text)",
-                marginBottom: "0.25rem",
-              }}
-            >
-              {formatDoctorDisplayName(appt)}
-              {appt.specialtyName ? ` — ${appt.specialtyName}` : ""}
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "0.9rem",
-                fontSize: "0.83rem",
-                color: "var(--color-text-muted)",
-              }}
-            >
-              <span>
-                Ngày: <strong>{formatDateVN(appt.appointmentDate)}</strong>
-              </span>
-              <span>
-                Khung giờ:{" "}
-                <strong>
-                  {appt.startTime?.slice(0, 5)} – {appt.endTime?.slice(0, 5)}
-                </strong>
-              </span>
-              {appt.patientName && (
-                <span>
-                  Bệnh nhân: <strong>{appt.patientName}</strong>
-                </span>
-              )}
-            </div>
-          </div>
-
-          <Link
-            to={`/appointments/${appt.id}`}
-            className="btn btn-ghost btn-sm"
-          >
-            <Eye size={15} /> Xem chi tiết
-          </Link>
-        </div>
+        </Card>
       );
     }
 
     // UPCOMING
     return (
-      <div
-        key={appt.id}
-        onMouseEnter={() => setHoveredCardId(appt.id)}
-        onMouseLeave={() =>
-          setHoveredCardId((prev) => (prev === appt.id ? null : prev))
-        }
-        className="ui-card"
-        style={getInteractiveCardStyle(appt.id, {
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "1rem",
-          border: "1.5px solid var(--color-border)",
+      <Card key={appt.id}>
+        <CardHeader title={code}>
+          {renderBackendStatusBadge(appt.status)}
+          <PaymentStatusBadge appointment={appt} />
+          {appt.queueNumber != null && (
+            <span className="ui-badge ui-badge-info">
+              STT: {appt.queueNumber}
+            </span>
+          )}
+        </CardHeader>
+        {renderAppointmentBody(appt, {
+          label: "Chi tiết phiếu khám",
+          className: "btn btn-outline btn-sm",
         })}
-      >
-        <div style={{ flex: 1, minWidth: 260 }}>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: "0.5rem",
-              marginBottom: "0.45rem",
-            }}
-          >
-            <span className="ui-badge ui-badge-teal">
-              {appt.bookingCode || `#${appt.id}`}
-            </span>
-            {renderBackendStatusBadge(appt.status)}
-            <PaymentStatusBadge appointment={appt} />
-            {appt.queueNumber != null && (
-              <span className="ui-badge ui-badge-info">
-                # STT: {appt.queueNumber}
-              </span>
-            )}
-          </div>
-
-          <div
-            style={{
-              fontWeight: 700,
-              fontSize: "1rem",
-              marginBottom: "0.35rem",
-            }}
-          >
-            <Stethoscope
-              size={15}
-              style={{ verticalAlign: "-2px", marginRight: 5 }}
-            />
-            {formatDoctorDisplayName(appt)}
-            {appt.specialtyName ? ` — ${appt.specialtyName}` : ""}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "1rem",
-              fontSize: "0.86rem",
-              color: "var(--color-text-muted)",
-            }}
-          >
-            <span>
-              <Calendar
-                size={13}
-                style={{ verticalAlign: "-2px", marginRight: 4 }}
-              />
-              Ngày: <strong>{formatDateVN(appt.appointmentDate)}</strong>
-            </span>
-            <span>
-              <Clock
-                size={13}
-                style={{ verticalAlign: "-2px", marginRight: 4 }}
-              />
-              Khung giờ:{" "}
-              <strong>
-                {appt.startTime?.slice(0, 5)} – {appt.endTime?.slice(0, 5)}
-              </strong>
-            </span>
-            {appt.patientName && (
-              <span>
-                <User
-                  size={13}
-                  style={{ verticalAlign: "-2px", marginRight: 4 }}
-                />
-                Bệnh nhân: <strong>{appt.patientName}</strong>
-              </span>
-            )}
-          </div>
-        </div>
-
-        <Link
-          to={`/appointments/${appt.id}`}
-          className="btn btn-outline btn-sm"
-        >
-          <Eye size={15} /> Chi tiết phiếu khám
-        </Link>
-      </div>
+      </Card>
     );
   };
 

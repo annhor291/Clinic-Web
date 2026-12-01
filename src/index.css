@@ -9,6 +9,9 @@
   --color-primary-light: #e3f4f1;
   --color-accent: #f2744b;
   --color-accent-dark: #dc5b32;
+  /* Thẻ info-card: viền mặc định 1px; khi hover thêm vòng 1.5px (tổng 2.5px) */
+  --card-border-width: 1px;
+  --card-hover-ring-width: 1.5px;
   --color-text: #162422;
   --color-text-muted: #5d6f6a;
   --color-border: #dce8e5;
@@ -27,6 +30,8 @@
   --shadow-xs: 0 1px 3px rgba(22, 36, 34, 0.04);
   --shadow-card: 0 4px 16px rgba(22, 36, 34, 0.05);
   --shadow-card-hover: 0 12px 28px rgba(22, 36, 34, 0.09);
+  /* Bóng khi thẻ info-card nổi lên */
+  --shadow-card-lift: 0 12px 24px rgba(0, 0, 0, 0.15);
 
   --sidebar-width: 268px;
   --topbar-height: 64px;
@@ -367,6 +372,246 @@ button {
   box-shadow: var(--shadow-card);
 }
 
+/* ===== Thẻ thông tin dùng chung (components/common/Card.tsx) =====
+   Header xanh đậm (cùng màu nút .btn-teal) chữ trắng + body trắng.
+   Hover/focus: nổi nhẹ, viền màu chính. */
+.info-card {
+  background: var(--color-surface);
+  border: var(--card-border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+.info-card:hover,
+.info-card:has(:focus-visible),
+.info-card-clickable:focus-visible {
+  transform: translateY(-5px);
+  /* Viền cam dày 2.5px = border 1px + vòng box-shadow 1.5px cùng màu (không đổi
+     border-width nên không nhảy layout), kèm bóng nổi */
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 var(--card-hover-ring-width) var(--color-accent),
+    var(--shadow-card-lift);
+}
+.info-card-clickable {
+  cursor: pointer;
+}
+/* Thẻ bấm được: vòng cam ở trên đã là dấu hiệu focus, không vẽ thêm outline lệch */
+.info-card-clickable:focus-visible {
+  outline: none;
+}
+
+/* Header: một hàng, cao tối thiểu cố định, nhóm nút bên phải không rớt dòng */
+.info-card-header {
+  background: var(--color-primary);
+  /* Khớp mép trong của viền: bán kính header = bán kính thẻ - độ dày viền */
+  border-radius: calc(var(--radius-md) - var(--card-border-width))
+    calc(var(--radius-md) - var(--card-border-width)) 0 0;
+  color: #fff;
+  border-bottom: 1px solid var(--color-primary-dark);
+  min-height: 56px;
+  padding: 0.6rem 1rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+}
+.info-card-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.info-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.info-card-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+}
+.info-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: #fff;
+  white-space: nowrap;
+}
+/* Nút/icon trong header: icon trắng, hover nền trắng mờ */
+.info-card-header .btn-ghost,
+.bell-dropdown-header .btn-ghost {
+  color: #fff;
+}
+.info-card-header .btn-ghost:hover:not(:disabled),
+.info-card-header .btn-ghost:focus-visible,
+.bell-dropdown-header .btn-ghost:hover:not(:disabled),
+.bell-dropdown-header .btn-ghost:focus-visible {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+/* Nhãn trên nền đậm: nền trắng, chữ đậm theo từng loại (tương phản ≥ 4.5:1 trên trắng) */
+.info-card-header .ui-badge,
+.bell-dropdown-header .ui-badge {
+  background: #fff;
+  color: var(--color-text);
+}
+.info-card-header .ui-badge-teal,
+.bell-dropdown-header .ui-badge-teal,
+.info-card-header .ui-badge-success {
+  color: var(--color-primary-dark);
+}
+.info-card-header .ui-badge-warning {
+  color: #965d0e;
+}
+.info-card-header .ui-badge-info {
+  color: var(--color-info);
+}
+.info-card-header .ui-badge-danger {
+  color: #991b1b;
+}
+.info-card-header .ui-badge-neutral {
+  color: #4b5563;
+}
+
+/* Avatar chữ cái trong header */
+.info-card-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-primary-dark);
+  font-weight: 800;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.info-card-body {
+  padding: 1rem 1.15rem 1.1rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Hàng nút đặt cuối body, thẳng hàng giữa các thẻ cùng hàng */
+.info-card-footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Chưa đọc: vạch sáng bên trái + chấm + nhãn "Mới" (header giữ nguyên màu) */
+.info-card-tone-unread {
+  border-left: 4px solid var(--color-accent);
+}
+.info-card-tone-unread .info-card-title {
+  font-weight: 800;
+}
+.info-card-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--color-accent);
+  flex-shrink: 0;
+}
+
+/* Tiêu đề hộp thông báo nhanh ở chuông: cùng màu header thẻ */
+.bell-dropdown-header {
+  background: var(--color-primary);
+  color: #fff;
+  border-bottom: 1px solid var(--color-primary-dark);
+}
+
+/* Thẻ đang được trỏ tới (vd. mở từ chuông thông báo) */
+.info-card-highlighted {
+  border-color: var(--color-primary);
+  box-shadow:
+    0 0 0 2px var(--color-primary-light),
+    var(--shadow-card-hover);
+}
+/* Vạch chưa đọc luôn giữ màu cam, kể cả khi thẻ đang được trỏ tới */
+.info-card-tone-unread.info-card-highlighted {
+  border-left-color: var(--color-accent);
+}
+
+/* Lưới thẻ: các thẻ cùng hàng cao bằng nhau, tự giảm cột trên màn hình hẹp */
+.info-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  align-items: stretch;
+  gap: 1.25rem;
+  /* Chừa chỗ phía trên cho thẻ nổi lên 5px khi hover */
+  padding-top: 0.5rem;
+}
+.info-card-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1.25rem;
+  padding-top: 0.5rem;
+}
+@media (max-width: 1024px) {
+  .info-card-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .info-card-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+.info-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Tắt nổi lên, vẫn đổi màu viền */
+  .info-card {
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .info-card:hover,
+  .info-card:has(:focus-visible),
+  .info-card-clickable:focus-visible {
+    transform: none;
+  }
+}
+
 .ui-card-hover {
   transition:
     transform 0.16s ease,
@@ -437,6 +682,22 @@ button {
 }
 .btn-teal:hover:not(:disabled) {
   background: var(--color-primary-dark);
+}
+
+/* Nút cam (vd. "Xem lịch & Đặt khám"): cùng màu vòng số bước active ở stepper (--color-accent) */
+.btn-accent {
+  background: var(--color-accent);
+  color: #fff;
+  /* Chữ trắng trên cam tươi tương phản ~2.9:1 → tăng độ đậm chữ thay vì đổi màu */
+  font-weight: 700;
+}
+.btn-accent:hover:not(:disabled) {
+  background: var(--color-accent-dark);
+}
+.btn-accent:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(242, 116, 75, 0.25);
 }
 
 .btn-secondary {
