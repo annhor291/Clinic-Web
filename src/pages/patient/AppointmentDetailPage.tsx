@@ -111,6 +111,7 @@ export function AppointmentDetailPage() {
 
   useEffect(() => {
     loadAppointment();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   // Lấy hotline phòng khám khi ở chế độ PAST_DUE
@@ -973,8 +974,8 @@ export function AppointmentDetailPage() {
                   color: "var(--color-text-muted)",
                 }}
               >
-                Đã quá thời hạn đổi lịch: lịch đã xác nhận chỉ có thể đổi trước giờ khám ít
-                nhất {RESCHEDULE_MIN_HOURS_BEFORE} giờ.
+                Đã quá thời hạn đổi lịch: lịch đã xác nhận chỉ có thể đổi trước
+                giờ khám ít nhất {RESCHEDULE_MIN_HOURS_BEFORE} giờ.
               </div>
             )}
           </div>
@@ -1019,8 +1020,8 @@ export function AppointmentDetailPage() {
               <div className="alert-banner alert-info">
                 <CreditCard size={18} style={{ flexShrink: 0, marginTop: 2 }} />
                 <div>
-                  Phí khám bạn đã thanh toán trước sẽ được hoàn 100% sau khi
-                  hủy lịch.
+                  Phí khám bạn đã thanh toán trước sẽ được hoàn 100% sau khi hủy
+                  lịch.
                 </div>
               </div>
             )}
@@ -1061,128 +1062,126 @@ export function AppointmentDetailPage() {
       </div>
 
       {/* Gợi ý khung giờ / bác sĩ thay thế: chỉ cho lịch bị phòng khám hủy */}
-      {isClinicCancelled &&
-        (loadingSuggestions || suggestions.length > 0) && (
-          <div className="ui-card">
-            <div style={{ marginBottom: "0.85rem" }}>
-              <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
-                Gợi ý khung giờ khám thay thế phù hợp
-              </h3>
-              <p
-                style={{
-                  margin: "3px 0 0",
-                  fontSize: "0.84rem",
-                  color: "var(--color-text-muted)",
-                }}
-              >
-                Các khung giờ cùng chuyên khoa còn chỗ trong những ngày gần nhất
-              </p>
-            </div>
+      {isClinicCancelled && (loadingSuggestions || suggestions.length > 0) && (
+        <div className="ui-card">
+          <div style={{ marginBottom: "0.85rem" }}>
+            <h3 style={{ margin: 0, fontSize: "1.05rem" }}>
+              Gợi ý khung giờ khám thay thế phù hợp
+            </h3>
+            <p
+              style={{
+                margin: "3px 0 0",
+                fontSize: "0.84rem",
+                color: "var(--color-text-muted)",
+              }}
+            >
+              Các khung giờ cùng chuyên khoa còn chỗ trong những ngày gần nhất
+            </p>
+          </div>
 
-            {loadingSuggestions ? (
-              <div className="skeleton-line" style={{ height: 76 }} />
-            ) : (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                  gap: "0.85rem",
-                }}
-              >
-                {suggestions.map((sg) => (
-                  <div
-                    key={`${sg.timeSlotId}-${sg.slotDate}`}
-                    style={{
-                      border: "1px solid var(--color-border)",
-                      borderRadius: "var(--radius-md)",
-                      padding: "0.85rem",
-                      background: "var(--color-surface-subtle)",
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between",
-                      gap: "0.65rem",
-                    }}
-                  >
-                    <div>
+          {loadingSuggestions ? (
+            <div className="skeleton-line" style={{ height: 76 }} />
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                gap: "0.85rem",
+              }}
+            >
+              {suggestions.map((sg) => (
+                <div
+                  key={`${sg.timeSlotId}-${sg.slotDate}`}
+                  style={{
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "var(--radius-md)",
+                    padding: "0.85rem",
+                    background: "var(--color-surface-subtle)",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    gap: "0.65rem",
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                      }}
+                    >
+                      <span className="ui-badge ui-badge-teal">
+                        {sg.slotDate}
+                      </span>
+                      <span
+                        style={{
+                          fontWeight: 700,
+                          fontSize: "0.86rem",
+                          color: "var(--color-primary-dark)",
+                        }}
+                      >
+                        {sg.startTime?.slice(0, 5)} – {sg.endTime?.slice(0, 5)}
+                      </span>
+                    </div>
+
+                    <div style={{ fontWeight: 700, marginTop: 6 }}>
+                      {sg.doctorTitle ? `${sg.doctorTitle}. ` : "BS. "}
+                      {sg.doctorName}
+                    </div>
+
+                    {sg.specialtyName && (
+                      <div
+                        style={{
+                          fontSize: "0.8rem",
+                          color: "var(--color-text-muted)",
+                        }}
+                      >
+                        {sg.specialtyName}
+                      </div>
+                    )}
+
+                    {Array.isArray(sg.reasons) && sg.reasons.length > 0 && (
                       <div
                         style={{
                           display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: "0.5rem",
+                          flexWrap: "wrap",
+                          gap: "0.35rem",
+                          marginTop: 6,
                         }}
                       >
-                        <span className="ui-badge ui-badge-teal">
-                          {sg.slotDate}
-                        </span>
-                        <span
-                          style={{
-                            fontWeight: 700,
-                            fontSize: "0.86rem",
-                            color: "var(--color-primary-dark)",
-                          }}
-                        >
-                          {sg.startTime?.slice(0, 5)} –{" "}
-                          {sg.endTime?.slice(0, 5)}
-                        </span>
+                        {sg.reasons.map((reasonText, rIdx) => (
+                          <span
+                            key={rIdx}
+                            style={{
+                              fontSize: "0.72rem",
+                              padding: "2px 6px",
+                              borderRadius: "999px",
+                              background: "#e0f2fe",
+                              color: "#0369a1",
+                            }}
+                          >
+                            {reasonText}
+                          </span>
+                        ))}
                       </div>
-
-                      <div style={{ fontWeight: 700, marginTop: 6 }}>
-                        {sg.doctorTitle ? `${sg.doctorTitle}. ` : "BS. "}
-                        {sg.doctorName}
-                      </div>
-
-                      {sg.specialtyName && (
-                        <div
-                          style={{
-                            fontSize: "0.8rem",
-                            color: "var(--color-text-muted)",
-                          }}
-                        >
-                          {sg.specialtyName}
-                        </div>
-                      )}
-
-                      {Array.isArray(sg.reasons) && sg.reasons.length > 0 && (
-                        <div
-                          style={{
-                            display: "flex",
-                            flexWrap: "wrap",
-                            gap: "0.35rem",
-                            marginTop: 6,
-                          }}
-                        >
-                          {sg.reasons.map((reasonText, rIdx) => (
-                            <span
-                              key={rIdx}
-                              style={{
-                                fontSize: "0.72rem",
-                                padding: "2px 6px",
-                                borderRadius: "999px",
-                                background: "#e0f2fe",
-                                color: "#0369a1",
-                              }}
-                            >
-                              {reasonText}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      className="btn btn-teal btn-sm"
-                      onClick={() => handleSelectSuggestion(sg)}
-                    >
-                      Đặt khung giờ này
-                    </button>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+
+                  <button
+                    type="button"
+                    className="btn btn-teal btn-sm"
+                    onClick={() => handleSelectSuggestion(sg)}
+                  >
+                    Đặt khung giờ này
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
