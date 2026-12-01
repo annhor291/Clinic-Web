@@ -6,6 +6,7 @@ import { patientService, type DoctorItem } from "@/api/patientService";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 
+import { formatDoctorName } from "@/utils/doctorName";
 export function AdminSchedulesPage() {
   const toast = useToast();
   const [doctors, setDoctors] = useState<DoctorItem[]>([]);
@@ -120,7 +121,7 @@ export function AdminSchedulesPage() {
               <option value="">-- Chọn bác sĩ --</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
-                  BS. {d.fullName}
+                  {formatDoctorName(d.fullName)}
                 </option>
               ))}
             </select>
@@ -189,7 +190,7 @@ export function AdminSchedulesPage() {
                   return (
                     <tr key={s.id}>
                       <td style={{ fontWeight: 700 }}>{s.workDate}</td>
-                      <td>BS. {s.doctorName || `#${s.doctorId}`}</td>
+                      <td>{formatDoctorName(s.doctorName, `BS. #${s.doctorId}`)}</td>
                       <td>
                         <span className="ui-badge ui-badge-teal">
                           {s.startTime?.slice(0, 5)} – {s.endTime?.slice(0, 5)}

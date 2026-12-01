@@ -10,6 +10,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 
+import { formatDoctorName } from "@/utils/doctorName";
 export function AdminDoctorsPage() {
   const toast = useToast();
   const [doctors, setDoctors] = useState<DoctorItem[]>([]);
@@ -124,10 +125,10 @@ export function AdminDoctorsPage() {
     try {
       if (statusTarget.nextActive) {
         await adminService.activateDoctor(statusTarget.doctor.id);
-        toast.success(`Đã kích hoạt lại BS. ${statusTarget.doctor.fullName}.`);
+        toast.success(`Đã kích hoạt lại ${formatDoctorName(statusTarget.doctor.fullName)}.`);
       } else {
         await adminService.deactivateDoctor(statusTarget.doctor.id);
-        toast.success(`Đã vô hiệu hóa BS. ${statusTarget.doctor.fullName}.`);
+        toast.success(`Đã vô hiệu hóa ${formatDoctorName(statusTarget.doctor.fullName)}.`);
       }
       setStatusTarget(null);
       await loadAll();
@@ -414,12 +415,12 @@ export function AdminDoctorsPage() {
         variant={statusTarget?.nextActive ? "primary" : "danger"}
         title={
           statusTarget?.nextActive
-            ? `Kích hoạt lại BS. ${statusTarget.doctor.fullName}`
-            : `Vô hiệu hóa BS. ${statusTarget?.doctor.fullName}`
+            ? `Kích hoạt lại ${formatDoctorName(statusTarget.doctor.fullName)}`
+            : `Vô hiệu hóa ${formatDoctorName(statusTarget?.doctor.fullName)}`
         }
         description={
           statusTarget?.nextActive
-            ? `Xác nhận kích hoạt lại hồ sơ của BS. ${statusTarget.doctor.fullName}?`
+            ? `Xác nhận kích hoạt lại hồ sơ của ${formatDoctorName(statusTarget.doctor.fullName)}?`
             : "Các lịch hẹn sắp tới của bác sĩ này sẽ bị hủy, bệnh nhân được thông báo và hoàn tiền nếu đã thanh toán."
         }
         confirmText={statusTarget?.nextActive ? "Kích hoạt lại" : "Vô hiệu hóa"}

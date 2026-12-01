@@ -384,7 +384,7 @@ export function CompleteProfileModal({
               onClick={onClose}
               disabled={saving}
             >
-              {mode === "booking_required" ? "Huỷ" : "Làm sau"}
+              {mode === "booking_required" ? "Hủy" : "Làm sau"}
             </button>
             <button type="submit" className="btn btn-teal" disabled={saving}>
               <CheckCircle2 size={17} />

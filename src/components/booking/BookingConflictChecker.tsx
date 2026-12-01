@@ -1,6 +1,7 @@
 import { AlertTriangle, Calendar, Clock } from "lucide-react";
 import type { AppointmentItem } from "@/api/patientService";
 
+import { formatDoctorName } from "@/utils/doctorName";
 export const BOOKING_BUFFER_MINUTES = 15;
 
 export type ConflictKind = "OVERLAP" | "TOO_CLOSE";
@@ -102,7 +103,7 @@ export function buildConflictWarningSentence(
   const relationLabel =
     firstConflict.conflictKind === "OVERLAP" ? "trùng với" : "sát với";
 
-  return `Khung giờ ${newRange} ${relationLabel} lịch hẹn ${oldRange} (BS. ${doctorName}, ${specialty}, mã ${bookingCode}) của hồ sơ ${profileName}`;
+  return `Khung giờ ${newRange} ${relationLabel} lịch hẹn ${oldRange} (${formatDoctorName(doctorName)}, ${specialty}, mã ${bookingCode}) của hồ sơ ${profileName}`;
 }
 
 interface DayAppointmentsPanelProps {
@@ -142,11 +143,10 @@ export function DayAppointmentsPanel({
         {evaluatedAppointments.map(
           ({ appointment, conflictKind, detailText }) => {
             const isViolated = conflictKind !== null;
-            const doctorDisplay = /^BS\./i.test(
-              (appointment.doctorName || "").trim(),
-            )
-              ? appointment.doctorName
-              : `BS. ${appointment.doctorName || "Bác sĩ chuyên khoa"}`;
+            const doctorDisplay = formatDoctorName(
+              appointment.doctorName,
+              "Bác sĩ chuyên khoa",
+            );
 
             return (
               <div

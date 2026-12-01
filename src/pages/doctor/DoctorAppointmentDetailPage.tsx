@@ -17,7 +17,10 @@ import {
 } from "lucide-react";
 import { doctorPortalService } from "@/api/doctorPortalService";
 import type { AppointmentItem } from "@/api/patientService";
-import { AppointmentStatusBadge } from "@/components/common/StatusBadge";
+import {
+  AppointmentStatusBadge,
+  PaymentStatusBadge,
+} from "@/components/common/StatusBadge";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
@@ -194,11 +197,7 @@ export function DoctorAppointmentDetailPage() {
               }}
             >
               <AppointmentStatusBadge status={appointment.status} />
-              {appointment.paymentStatus && (
-                <span className="ui-badge">
-                  Thanh toán: {appointment.paymentStatus}
-                </span>
-              )}
+              <PaymentStatusBadge appointment={appointment} />
             </div>
           </div>
 
@@ -385,8 +384,8 @@ export function DoctorAppointmentDetailPage() {
             >
               <strong>
                 {appointment.cancelledByClinic
-                  ? "Phòng khám huỷ:"
-                  : "Lý do huỷ:"}
+                  ? "Phòng khám hủy:"
+                  : "Lý do hủy:"}
               </strong>{" "}
               {displayCancelReason}
             </div>

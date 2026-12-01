@@ -10,6 +10,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 
+import { formatDoctorName } from "@/utils/doctorName";
 const DAY_LABELS: Record<string, string> = {
   MONDAY: "Thứ 2",
   TUESDAY: "Thứ 3",
@@ -34,7 +35,7 @@ function formatDays(days?: WorkRegistrationDayItem[]) {
     .map(
       (d) =>
         `${DAY_LABELS[d.dayOfWeek?.toUpperCase()] || d.dayOfWeek} (${
-          SHIFT_LABELS[d.shiftType?.toUpperCase()] || d.shiftType
+          SHIFT_LABELS[d.shiftType?.toUpperCase()] || "Khác"
         })`,
     )
     .join(", ");
@@ -96,7 +97,7 @@ export function StaffRegistrationsPage() {
     try {
       await staffService.approveRegistration(item.id);
       toast.success(
-        `Đã duyệt đăng ký lịch của BS. ${item.doctorName || item.doctorId}`,
+        `Đã duyệt đăng ký lịch của ${formatDoctorName(item.doctorName, `BS. #${item.doctorId}`)}`,
       );
       await loadRegistrations();
     } catch (err) {
@@ -134,7 +135,7 @@ export function StaffRegistrationsPage() {
       render: (item) => (
         <div>
           <div style={{ fontWeight: 700 }}>
-            BS. {item.doctorName || `#${item.doctorId}`}
+            {formatDoctorName(item.doctorName, `BS. #${item.doctorId}`)}
           </div>
           {item.submittedAt && (
             <div
@@ -169,7 +170,7 @@ export function StaffRegistrationsPage() {
             item.days.map((d, idx) => (
               <span key={idx} className="ui-badge ui-badge-info">
                 {DAY_LABELS[d.dayOfWeek?.toUpperCase()] || d.dayOfWeek}:{" "}
-                {SHIFT_LABELS[d.shiftType?.toUpperCase()] || d.shiftType}
+                {SHIFT_LABELS[d.shiftType?.toUpperCase()] || "Khác"}
               </span>
             ))
           ) : (
@@ -296,7 +297,7 @@ export function StaffRegistrationsPage() {
       <ConfirmModal
         open={Boolean(rejectTarget)}
         title="Từ chối đăng ký lịch làm việc"
-        description={`Nhập lý do từ chối yêu cầu của BS. ${rejectTarget?.doctorName || ""}:`}
+        description={`Nhập lý do từ chối yêu cầu của ${formatDoctorName(rejectTarget?.doctorName, "")}:`}
         confirmText="Xác nhận từ chối"
         loading={processing}
         onConfirm={handleReject}

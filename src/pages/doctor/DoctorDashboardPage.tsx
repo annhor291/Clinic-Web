@@ -15,6 +15,7 @@ import type { DoctorScheduleItem } from "@/api/staffService";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppointmentStatusBadge } from "@/components/common/StatusBadge";
 
+import { formatDoctorName } from "@/utils/doctorName";
 function getTodayISO(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset();
@@ -93,7 +94,7 @@ export function DoctorDashboardPage() {
               marginBottom: "0.25rem",
             }}
           >
-            Xin chào, BS. {doctorProfile?.fullName || user?.username}
+            Xin chào, {formatDoctorName(doctorProfile?.fullName || user?.username)}
           </h1>
           <p style={{ color: "rgba(255,255,255,0.88)", margin: 0 }}>
             {doctorProfile?.specialtyName

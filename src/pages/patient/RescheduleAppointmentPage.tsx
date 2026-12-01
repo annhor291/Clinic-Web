@@ -432,7 +432,7 @@ export function RescheduleAppointmentPage() {
             to={`/appointments/${appointment.id}`}
             className="btn btn-secondary"
           >
-            Huỷ bỏ
+            Hủy bỏ
           </Link>
           <button
             type="button"

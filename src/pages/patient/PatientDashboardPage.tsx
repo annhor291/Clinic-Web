@@ -28,6 +28,7 @@ import {
 } from "@/components/common/StatusBadge";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 
+import { formatDoctorName } from "@/utils/doctorName";
 function formatDoctorDisplayName(doc: DoctorItem): string {
   const name = doc.fullName?.trim() || "";
   if (/^BS\./i.test(name)) return name;
@@ -308,9 +309,7 @@ export function PatientDashboardPage() {
                       {appt.bookingCode || `#${appt.id}`}
                     </span>
                     <AppointmentStatusBadge status={appt.status} />
-                    {appt.paymentStatus && (
-                      <PaymentStatusBadge status={appt.paymentStatus} />
-                    )}
+                    <PaymentStatusBadge appointment={appt} />
                     {appt.queueNumber != null && (
                       <span className="ui-badge ui-badge-info">
                         <Hash size={12} /> STT: {appt.queueNumber}
@@ -318,7 +317,7 @@ export function PatientDashboardPage() {
                     )}
                   </div>
                   <div style={{ fontWeight: 700, fontSize: "1rem" }}>
-                    BS. {appt.doctorName}{" "}
+                    {formatDoctorName(appt.doctorName)}{" "}
                     {appt.specialtyName ? `• ${appt.specialtyName}` : ""}
                   </div>
                   <div

@@ -84,7 +84,7 @@ const TYPE_META_MAP: Record<string, NotificationTypeMeta> = {
     iconKey: "calendar_check",
   },
   APPOINTMENT_CANCELLED: {
-    label: "Huỷ lịch hẹn",
+    label: "Hủy lịch hẹn",
     badgeClass: "ui-badge-danger",
     iconKey: "calendar_x",
   },
@@ -152,7 +152,7 @@ export function getNotificationTypeMeta(type?: string): NotificationTypeMeta {
     return TYPE_META_MAP[normalized];
   }
   return {
-    label: normalized ? normalized.replace(/_/g, " ") : "Thông báo",
+    label: "Thông báo",
     badgeClass: "ui-badge-teal",
     iconKey: "bell",
   };

@@ -2,11 +2,15 @@ import type { AppointmentItem } from "@/api/patientService";
 
 export type AppointmentDisplayBucket = "UPCOMING" | "PAST_DUE" | "HISTORY";
 
+// Các trường thời gian của lịch hẹn; danh sách nào thiếu thì để trống
+export type AppointmentTimeFields = {
+  appointmentDate?: string;
+  appointmentTime?: string;
+  startTime?: string;
+};
+
 export function parseAppointmentDateTime(
-  appointment: Pick<
-    AppointmentItem,
-    "appointmentDate" | "appointmentTime" | "startTime"
-  >,
+  appointment: AppointmentTimeFields,
 ): Date | null {
   if (appointment.appointmentTime) {
     const parsed = new Date(appointment.appointmentTime);
@@ -66,10 +70,7 @@ export const RESCHEDULE_MIN_HOURS_BEFORE = 2;
 const HOUR_MS = 60 * 60 * 1000;
 
 function msUntilAppointment(
-  appointment: Pick<
-    AppointmentItem,
-    "appointmentDate" | "appointmentTime" | "startTime"
-  >,
+  appointment: AppointmentTimeFields,
   nowMs: number,
 ): number | null {
   const start = parseAppointmentDateTime(appointment);
@@ -78,10 +79,7 @@ function msUntilAppointment(
 
 /** Đã đến (hoặc qua) giờ bắt đầu khám → bệnh nhân không hủy / thanh toán trước được nữa. */
 export function hasAppointmentStarted(
-  appointment: Pick<
-    AppointmentItem,
-    "appointmentDate" | "appointmentTime" | "startTime"
-  >,
+  appointment: AppointmentTimeFields,
   nowMs: number = Date.now(),
 ): boolean {
   const ms = msUntilAppointment(appointment, nowMs);

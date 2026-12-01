@@ -12,7 +12,7 @@ const LEAVE_TYPE_LABELS: Record<string, string> = {
 
 function formatLeaveType(type?: string) {
   if (!type) return "—";
-  return LEAVE_TYPE_LABELS[type.toUpperCase()] || type;
+  return LEAVE_TYPE_LABELS[type.toUpperCase()] || "Khác";
 }
 
 export function DoctorLeavePage() {

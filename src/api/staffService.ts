@@ -76,11 +76,14 @@ export const staffService = {
     status?: string;
     page?: number;
     size?: number;
+    // BE nhận sort = "<createdAt|appointmentTime|id>,<asc|desc>"; mặc định createdAt,desc
+    sort?: string;
   }) {
     const query: Record<string, unknown> = {
       page: params?.page ?? 0,
       size: params?.size ?? 15,
     };
+    if (params?.sort) query.sort = params.sort;
     if (params?.patientId) query.patientId = params.patientId;
     if (params?.doctorId) query.doctorId = params.doctorId;
     if (params?.status) query.status = params.status;

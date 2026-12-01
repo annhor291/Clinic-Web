@@ -7,6 +7,7 @@ import {
   type DoctorItem,
 } from "@/api/patientService";
 
+import { formatDoctorName } from "@/utils/doctorName";
 export function StaffSchedulesPage() {
   const defaultWeek = getCurrentWeekRangeISO();
   const [doctors, setDoctors] = useState<DoctorItem[]>([]);
@@ -68,7 +69,7 @@ export function StaffSchedulesPage() {
               <option value="">Tất cả bác sĩ</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
-                  BS. {d.fullName}
+                  {formatDoctorName(d.fullName)}
                 </option>
               ))}
             </select>
@@ -122,7 +123,7 @@ export function StaffSchedulesPage() {
                 {schedules.map((s) => (
                   <tr key={s.id}>
                     <td style={{ fontWeight: 700 }}>{s.workDate}</td>
-                    <td>BS. {s.doctorName || `#${s.doctorId}`}</td>
+                    <td>{formatDoctorName(s.doctorName, `BS. #${s.doctorId}`)}</td>
                     <td>{s.specialtyName || "—"}</td>
                     <td>
                       <span className="ui-badge ui-badge-teal">

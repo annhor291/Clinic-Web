@@ -6,6 +6,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 
+import { formatDoctorName } from "@/utils/doctorName";
 const LEAVE_TYPE_LABELS: Record<string, string> = {
   PLANNED: "Nghỉ có kế hoạch",
   EMERGENCY: "Nghỉ đột xuất",
@@ -13,7 +14,7 @@ const LEAVE_TYPE_LABELS: Record<string, string> = {
 
 function formatLeaveType(type?: string) {
   if (!type) return "—";
-  return LEAVE_TYPE_LABELS[type.toUpperCase()] || type;
+  return LEAVE_TYPE_LABELS[type.toUpperCase()] || "Khác";
 }
 
 export function StaffLeaveRequestsPage() {
@@ -72,7 +73,7 @@ export function StaffLeaveRequestsPage() {
     try {
       await staffService.approveLeaveRequest(item.id);
       toast.success(
-        `Đã duyệt đơn nghỉ của BS. ${item.doctorName || item.doctorId}`,
+        `Đã duyệt đơn nghỉ của ${formatDoctorName(item.doctorName, `BS. #${item.doctorId}`)}`,
       );
       await loadLeaveRequests();
     } catch (err) {
@@ -110,7 +111,7 @@ export function StaffLeaveRequestsPage() {
       render: (item) => (
         <div>
           <div style={{ fontWeight: 700 }}>
-            BS. {item.doctorName || `#${item.doctorId}`}
+            {formatDoctorName(item.doctorName, `BS. #${item.doctorId}`)}
           </div>
           {item.submittedAt && (
             <div
@@ -262,7 +263,7 @@ export function StaffLeaveRequestsPage() {
       <ConfirmModal
         open={Boolean(rejectTarget)}
         title="Từ chối đơn xin nghỉ"
-        description={`Nhập lý do từ chối đơn xin nghỉ của BS. ${rejectTarget?.doctorName || ""}:`}
+        description={`Nhập lý do từ chối đơn xin nghỉ của ${formatDoctorName(rejectTarget?.doctorName, "")}:`}
         confirmText="Xác nhận từ chối"
         loading={processing}
         onConfirm={handleReject}

@@ -8,6 +8,7 @@ import {
 } from "@/api/patientService";
 import type { DoctorScheduleItem } from "@/api/staffService";
 import { extractApiError } from "@/utils/apiError";
+import { getAppointmentStatusLabel } from "@/components/common/StatusBadge";
 
 function addDaysToISO(isoDate: string, days: number): string {
   const [y, m, d] = isoDate.split("-").map(Number);
@@ -69,7 +70,7 @@ function getAppointmentStatusMeta(status?: string): {
       };
     default:
       return {
-        label: status || "Lịch hẹn",
+        label: status ? getAppointmentStatusLabel(status) : "Lịch hẹn",
         bg: "#f8fafc",
         border: "#cbd5e1",
         text: "#334155",

@@ -24,6 +24,7 @@ import {
 import { classifyAppointmentBucket } from "@/utils/appointmentBucket";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError } from "@/utils/apiError";
+import { PaymentStatusBadge } from "@/components/common/StatusBadge";
 
 type StatusFilterValue =
   | ""
@@ -39,7 +40,7 @@ const STATUS_FILTER_OPTIONS: { label: string; value: StatusFilterValue }[] = [
   { label: "Chờ xác nhận", value: "PENDING" },
   { label: "Đã xác nhận", value: "CONFIRMED" },
   { label: "Hoàn thành", value: "COMPLETED" },
-  { label: "Đã huỷ", value: "CANCELLED" },
+  { label: "Đã hủy", value: "CANCELLED" },
   { label: "Hết hạn", value: "EXPIRED" },
   { label: "Không đến khám", value: "NO_SHOW" },
 ];
@@ -50,12 +51,12 @@ function renderBackendStatusBadge(status?: string) {
     PENDING: { label: "Chờ xác nhận", className: "ui-badge ui-badge-warning" },
     CONFIRMED: { label: "Đã xác nhận", className: "ui-badge ui-badge-teal" },
     COMPLETED: { label: "Hoàn thành", className: "ui-badge ui-badge-success" },
-    CANCELLED: { label: "Đã huỷ", className: "ui-badge ui-badge-danger" },
+    CANCELLED: { label: "Đã hủy", className: "ui-badge ui-badge-danger" },
     EXPIRED: { label: "Hết hạn", className: "ui-badge" },
     NO_SHOW: { label: "Không đến khám", className: "ui-badge ui-badge-danger" },
   };
   const info = map[normalized] || {
-    label: status || "Không xác định",
+    label: status ? "Khác" : "Không xác định",
     className: "ui-badge",
   };
   return <span className={info.className}>{info.label}</span>;
@@ -347,6 +348,7 @@ export function AppointmentListPage() {
                 {appt.bookingCode || `#${appt.id}`}
               </span>
               {renderBackendStatusBadge(appt.status)}
+              <PaymentStatusBadge appointment={appt} />
             </div>
 
             <div
@@ -429,6 +431,7 @@ export function AppointmentListPage() {
               {appt.bookingCode || `#${appt.id}`}
             </span>
             {renderBackendStatusBadge(appt.status)}
+            <PaymentStatusBadge appointment={appt} />
             {appt.queueNumber != null && (
               <span className="ui-badge ui-badge-info">
                 # STT: {appt.queueNumber}

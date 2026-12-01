@@ -16,6 +16,7 @@ import {
   PaymentStatusBadge,
 } from "@/components/common/StatusBadge";
 
+import { formatDoctorName } from "@/utils/doctorName";
 function getTodayISO(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset();
@@ -271,7 +272,7 @@ export function StaffDashboardPage() {
                     <td style={{ fontWeight: 600 }}>
                       {appt.patientName || "—"}
                     </td>
-                    <td>BS. {appt.doctorName}</td>
+                    <td>{formatDoctorName(appt.doctorName)}</td>
                     <td>
                       {appt.startTime?.slice(0, 5)} –{" "}
                       {appt.endTime?.slice(0, 5)}
@@ -280,7 +281,7 @@ export function StaffDashboardPage() {
                       <AppointmentStatusBadge status={appt.status} />
                     </td>
                     <td>
-                      <PaymentStatusBadge status={appt.paymentStatus} />
+                      <PaymentStatusBadge appointment={appt} />
                     </td>
                   </tr>
                 ))}

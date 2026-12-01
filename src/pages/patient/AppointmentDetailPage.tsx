@@ -31,6 +31,7 @@ import {
 } from "@/utils/appointmentBucket";
 import { extractApiError } from "@/utils/apiError";
 import { PaymentStatusBadge } from "@/components/common/StatusBadge";
+import { getCancelledByLabel } from "@/utils/cancelledBy";
 
 function formatVnd(amount: number): string {
   return `${amount.toLocaleString("vi-VN")} VND`;
@@ -42,12 +43,12 @@ function renderBackendStatusBadge(status?: string) {
     PENDING: { label: "Chờ xác nhận", className: "ui-badge ui-badge-warning" },
     CONFIRMED: { label: "Đã xác nhận", className: "ui-badge ui-badge-teal" },
     COMPLETED: { label: "Hoàn thành", className: "ui-badge ui-badge-success" },
-    CANCELLED: { label: "Đã huỷ", className: "ui-badge ui-badge-danger" },
+    CANCELLED: { label: "Đã hủy", className: "ui-badge ui-badge-danger" },
     EXPIRED: { label: "Hết hạn", className: "ui-badge" },
     NO_SHOW: { label: "Không đến khám", className: "ui-badge ui-badge-danger" },
   };
   const info = map[normalized] || {
-    label: status || "Không xác định",
+    label: status ? "Khác" : "Không xác định",
     className: "ui-badge",
   };
   return <span className={info.className}>{info.label}</span>;
@@ -96,6 +97,8 @@ export function AppointmentDetailPage() {
     if (!id) return;
     setLoading(true);
     setErrorMsg(null);
+    // Banner kết quả thao tác (vd. "Đã hủy lịch hẹn thành công") chỉ hiện một lần
+    setActionMsg(null);
     try {
       const data = await patientService.getAppointmentById(id);
       setAppointment(data);
@@ -132,7 +135,7 @@ export function AppointmentDetailPage() {
     };
   }, [appointment]);
 
-  // BE chỉ trả gợi ý lịch thay thế cho lịch CANCELLED do phòng khám huỷ
+  // BE chỉ trả gợi ý lịch thay thế cho lịch CANCELLED do phòng khám hủy
   useEffect(() => {
     if (!appointment?.id) return;
     const shouldFetchSuggestions =
@@ -204,13 +207,13 @@ export function AppointmentDetailPage() {
     try {
       const updated = await patientService.cancelAppointment(
         appointment.id,
-        cancelReason.trim() || "Bệnh nhân chủ động huỷ lịch",
+        cancelReason.trim() || "Bệnh nhân chủ động hủy lịch",
       );
       setAppointment(updated);
       setShowCancelBox(false);
-      setActionMsg("Đã huỷ lịch hẹn thành công.");
+      setActionMsg("Đã hủy lịch hẹn thành công.");
     } catch (err) {
-      setCancelError(extractApiError(err, "Không thể huỷ lịch hẹn này."));
+      setCancelError(extractApiError(err, "Không thể hủy lịch hẹn này."));
     } finally {
       setCancelling(false);
     }
@@ -309,6 +312,8 @@ export function AppointmentDetailPage() {
   const isHistory = bucket === "HISTORY";
 
   const normalizedStatus = (appointment.status || "").toUpperCase();
+  // Số thứ tự, giờ dự kiến, nhắc đến sớm chỉ có ý nghĩa khi lịch đã được duyệt
+  const isUpcomingConfirmed = isUpcoming && normalizedStatus === "CONFIRMED";
   const normalizedPaymentStatus = (
     appointment.paymentStatus || ""
   ).toUpperCase();
@@ -422,7 +427,7 @@ export function AppointmentDetailPage() {
         </div>
       )}
 
-      {/* Banner thông báo khi phòng khám huỷ lịch */}
+      {/* Banner thông báo khi phòng khám hủy lịch */}
       {isClinicCancelled && (
         <div
           className="alert-banner alert-danger"
@@ -431,7 +436,7 @@ export function AppointmentDetailPage() {
           <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             <strong>
-              Phòng khám đã huỷ lịch hẹn này do bác sĩ nghỉ đột xuất
+              Phòng khám đã hủy lịch hẹn này do bác sĩ nghỉ đột xuất
             </strong>
             {displayCancelReason && (
               <div style={{ marginTop: 4 }}>Lý do: {displayCancelReason}</div>
@@ -440,8 +445,8 @@ export function AppointmentDetailPage() {
         </div>
       )}
 
-      {/* Thẻ Số thứ tự trực tiếp tại quầy (chỉ hiện khi UPCOMING và ngày khám là hôm nay) */}
-      {isUpcoming &&
+      {/* Thẻ Số thứ tự trực tiếp tại quầy (chỉ hiện khi lịch CONFIRMED và ngày khám là hôm nay) */}
+      {isUpcomingConfirmed &&
         isToday &&
         currentServing != null &&
         currentServing > 0 && (
@@ -545,8 +550,8 @@ export function AppointmentDetailPage() {
         </div>
       )}
 
-      {/* Ghi chú đến trước 15–20 phút (chỉ hiện ở chế độ UPCOMING) */}
-      {isUpcoming && (
+      {/* Ghi chú đến trước 15–20 phút: chỉ khi lịch đã được duyệt (CONFIRMED) */}
+      {isUpcomingConfirmed && (
         <div className="alert-banner alert-info">
           <Clock size={18} style={{ flexShrink: 0 }} />
           <span>
@@ -595,14 +600,12 @@ export function AppointmentDetailPage() {
                 renderBackendStatusBadge(appointment.status)
               )}
 
-              {appointment.paymentStatus && (
-                <PaymentStatusBadge status={appointment.paymentStatus} />
-              )}
+              <PaymentStatusBadge appointment={appointment} />
             </div>
           </div>
 
-          {/* Ô Số thứ tự khám chỉ hiện ở chế độ UPCOMING */}
-          {isUpcoming && appointment.queueNumber != null && (
+          {/* Ô Số thứ tự khám chỉ hiện khi lịch đã được duyệt (CONFIRMED) và chưa tới giờ */}
+          {isUpcomingConfirmed && appointment.queueNumber != null && (
             <div
               style={{
                 background: "var(--color-primary-light)",
@@ -632,18 +635,6 @@ export function AppointmentDetailPage() {
               >
                 #{appointment.queueNumber}
               </div>
-              {estimatedTimeDisplay && (
-                <div
-                  style={{
-                    fontSize: "0.75rem",
-                    color: "var(--color-primary-dark)",
-                    marginTop: 4,
-                    fontWeight: 600,
-                  }}
-                >
-                  Dự kiến: {estimatedTimeDisplay}
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -712,29 +703,20 @@ export function AppointmentDetailPage() {
               {appointment.startTime?.slice(0, 5)} –{" "}
               {appointment.endTime?.slice(0, 5)}
             </div>
-          </div>
-
-          {isUpcoming && estimatedTimeDisplay && (
-            <div>
+            {/* Giờ dự kiến gộp vào cùng dòng, chỉ khi lịch đã được duyệt */}
+            {isUpcomingConfirmed && estimatedTimeDisplay && (
               <div
                 style={{
-                  fontSize: "0.78rem",
-                  color: "var(--color-text-muted)",
-                }}
-              >
-                <Clock size={13} /> Giờ khám dự kiến
-              </div>
-              <div
-                style={{
-                  fontWeight: 700,
-                  marginTop: 3,
+                  fontSize: "0.83rem",
+                  marginTop: 2,
                   color: "var(--color-primary-dark)",
+                  fontWeight: 600,
                 }}
               >
-                {estimatedTimeDisplay}
+                Dự kiến: {estimatedTimeDisplay}
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           {appointment.consultationFee != null && (
             <div>
@@ -759,7 +741,7 @@ export function AppointmentDetailPage() {
           )}
         </div>
 
-        {/* Triệu chứng & Lý do huỷ */}
+        {/* Triệu chứng & Lý do hủy */}
         <div style={{ paddingTop: "1rem" }}>
           <div style={{ marginBottom: "0.75rem" }}>
             <div
@@ -795,7 +777,7 @@ export function AppointmentDetailPage() {
             </div>
           )}
 
-          {/* Với CANCELLED (hoặc có lý do huỷ): hiển thị lý do huỷ và người huỷ */}
+          {/* Với CANCELLED (hoặc có lý do hủy): hiển thị lý do hủy và người hủy */}
           {(normalizedStatus === "CANCELLED" || displayCancelReason) && (
             <div
               style={{
@@ -808,15 +790,15 @@ export function AppointmentDetailPage() {
               }}
             >
               <div style={{ fontSize: "0.78rem", fontWeight: 700 }}>
-                {appointment.cancelledBy
-                  ? `Người huỷ: ${appointment.cancelledBy}`
-                  : appointment.cancelledByClinic
-                    ? "Người huỷ: Phòng khám"
-                    : "Người huỷ: Bệnh nhân"}
+                Người hủy:{" "}
+                {getCancelledByLabel(
+                  appointment.cancelledBy,
+                  appointment.cancelledByClinic,
+                )}
               </div>
               {displayCancelReason && (
                 <div style={{ fontSize: "0.9rem", marginTop: 2 }}>
-                  Lý do huỷ: {displayCancelReason}
+                  Lý do hủy: {displayCancelReason}
                 </div>
               )}
               {normalizedPaymentStatus === "REFUNDED" && (
@@ -968,7 +950,7 @@ export function AppointmentDetailPage() {
                 setCancelError(null);
               }}
             >
-              <XCircle size={16} /> Huỷ lịch hẹn
+              <XCircle size={16} /> Hủy lịch hẹn
             </button>
 
             {!canCancel && (
@@ -998,7 +980,7 @@ export function AppointmentDetailPage() {
           </div>
         )}
 
-        {/* Form xác nhận huỷ lịch */}
+        {/* Form xác nhận hủy lịch */}
         {/* Lịch đã đến/qua giờ khám (PAST_DUE): không còn nút hủy, nêu rõ lý do */}
         {!isUpcoming && showCannotCancelNote && (
           <div
@@ -1031,14 +1013,14 @@ export function AppointmentDetailPage() {
                 fontSize: "0.95rem",
               }}
             >
-              Xác nhận huỷ lịch hẹn
+              Xác nhận hủy lịch hẹn
             </h4>
             {isPaidSuccess && (
               <div className="alert-banner alert-info">
                 <CreditCard size={18} style={{ flexShrink: 0, marginTop: 2 }} />
                 <div>
                   Phí khám bạn đã thanh toán trước sẽ được hoàn 100% sau khi
-                  huỷ lịch.
+                  hủy lịch.
                 </div>
               </div>
             )}
@@ -1049,7 +1031,7 @@ export function AppointmentDetailPage() {
               <input
                 type="text"
                 className="form-input"
-                placeholder="Nhập lý do huỷ lịch (không bắt buộc)..."
+                placeholder="Nhập lý do hủy lịch (không bắt buộc)..."
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
               />
@@ -1061,7 +1043,7 @@ export function AppointmentDetailPage() {
                 disabled={cancelling}
                 onClick={handleCancel}
               >
-                {cancelling ? "Đang huỷ..." : "Xác nhận huỷ"}
+                {cancelling ? "Đang hủy..." : "Xác nhận hủy"}
               </button>
               <button
                 type="button"
@@ -1078,7 +1060,7 @@ export function AppointmentDetailPage() {
         )}
       </div>
 
-      {/* Gợi ý khung giờ / bác sĩ thay thế: chỉ cho lịch bị phòng khám huỷ */}
+      {/* Gợi ý khung giờ / bác sĩ thay thế: chỉ cho lịch bị phòng khám hủy */}
       {isClinicCancelled &&
         (loadingSuggestions || suggestions.length > 0) && (
           <div className="ui-card">

@@ -29,7 +29,7 @@ const RELATIONSHIP_OPTIONS = [
 function formatGender(g?: string): string {
   if (g === "MALE") return "Nam";
   if (g === "FEMALE") return "Nữ";
-  return g || "Khác";
+  return "Khác";
 }
 
 export function RelativesPage() {

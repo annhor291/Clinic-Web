@@ -11,6 +11,7 @@ import {
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 
+import { formatDoctorName } from "@/utils/doctorName";
 function getTodayISO(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset();
@@ -148,7 +149,7 @@ export function StaffBookAppointmentPage() {
               <option value="">-- Chọn bác sĩ --</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
-                  BS. {d.fullName} ({d.specialtyName})
+                  {formatDoctorName(d.fullName)} ({d.specialtyName})
                 </option>
               ))}
             </select>

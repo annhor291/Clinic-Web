@@ -3,6 +3,7 @@ import { staffService, type WorkAuditLogItem } from "@/api/staffService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { extractApiError } from "@/utils/apiError";
 
+import { formatDoctorName } from "@/utils/doctorName";
 const WORK_AUDIT_ACTION_LABELS: Record<string, string> = {
   REGISTRATION_APPROVED: "Duyệt đăng ký tuần",
   REGISTRATION_REJECTED: "Từ chối đăng ký tuần",
@@ -67,7 +68,7 @@ export function StaffWorkAuditPage() {
       header: "Bác sĩ",
       render: (r) =>
         r.doctorName
-          ? `BS. ${r.doctorName}`
+          ? `${formatDoctorName(r.doctorName)}`
           : r.doctorId != null
             ? `BS. #${r.doctorId}`
             : "—",

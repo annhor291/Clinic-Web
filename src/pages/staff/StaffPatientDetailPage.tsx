@@ -9,6 +9,7 @@ import {
 } from "@/components/common/StatusBadge";
 import { extractApiError } from "@/utils/apiError";
 
+import { formatDoctorName } from "@/utils/doctorName";
 export function StaffPatientDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -214,12 +215,12 @@ export function StaffPatientDetailPage() {
                       {appt.appointmentDate} ({appt.startTime?.slice(0, 5)} –{" "}
                       {appt.endTime?.slice(0, 5)})
                     </td>
-                    <td>BS. {appt.doctorName}</td>
+                    <td>{formatDoctorName(appt.doctorName)}</td>
                     <td>
                       <AppointmentStatusBadge status={appt.status} />
                     </td>
                     <td>
-                      <PaymentStatusBadge status={appt.paymentStatus} />
+                      <PaymentStatusBadge appointment={appt} />
                     </td>
                   </tr>
                 ))}

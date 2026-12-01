@@ -27,6 +27,7 @@ import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { isUnder14 } from "@/utils/guardian";
 
+import { formatDoctorName } from "@/utils/doctorName";
 const MAX_CANCEL_REASON_LEN = 500;
 
 function isBeforeAppointmentStart(
@@ -93,6 +94,8 @@ export function StaffAppointmentsPage() {
         status: statusFilter || undefined,
         page,
         size: 15,
+        // Lịch mới tạo lên đầu (sắp xếp phía BE, đúng trên mọi trang)
+        sort: "createdAt,desc",
       });
 
       if (Array.isArray(raw)) {
@@ -197,7 +200,7 @@ export function StaffAppointmentsPage() {
           trimmedCancelReason,
           onBehalfOfPatient,
         );
-        toast.success("Đã huỷ lịch hẹn.");
+        toast.success("Đã hủy lịch hẹn.");
       } else {
         await staffService.markNoShow(modalAction.appt.id);
         toast.success("Đã đánh dấu bệnh nhân không đến.");
@@ -268,7 +271,7 @@ export function StaffAppointmentsPage() {
               setModalAction({ type: "CANCEL", appt: row });
             }}
           >
-            <XCircle size={14} /> Huỷ
+            <XCircle size={14} /> Hủy
           </button>
         )}
       </div>
@@ -363,7 +366,7 @@ export function StaffAppointmentsPage() {
       header: "Bác sĩ / Chuyên khoa",
       render: (row) => (
         <div>
-          <div style={{ fontWeight: 600 }}>BS. {row.doctorName}</div>
+          <div style={{ fontWeight: 600 }}>{formatDoctorName(row.doctorName)}</div>
           <div
             style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
           >
@@ -399,7 +402,7 @@ export function StaffAppointmentsPage() {
           }}
         >
           <AppointmentStatusBadge status={row.status} />
-          <PaymentStatusBadge status={row.paymentStatus} />
+          <PaymentStatusBadge appointment={row} />
         </div>
       ),
     },
@@ -518,12 +521,12 @@ export function StaffAppointmentsPage() {
                   </span>
                 )}
                 <AppointmentStatusBadge status={lookupResult.status} />
-                <PaymentStatusBadge status={lookupResult.paymentStatus} />
+                <PaymentStatusBadge appointment={lookupResult} />
               </div>
 
               <div style={{ fontWeight: 700, fontSize: "1rem" }}>
-                Bệnh nhân: {lookupResult.patientName || "—"} • BS.{" "}
-                {lookupResult.doctorName || "—"}
+                Bệnh nhân: {lookupResult.patientName || "—"} •{" "}
+                {formatDoctorName(lookupResult.doctorName, "—")}
                 {lookupResult.specialtyName
                   ? ` (${lookupResult.specialtyName})`
                   : ""}
@@ -582,7 +585,7 @@ export function StaffAppointmentsPage() {
               <option value="">Tất cả bác sĩ</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
-                  BS. {d.fullName}
+                  {formatDoctorName(d.fullName)}
                 </option>
               ))}
             </select>
@@ -603,7 +606,7 @@ export function StaffAppointmentsPage() {
               <option value="CONFIRMED">Đã xác nhận (CONFIRMED)</option>
               <option value="COMPLETED">Hoàn thành (COMPLETED)</option>
               <option value="NO_SHOW">Không đến (NO_SHOW)</option>
-              <option value="CANCELLED">Đã huỷ (CANCELLED)</option>
+              <option value="CANCELLED">Đã hủy (CANCELLED)</option>
               <option value="EXPIRED">Hết hạn (EXPIRED)</option>
             </select>
           </div>
@@ -737,16 +740,16 @@ export function StaffAppointmentsPage() {
         open={Boolean(modalAction)}
         title={
           modalAction?.type === "CANCEL"
-            ? "Xác nhận huỷ lịch hẹn"
+            ? "Xác nhận hủy lịch hẹn"
             : "Đánh dấu bệnh nhân không đến"
         }
         description={
           modalAction?.type === "CANCEL"
-            ? `Huỷ lịch hẹn của bệnh nhân ${modalAction?.appt.patientName || ""}?`
+            ? `Hủy lịch hẹn của bệnh nhân ${modalAction?.appt.patientName || ""}?`
             : `Xác nhận bệnh nhân ${modalAction?.appt.patientName || ""} vắng mặt (NO_SHOW)?`
         }
         confirmText={
-          modalAction?.type === "CANCEL" ? "Huỷ lịch" : "Xác nhận NO_SHOW"
+          modalAction?.type === "CANCEL" ? "Hủy lịch" : "Xác nhận NO_SHOW"
         }
         confirmDisabled={isCancelInvalid}
         loading={actionLoading}
@@ -768,7 +771,7 @@ export function StaffAppointmentsPage() {
                   alignItems: "center",
                 }}
               >
-                <label className="form-label">Lý do huỷ *</label>
+                <label className="form-label">Lý do hủy *</label>
                 <span
                   style={{
                     fontSize: "0.78rem",
@@ -783,7 +786,7 @@ export function StaffAppointmentsPage() {
                 maxLength={MAX_CANCEL_REASON_LEN}
                 className="form-textarea"
                 rows={3}
-                placeholder="Nhập lý do huỷ lịch hẹn (bắt buộc)..."
+                placeholder="Nhập lý do hủy lịch hẹn (bắt buộc)..."
                 value={cancelReason}
                 onBlur={() => setCancelTouched(true)}
                 onChange={(e) => setCancelReason(e.target.value)}

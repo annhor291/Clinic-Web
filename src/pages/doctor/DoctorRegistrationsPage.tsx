@@ -287,8 +287,7 @@ export function DoctorRegistrationsPage() {
                                   {DAY_LABELS[d.dayOfWeek?.toUpperCase()] ||
                                     d.dayOfWeek}
                                   :{" "}
-                                  {SHIFT_LABELS[d.shiftType?.toUpperCase()] ||
-                                    d.shiftType}
+                                  {SHIFT_LABELS[d.shiftType?.toUpperCase()] || "Khác"}
                                 </span>
                               ))
                             : "—"}

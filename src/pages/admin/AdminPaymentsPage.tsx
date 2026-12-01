@@ -3,7 +3,7 @@ import { RotateCcw, Search } from "lucide-react";
 import { adminService, type AdminPaymentItem } from "@/api/adminService";
 import { patientService } from "@/api/patientService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
-import { PaymentStatusBadge } from "@/components/common/StatusBadge";
+import { TransactionStatusBadge } from "@/components/common/StatusBadge";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 
@@ -166,7 +166,7 @@ export function AdminPaymentsPage() {
     {
       key: "status",
       header: "Trạng thái",
-      render: (p) => <PaymentStatusBadge status={p.status} />,
+      render: (p) => <TransactionStatusBadge status={p.status} />,
     },
     {
       key: "time",
@@ -242,7 +242,7 @@ export function AdminPaymentsPage() {
               <option value="PENDING">Đang chờ (PENDING)</option>
               <option value="SUCCESS">Thành công (SUCCESS)</option>
               <option value="FAILED">Thất bại (FAILED)</option>
-              <option value="CANCELLED">Đã huỷ (CANCELLED)</option>
+              <option value="CANCELLED">Đã hủy (CANCELLED)</option>
               <option value="REFUNDED">Đã hoàn tiền (REFUNDED)</option>
               <option value="REFUND_FAILED">
                 Lỗi hoàn tiền (REFUND_FAILED)

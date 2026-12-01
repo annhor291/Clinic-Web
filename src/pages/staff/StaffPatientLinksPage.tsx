@@ -40,7 +40,7 @@ function formatGender(gender?: string | null): string {
   if (g === "MALE") return "Nam";
   if (g === "FEMALE") return "Nữ";
   if (g === "OTHER") return "Khác";
-  return gender || "—";
+  return gender ? "Khác" : "—";
 }
 
 function formatProfileType(p?: LinkedPatientProfile): string {
