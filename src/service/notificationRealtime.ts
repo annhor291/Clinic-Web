@@ -288,7 +288,7 @@ function resolveBrokerWsUrl(): string {
   ).trim();
   const origin = apiBase.replace(/\/api\/v1\/?$/, "");
   const wsOrigin = origin.replace(/^http/i, "ws");
-  return `${wsOrigin}/ws/websocket`;
+  return `${wsOrigin}/ws`;
 }
 
 class NotificationWebSocketManager {

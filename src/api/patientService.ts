@@ -401,7 +401,6 @@ export const patientService = {
   ): Promise<AppointmentItem> {
     const res = await axiosClient.put(`/appointments/${id}/cancel`, {
       reason,
-      cancelReason: reason,
     });
     return unwrapData<AppointmentItem>(res.data);
   },

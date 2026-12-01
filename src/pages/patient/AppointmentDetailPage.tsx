@@ -202,6 +202,7 @@ export function AppointmentDetailPage() {
       setActionMsg("Đã huỷ lịch hẹn thành công.");
     } catch (err) {
       setErrorMsg(extractApiError(err, "Không thể huỷ lịch hẹn này."));
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setCancelling(false);
     }

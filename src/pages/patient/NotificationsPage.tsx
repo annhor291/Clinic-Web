@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Bell,
   BellOff,
@@ -64,8 +64,12 @@ function renderNotificationIcon(iconKey: NotificationTypeMeta["iconKey"]) {
 
 export function NotificationsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const toast = useToast();
+
+  const highlightedId = searchParams.get("highlight");
+  const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filterUnread, setFilterUnread] = useState(false);
@@ -92,6 +96,14 @@ export function NotificationsPage() {
   useEffect(() => {
     void loadNotifications();
   }, [loadNotifications]);
+
+  useEffect(() => {
+    if (loading || !highlightedId) return;
+    const targetEl = itemRefs.current[highlightedId];
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [loading, highlightedId, notifications]);
 
   useEffect(() => {
     return subscribeIncomingNotifications((incoming) => {
@@ -210,16 +222,22 @@ export function NotificationsPage() {
           {notifications.map((item) => {
             const typeMeta = getNotificationTypeMeta(item.type);
             const targetPath = resolveNotificationTargetPath(item, user?.role);
+            const isHighlighted = highlightedId === String(item.id);
 
             return (
               <div
                 key={item.id}
+                ref={(el) => {
+                  itemRefs.current[String(item.id)] = el;
+                }}
                 onClick={() => void handleOpenNotification(item)}
                 className="ui-card"
                 style={{
                   cursor: "pointer",
                   background: "var(--color-surface, #ffffff)",
-                  border: "1px solid var(--color-border)",
+                  border: isHighlighted
+                    ? "2px solid var(--color-primary)"
+                    : "1px solid var(--color-border)",
                   transition: "transform 0.15s ease",
                 }}
               >
