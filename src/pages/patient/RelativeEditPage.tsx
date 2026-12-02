@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useUnsavedChangesWarning } from "@/components/common/useUnsavedChangesWarning";
+import { useUnsavedChangesGuard } from "@/components/common/useUnsavedChangesGuard";
 import { RelativeForm } from "@/components/patient/RelativeForm";
 import {
+  BackLink,
   ProfileSkeleton,
   RelativeNotFound,
-  UnsavedBackLink,
 } from "@/components/patient/ProfilePageStates";
 import { useRelativeById } from "@/components/patient/useRelativeById";
 
@@ -17,14 +17,13 @@ export function RelativeEditPage() {
 
   const detailPath = `/relatives/${id}`;
   const [dirty, setDirty] = useState(false);
-  useUnsavedChangesWarning(dirty);
+  const guard = useUnsavedChangesGuard(dirty);
 
   return (
     <div className="page-container page-narrow">
-      <UnsavedBackLink
+      <BackLink
         to={relative ? detailPath : "/relatives"}
         label={relative ? "Quay lại hồ sơ" : "Quay lại quản lý người thân"}
-        dirty={dirty}
       />
 
       <div className="page-header">
@@ -47,16 +46,19 @@ export function RelativeEditPage() {
       ) : (
         <RelativeForm
           relative={relative}
-          onSaved={() =>
-            // Trang chi tiết tải lại danh sách từ BE khi vào trang → luôn là bản mới
+          onSaved={() => {
+            // Đã lưu → cho phép điều hướng; trang chi tiết tải lại dữ liệu mới từ BE
+            guard.allowNavigation();
             navigate(detailPath, {
               state: { flash: "Đã cập nhật hồ sơ thành công" },
-            })
-          }
+            });
+          }}
           onCancel={() => navigate(detailPath)}
           onDirtyChange={setDirty}
         />
       )}
+
+      {guard.dialog}
     </div>
   );
 }

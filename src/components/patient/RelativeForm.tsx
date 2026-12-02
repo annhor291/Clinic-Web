@@ -36,9 +36,11 @@ export function RelativeForm({
   const { values, dirty } = form;
   const [submitting, setSubmitting] = useState(false);
 
+  // Báo trang cha để chặn rời trang: cập nhật = khác dữ liệu gốc; tạo mới = có ô khác
+  // giá trị ban đầu (rỗng / mặc định)
   useEffect(() => {
-    onDirtyChange?.(isEditing && dirty);
-  }, [dirty, isEditing, onDirtyChange]);
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const missing = useMemo(
     () => (isEditing ? listMissingRequired(initial) : []),

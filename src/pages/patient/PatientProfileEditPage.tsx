@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { UnsavedBackLink } from "@/components/patient/ProfilePageStates";
-import { useUnsavedChangesWarning } from "@/components/common/useUnsavedChangesWarning";
+import { BackLink } from "@/components/patient/ProfilePageStates";
+import { useUnsavedChangesGuard } from "@/components/common/useUnsavedChangesGuard";
 import { patientService, type PatientProfile } from "@/api/patientService";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError, isNotFoundError } from "@/utils/apiError";
@@ -16,7 +16,7 @@ export function PatientProfileEditPage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
-  useUnsavedChangesWarning(dirty);
+  const guard = useUnsavedChangesGuard(dirty);
 
   useEffect(() => {
     let active = true;
@@ -48,6 +48,8 @@ export function PatientProfileEditPage() {
     if (saved?.id) {
       updateUser({ profileId: saved.id });
     }
+    // Đã lưu: không còn thay đổi chưa lưu → cho phép điều hướng
+    guard.allowNavigation();
     // Thông báo hiển thị ở trang đích /profile (trang này tải lại hồ sơ mới từ BE)
     navigate("/profile", {
       state: {
@@ -60,7 +62,7 @@ export function PatientProfileEditPage() {
 
   return (
     <div className="page-container page-narrow">
-      <UnsavedBackLink to="/profile" label="Quay lại hồ sơ" dirty={dirty} />
+      <BackLink to="/profile" label="Quay lại hồ sơ" />
 
       <div className="page-header">
         <div>
@@ -94,10 +96,16 @@ export function PatientProfileEditPage() {
           profile={profile}
           userEmail={user?.email}
           onSaved={handleSaved}
-          onCancel={() => navigate("/profile")}
+          onCancel={() => {
+            // Chỉ khi TẠO hồ sơ: người dùng chủ động hủy → rời trang không hỏi lại
+            guard.allowNavigation();
+            navigate("/profile");
+          }}
           onDirtyChange={setDirty}
         />
       )}
+
+      {guard.dialog}
     </div>
   );
 }
