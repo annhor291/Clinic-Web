@@ -31,6 +31,10 @@ export function extractApiError(
     }
 
     if (data?.message) return data.message;
+    // Spring Security trả 403 không kèm message (chỉ "Forbidden")
+    if (err.response?.status === 403) {
+      return "Bạn không có quyền thực hiện thao tác này.";
+    }
     if (data?.error) return data.error;
     if (Array.isArray(data?.errors) && data.errors.length > 0) {
       return data.errors.join(", ");
@@ -72,4 +76,9 @@ export function getRoleLabel(role?: string | null): string {
     default:
       return "Bệnh nhân";
   }
+}
+
+/** Lỗi 404 từ BE (vd. GET /patients/me khi tài khoản chưa có hồ sơ). */
+export function isNotFoundError(err: unknown): boolean {
+  return axios.isAxiosError(err) && err.response?.status === 404;
 }

@@ -22,6 +22,10 @@ import { DoctorDetailPage } from "@/pages/patient/DoctorDetailPage";
 import { DoctorSlotsPage } from "@/pages/patient/DoctorSlotsPage";
 import { BookingConfirmPage } from "@/pages/patient/BookingConfirmPage";
 import { PaymentResultPage } from "@/pages/patient/PaymentResultPage";
+import { PatientProfileEditPage } from "@/pages/patient/PatientProfileEditPage";
+import { RelativeDetailPage } from "@/pages/patient/RelativeDetailPage";
+import { RelativeEditPage } from "@/pages/patient/RelativeEditPage";
+import { RelativeCreatePage } from "@/pages/patient/RelativeCreatePage";
 import { AppointmentListPage } from "@/pages/patient/AppointmentListPage";
 import { AppointmentDetailPage } from "@/pages/patient/AppointmentDetailPage";
 import { RescheduleAppointmentPage } from "@/pages/patient/RescheduleAppointmentPage";
@@ -84,7 +88,12 @@ export function AppRoutes() {
         <Route element={<MainLayout />}>
           <Route path="/app" element={<PatientDashboardPage />} />
           <Route path="/profile" element={<PatientProfilePage />} />
+          <Route path="/profile/edit" element={<PatientProfileEditPage />} />
           <Route path="/relatives" element={<RelativesPage />} />
+          {/* Route tĩnh /relatives/new được React Router xếp hạng cao hơn /relatives/:id */}
+          <Route path="/relatives/new" element={<RelativeCreatePage />} />
+          <Route path="/relatives/:id" element={<RelativeDetailPage />} />
+          <Route path="/relatives/:id/edit" element={<RelativeEditPage />} />
           <Route path="/specialties" element={<SpecialtyListPage />} />
           <Route path="/doctors" element={<DoctorListPage />} />
           <Route path="/doctors/all" element={<AllDoctorsListPage />} />

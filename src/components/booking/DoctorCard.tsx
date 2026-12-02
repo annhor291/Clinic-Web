@@ -15,7 +15,7 @@ export function DoctorCard({
   onBook: () => void;
 }) {
   return (
-    <Card>
+    <Card hoverable>
       <CardHeader
         title={displayName}
         leading={

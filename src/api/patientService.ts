@@ -365,12 +365,14 @@ export const patientService = {
     id: number,
     payload: RelativePayload,
   ): Promise<RelativeItem> {
-    const res = await axiosClient.put(`/patients/${id}`, payload);
+    // Bệnh nhân sửa hồ sơ người thân do mình quản lý (BE kiểm tra quyền sở hữu → 404)
+    const res = await axiosClient.put(`/patients/managed/${id}`, payload);
     return unwrapData<RelativeItem>(res.data);
   },
 
   async deleteRelative(id: number): Promise<void> {
-    await axiosClient.delete(`/patients/${id}`);
+    // 404: không thuộc tài khoản; 409: người thân còn lịch hẹn chưa hoàn tất
+    await axiosClient.delete(`/patients/managed/${id}`);
   },
 
   async createAppointment(

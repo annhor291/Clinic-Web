@@ -10,6 +10,7 @@ export function Card({
   className,
   onClick,
   ariaLabel,
+  hoverable = false,
 }: {
   children: ReactNode;
   tone?: CardTone;
@@ -17,10 +18,14 @@ export function Card({
   // Có onClick thì cả thẻ bấm được và truy cập được bằng bàn phím (Enter / Space)
   onClick?: () => void;
   ariaLabel?: string;
+  // Thẻ trong DANH SÁCH thao tác qua nút bên trong (không có onClick) vẫn nổi + viền cam
+  // khi rê chuột. Thẻ có onClick luôn có hiệu ứng; thẻ đơn lẻ (trang xem, chi tiết) tĩnh.
+  hoverable?: boolean;
 }) {
   const classes = [
     "info-card",
     tone !== "default" ? `info-card-tone-${tone}` : "",
+    onClick || hoverable ? "info-card-hoverable" : "",
     onClick ? "info-card-clickable" : "",
     className || "",
   ]

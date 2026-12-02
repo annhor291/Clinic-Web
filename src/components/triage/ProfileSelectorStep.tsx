@@ -164,7 +164,7 @@ export function ProfileSelectorStep({
                       Hồ sơ dưới 14 tuổi chưa có số định danh và chưa đủ thông
                       tin người giám hộ.
                     </span>
-                    <Link to="/profile" className="btn btn-outline btn-sm">
+                    <Link to="/profile/edit" className="btn btn-outline btn-sm">
                       Bổ sung giám hộ
                     </Link>
                   </div>
@@ -239,7 +239,10 @@ export function ProfileSelectorStep({
                     Hồ sơ dưới 14 tuổi chưa có số định danh và chưa đủ thông tin
                     người giám hộ.
                   </span>
-                  <Link to="/relatives" className="btn btn-outline btn-sm">
+                  <Link
+                    to={`/relatives/${rel.id}/edit`}
+                    className="btn btn-outline btn-sm"
+                  >
                     Bổ sung giám hộ
                   </Link>
                 </div>

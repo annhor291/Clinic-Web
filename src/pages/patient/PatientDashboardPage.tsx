@@ -203,7 +203,7 @@ export function PatientDashboardPage() {
             style={{ marginBottom: 8 }}
           />
           <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-            Hồ sơ người thân
+            Quản lý người thân
           </div>
           <div style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
             Đặt khám hộ cho gia đình

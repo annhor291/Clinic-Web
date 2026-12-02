@@ -340,7 +340,7 @@ export function BookingConfirmPage() {
           <div>
             <strong>Bạn chưa kích hoạt hồ sơ bệnh nhân:</strong> Vui lòng{" "}
             <Link
-              to="/profile"
+              to="/profile/edit"
               style={{
                 fontWeight: 700,
                 color: "inherit",
@@ -351,7 +351,7 @@ export function BookingConfirmPage() {
             </Link>{" "}
             hoặc{" "}
             <Link
-              to="/relatives"
+              to="/relatives/new"
               style={{
                 fontWeight: 700,
                 color: "inherit",
@@ -394,7 +394,13 @@ export function BookingConfirmPage() {
             <button
               type="button"
               className="btn btn-teal btn-sm"
-              onClick={() => navigate("/profile")}
+              onClick={() =>
+                navigate(
+                  selectedPatientType === "RELATIVE" && selectedRelativeId
+                    ? `/relatives/${selectedRelativeId}/edit`
+                    : "/profile/edit",
+                )
+              }
             >
               Bổ sung hồ sơ
             </button>
@@ -520,7 +526,7 @@ export function BookingConfirmPage() {
               </button>
             )}
 
-            <Link to="/relatives" className="btn btn-ghost btn-sm">
+            <Link to="/relatives/new" className="btn btn-ghost btn-sm">
               + Thêm hồ sơ người thân
             </Link>
           </div>

@@ -81,7 +81,7 @@ function getMenuByRole(role?: string): NavGroup[] {
           },
           {
             to: "/relatives",
-            label: "Hồ sơ người thân",
+            label: "Quản lý người thân",
             icon: <Users size={18} />,
           },
           {

@@ -270,7 +270,7 @@ export function AppointmentListPage() {
 
     if (bucket === "PAST_DUE") {
       return (
-        <Card key={appt.id}>
+        <Card key={appt.id} hoverable>
           <CardHeader title={code}>
             <span className="ui-badge ui-badge-warning">
               Đã qua giờ hẹn · chờ cập nhật kết quả
@@ -286,7 +286,7 @@ export function AppointmentListPage() {
 
     if (bucket === "HISTORY") {
       return (
-        <Card key={appt.id}>
+        <Card key={appt.id} hoverable>
           <CardHeader title={code}>
             {renderBackendStatusBadge(appt.status)}
             <PaymentStatusBadge appointment={appt} />
@@ -301,7 +301,7 @@ export function AppointmentListPage() {
 
     // UPCOMING
     return (
-      <Card key={appt.id}>
+      <Card key={appt.id} hoverable>
         <CardHeader title={code}>
           {renderBackendStatusBadge(appt.status)}
           <PaymentStatusBadge appointment={appt} />

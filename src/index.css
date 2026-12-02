@@ -374,7 +374,8 @@ button {
 
 /* ===== Thẻ thông tin dùng chung (components/common/Card.tsx) =====
    Header xanh đậm (cùng màu nút .btn-teal) chữ trắng + body trắng.
-   Hover/focus: nổi nhẹ, viền màu chính. */
+   Chỉ thẻ trong danh sách (.info-card-hoverable: có onClick hoặc prop hoverable)
+   mới nổi + viền cam khi hover/focus; thẻ đơn lẻ (trang xem, chi tiết, form) tĩnh. */
 .info-card {
   background: var(--color-surface);
   border: var(--card-border-width) solid var(--color-border);
@@ -390,9 +391,9 @@ button {
     box-shadow 0.2s ease,
     border-color 0.2s ease;
 }
-.info-card:hover,
-.info-card:has(:focus-visible),
-.info-card-clickable:focus-visible {
+.info-card-hoverable:hover,
+.info-card-hoverable:has(:focus-visible),
+.info-card-hoverable:focus-visible {
   transform: translateY(-5px);
   /* Viền cam dày 2.5px = border 1px + vòng box-shadow 1.5px cùng màu (không đổi
      border-width nên không nhảy layout), kèm bóng nổi */
