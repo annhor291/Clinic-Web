@@ -35,6 +35,9 @@ interface BookingLocationState {
   doctor?: DoctorItem;
   slot?: TimeSlotItem;
   appointmentDate?: string;
+  // Điền sẵn khi "Đặt lại" một lịch đã hủy / hết hạn
+  patientId?: number;
+  symptoms?: string;
 }
 
 function extractRawBackendMessage(err: unknown): string | null {
@@ -101,6 +104,7 @@ export function BookingConfirmPage() {
 
   const state = (location.state as BookingLocationState | null) || {};
   const { doctor, slot, appointmentDate } = state;
+  const prefillPatientId = state.patientId;
 
   const [myProfile, setMyProfile] = useState<PatientProfile | null>(null);
   const [relatives, setRelatives] = useState<RelativeItem[]>([]);
@@ -113,7 +117,7 @@ export function BookingConfirmPage() {
   const [sameDayAppointments, setSameDayAppointments] = useState<
     AppointmentItem[]
   >([]);
-  const [symptoms, setSymptoms] = useState("");
+  const [symptoms, setSymptoms] = useState(state.symptoms ?? "");
   const [loadingProfiles, setLoadingProfiles] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -133,7 +137,21 @@ export function BookingConfirmPage() {
           updateUser({ profileId: profile.id, username: profile.fullName });
         }
         setRelatives(relList);
-        if (!profile && relList.length > 0) {
+        const prefillRelative =
+          prefillPatientId != null
+            ? relList.find((r) => Number(r.id) === Number(prefillPatientId))
+            : undefined;
+        if (prefillRelative) {
+          setSelectedPatientType("RELATIVE");
+          setSelectedRelativeId(prefillRelative.id);
+        } else if (
+          prefillPatientId != null &&
+          profile?.id != null &&
+          Number(profile.id) === Number(prefillPatientId)
+        ) {
+          setSelectedPatientType("SELF");
+          if (relList.length > 0) setSelectedRelativeId(relList[0].id);
+        } else if (!profile && relList.length > 0) {
           setSelectedPatientType("RELATIVE");
           setSelectedRelativeId(relList[0].id);
         } else if (relList.length > 0) {
@@ -147,7 +165,7 @@ export function BookingConfirmPage() {
     return () => {
       active = false;
     };
-  }, [updateUser, user?.profileId]);
+  }, [updateUser, user?.profileId, prefillPatientId]);
 
   const activePatientId =
     selectedPatientType === "RELATIVE" && selectedRelativeId

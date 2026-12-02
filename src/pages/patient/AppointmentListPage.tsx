@@ -20,7 +20,14 @@ import {
   type PatientProfile,
   type RelativeItem,
 } from "@/api/patientService";
-import { classifyAppointmentBucket } from "@/utils/appointmentBucket";
+import {
+  APPOINTMENT_LIST_GROUPS,
+  canRebookAppointment,
+  classifyAppointmentBucket,
+  groupAppointmentsForList,
+  type AppointmentListGroupKey,
+} from "@/utils/appointmentBucket";
+import { RebookButton } from "@/components/booking/RebookButton";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError } from "@/utils/apiError";
 import { PaymentStatusBadge } from "@/components/common/StatusBadge";
@@ -64,6 +71,15 @@ function renderBackendStatusBadge(status?: string) {
   return <span className={info.className}>{info.label}</span>;
 }
 
+const GROUP_PAGE_SIZE = 5;
+
+const INITIAL_GROUP_LIMITS: Record<AppointmentListGroupKey, number> = {
+  UPCOMING: GROUP_PAGE_SIZE,
+  AWAITING_RESULT: GROUP_PAGE_SIZE,
+  VISITED: GROUP_PAGE_SIZE,
+  CANCELLED_EXPIRED: GROUP_PAGE_SIZE,
+};
+
 function formatDoctorDisplayName(appt: AppointmentItem): string {
   return formatDoctorName(appt.doctorName, undefined, "Bác sĩ chuyên khoa");
 }
@@ -84,6 +100,8 @@ export function AppointmentListPage() {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [groupLimits, setGroupLimits] =
+    useState<Record<AppointmentListGroupKey, number>>(INITIAL_GROUP_LIMITS);
 
   const requestIdRef = useRef(0);
 
@@ -107,6 +125,7 @@ export function AppointmentListPage() {
     setLoading(true);
     setErrorMsg(null);
     setAppointments([]);
+    setGroupLimits(INITIAL_GROUP_LIMITS);
 
     const params: { page: number; size: number; status?: string } = {
       page,
@@ -168,21 +187,15 @@ export function AppointmentListPage() {
     return appointments;
   }, [appointments, selectedProfileFilter, selfPatientId]);
 
-  const { upcomingAppointments, pastAppointments } = useMemo(() => {
-    const upcoming: AppointmentItem[] = [];
-    const past: AppointmentItem[] = [];
+  const groupedAppointments = useMemo(
+    () => groupAppointmentsForList(visibleAppointments, nowMs),
+    [visibleAppointments, nowMs],
+  );
 
-    for (const appt of visibleAppointments) {
-      const bucket = classifyAppointmentBucket(appt, nowMs);
-      if (bucket === "UPCOMING") {
-        upcoming.push(appt);
-      } else {
-        past.push(appt);
-      }
-    }
-
-    return { upcomingAppointments: upcoming, pastAppointments: past };
-  }, [visibleAppointments, nowMs]);
+  // Đổi bộ lọc người khám → về lại 5 mục mỗi nhóm
+  useEffect(() => {
+    setGroupLimits(INITIAL_GROUP_LIMITS);
+  }, [selectedProfileFilter]);
 
   const selfDisplayName = myProfile?.fullName || user?.username || "Bản thân";
 
@@ -239,9 +252,14 @@ export function AppointmentListPage() {
           marginTop: "0.85rem",
         }}
       >
-        <Link to={`/appointments/${appt.id}`} className={action.className}>
-          <Eye size={15} /> {action.label}
-        </Link>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          {canRebookAppointment(appt, nowMs) && (
+            <RebookButton appointment={appt} />
+          )}
+          <Link to={`/appointments/${appt.id}`} className={action.className}>
+            <Eye size={15} /> {action.label}
+          </Link>
+        </div>
       </div>
     </CardBody>
   );
@@ -419,55 +437,98 @@ export function AppointmentListPage() {
         <div
           style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}
         >
-          {upcomingAppointments.length > 0 && (
-            <section>
-              <h2
-                style={{
-                  fontSize: "1.05rem",
-                  fontWeight: 700,
-                  marginBottom: "0.75rem",
-                  color: "var(--color-text)",
-                }}
-              >
-                Sắp tới ({upcomingAppointments.length})
-              </h2>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "0.85rem",
-                }}
-              >
-                {upcomingAppointments.map((appt) =>
-                  renderAppointmentCard(appt),
+          {APPOINTMENT_LIST_GROUPS.map(({ key, title }) => {
+            const items = groupedAppointments[key];
+            if (items.length === 0) return null;
+            const limit = groupLimits[key];
+            const shown = items.slice(0, limit);
+            const remaining = items.length - shown.length;
+            const headingId = `appointment-group-${key}`;
+            return (
+              <section key={key} aria-labelledby={headingId}>
+                <h2
+                  id={headingId}
+                  style={{
+                    fontSize: "1.05rem",
+                    fontWeight: 700,
+                    marginBottom: "0.75rem",
+                    color:
+                      key === "UPCOMING"
+                        ? "var(--color-text)"
+                        : "var(--color-text-muted)",
+                  }}
+                >
+                  {title} ({items.length})
+                </h2>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.85rem",
+                  }}
+                >
+                  {shown.map((appt) => renderAppointmentCard(appt))}
+                </div>
+                {(remaining > 0 || limit > GROUP_PAGE_SIZE) && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      flexWrap: "wrap",
+                      gap: "0.5rem",
+                      marginTop: "0.75rem",
+                    }}
+                  >
+                    {remaining > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        aria-label={`Xem thêm lịch hẹn nhóm ${title}`}
+                        onClick={() =>
+                          setGroupLimits((prev) => ({
+                            ...prev,
+                            [key]: prev[key] + GROUP_PAGE_SIZE,
+                          }))
+                        }
+                      >
+                        Xem thêm {Math.min(GROUP_PAGE_SIZE, remaining)}
+                      </button>
+                    )}
+                    {remaining > GROUP_PAGE_SIZE && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        aria-label={`Xem tất cả lịch hẹn nhóm ${title}`}
+                        onClick={() =>
+                          setGroupLimits((prev) => ({
+                            ...prev,
+                            [key]: items.length,
+                          }))
+                        }
+                      >
+                        Xem tất cả ({items.length})
+                      </button>
+                    )}
+                    {remaining === 0 && limit > GROUP_PAGE_SIZE && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        aria-label={`Thu gọn nhóm ${title}`}
+                        onClick={() =>
+                          setGroupLimits((prev) => ({
+                            ...prev,
+                            [key]: GROUP_PAGE_SIZE,
+                          }))
+                        }
+                      >
+                        Thu gọn
+                      </button>
+                    )}
+                  </div>
                 )}
-              </div>
-            </section>
-          )}
-
-          {pastAppointments.length > 0 && (
-            <section>
-              <h2
-                style={{
-                  fontSize: "1.05rem",
-                  fontWeight: 700,
-                  marginBottom: "0.75rem",
-                  color: "var(--color-text-muted)",
-                }}
-              >
-                Đã qua ({pastAppointments.length})
-              </h2>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "0.75rem",
-                }}
-              >
-                {pastAppointments.map((appt) => renderAppointmentCard(appt))}
-              </div>
-            </section>
-          )}
+              </section>
+            );
+          })}
         </div>
       )}
     </div>

@@ -24,6 +24,7 @@ import {
 } from "@/api/patientService";
 import {
   RESCHEDULE_MIN_HOURS_BEFORE,
+  canRebookAppointment,
   canRescheduleByTime,
   classifyAppointmentBucket,
   hasAppointmentStarted,
@@ -35,6 +36,7 @@ import { getCancelledByLabel } from "@/utils/cancelledBy";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
 import { subscribeIncomingNotifications } from "@/service/notificationRealtime";
+import { RebookButton } from "@/components/booking/RebookButton";
 
 function formatVnd(amount: number): string {
   return `${amount.toLocaleString("vi-VN")} VND`;
@@ -983,6 +985,22 @@ export function AppointmentDetailPage() {
                 giờ khám ít nhất {RESCHEDULE_MIN_HOURS_BEFORE} giờ.
               </div>
             )}
+          </div>
+        )}
+
+        {/* Lịch đã hủy / hết hạn nhưng giờ khám còn ở tương lai → cho "Đặt lại" */}
+        {canRebookAppointment(appointment) && (
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "0.65rem",
+              marginTop: "1.25rem",
+              paddingTop: "1rem",
+              borderTop: "1px solid var(--color-border)",
+            }}
+          >
+            <RebookButton appointment={appointment} className="btn btn-primary" />
           </div>
         )}
 

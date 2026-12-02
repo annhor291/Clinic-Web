@@ -138,6 +138,8 @@ export interface AppointmentItem {
   bookingCode?: string;
   transactionCode?: string;
   scheduleId?: number;
+  // BE AppointmentResponse.timeSlotId (dùng cho "Đặt lại")
+  timeSlotId?: number;
   appointmentDate: string;
   appointmentTime?: string;
   startTime?: string;

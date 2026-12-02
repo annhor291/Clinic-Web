@@ -111,3 +111,114 @@ export function isTodayLocalISO(dateStr?: string): boolean {
     .slice(0, 10);
   return dateStr === todayISO;
 }
+
+// ---------------------------------------------------------------------------
+// Chia nhóm danh sách "Lịch hẹn của tôi" theo tình trạng (hàm thuần túy).
+// Trạng thái BE (AppointmentStatus): PENDING, CONFIRMED, COMPLETED, CANCELLED,
+// NO_SHOW, EXPIRED.
+// ---------------------------------------------------------------------------
+
+export type AppointmentListGroupKey =
+  | "UPCOMING"
+  | "AWAITING_RESULT"
+  | "VISITED"
+  | "CANCELLED_EXPIRED";
+
+export const APPOINTMENT_LIST_GROUPS: {
+  key: AppointmentListGroupKey;
+  title: string;
+}[] = [
+  { key: "UPCOMING", title: "Sắp tới" },
+  { key: "AWAITING_RESULT", title: "Chờ cập nhật kết quả" },
+  { key: "VISITED", title: "Đã khám" },
+  { key: "CANCELLED_EXPIRED", title: "Đã hủy / Hết hạn" },
+];
+
+type GroupableAppointment = Pick<
+  AppointmentItem,
+  "status" | "appointmentDate" | "appointmentTime" | "startTime"
+>;
+
+/**
+ * - Sắp tới: PENDING / CONFIRMED, giờ bắt đầu còn ở tương lai (hoặc chưa rõ giờ).
+ * - Chờ cập nhật kết quả: CONFIRMED đã qua giờ bắt đầu; PENDING đã qua giờ bắt đầu
+ *   (đang chờ BE chuyển sang hết hạn) cũng nằm ở đây.
+ * - Đã khám: COMPLETED, NO_SHOW.
+ * - Đã hủy / Hết hạn: CANCELLED, EXPIRED và mọi trạng thái khác không nhận ra.
+ */
+export function classifyAppointmentListGroup(
+  appointment: GroupableAppointment,
+  nowMs: number = Date.now(),
+): AppointmentListGroupKey {
+  const status = (appointment.status || "").toUpperCase();
+
+  if (status === "PENDING" || status === "CONFIRMED") {
+    return hasAppointmentStarted(appointment, nowMs)
+      ? "AWAITING_RESULT"
+      : "UPCOMING";
+  }
+  if (status === "COMPLETED" || status === "NO_SHOW") {
+    return "VISITED";
+  }
+  return "CANCELLED_EXPIRED";
+}
+
+function startMsOrNull(appointment: AppointmentTimeFields): number | null {
+  const start = parseAppointmentDateTime(appointment);
+  return start ? start.getTime() : null;
+}
+
+/** Sắp xếp theo giờ khám; lịch không rõ giờ luôn nằm cuối. Không đổi mảng gốc. */
+export function sortAppointmentsByStart<T extends AppointmentTimeFields>(
+  list: T[],
+  direction: "asc" | "desc",
+): T[] {
+  const sign = direction === "asc" ? 1 : -1;
+  return [...list].sort((a, b) => {
+    const ta = startMsOrNull(a);
+    const tb = startMsOrNull(b);
+    if (ta === null && tb === null) return 0;
+    if (ta === null) return 1;
+    if (tb === null) return -1;
+    return (ta - tb) * sign;
+  });
+}
+
+/** Chia nhóm + sắp xếp: "Sắp tới" tăng dần (gần nhất lên đầu), các nhóm còn lại giảm dần. */
+export function groupAppointmentsForList<T extends GroupableAppointment>(
+  list: T[],
+  nowMs: number = Date.now(),
+): Record<AppointmentListGroupKey, T[]> {
+  const groups: Record<AppointmentListGroupKey, T[]> = {
+    UPCOMING: [],
+    AWAITING_RESULT: [],
+    VISITED: [],
+    CANCELLED_EXPIRED: [],
+  };
+  for (const item of list) {
+    groups[classifyAppointmentListGroup(item, nowMs)].push(item);
+  }
+  return {
+    UPCOMING: sortAppointmentsByStart(groups.UPCOMING, "asc"),
+    AWAITING_RESULT: sortAppointmentsByStart(groups.AWAITING_RESULT, "desc"),
+    VISITED: sortAppointmentsByStart(groups.VISITED, "desc"),
+    CANCELLED_EXPIRED: sortAppointmentsByStart(
+      groups.CANCELLED_EXPIRED,
+      "desc",
+    ),
+  };
+}
+
+/** Nút "Đặt lại": chỉ lịch CANCELLED / EXPIRED có giờ bắt đầu còn ở tương lai. */
+export function canRebookAppointment(
+  appointment: GroupableAppointment & Pick<AppointmentItem, "doctorId">,
+  nowMs: number = Date.now(),
+): boolean {
+  const status = (appointment.status || "").toUpperCase();
+  if (status !== "CANCELLED" && status !== "EXPIRED") return false;
+  if (appointment.doctorId == null || !appointment.appointmentDate) {
+    return false;
+  }
+  const ms = msUntilAppointment(appointment, nowMs);
+  return ms !== null && ms > 0;
+}
