@@ -34,6 +34,7 @@ import { PaymentStatusBadge } from "@/components/common/StatusBadge";
 import { getCancelledByLabel } from "@/utils/cancelledBy";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { subscribeIncomingNotifications } from "@/service/notificationRealtime";
 
 function formatVnd(amount: number): string {
   return `${amount.toLocaleString("vi-VN")} VND`;
@@ -114,6 +115,26 @@ export function AppointmentDetailPage() {
   useEffect(() => {
     loadAppointment();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // Nhận thông báo realtime thanh toán / hủy lịch của đúng lịch đang xem thì tải lại
+  // (không bật trạng thái loading để tránh nháy trang) để cập nhật nhãn thanh toán.
+  useEffect(() => {
+    if (!id) return;
+    return subscribeIncomingNotifications((incoming) => {
+      const type = (incoming.type || "").trim().toUpperCase();
+      const relevant =
+        type.startsWith("PAYMENT_") || type === "APPOINTMENT_CANCELLED";
+      if (!relevant || String(incoming.appointmentId ?? "") !== String(id)) {
+        return;
+      }
+      patientService
+        .getAppointmentById(id)
+        .then((data) => setAppointment(data))
+        .catch(() => {
+          // Bỏ qua: giữ dữ liệu đang hiển thị
+        });
+    });
   }, [id]);
 
   // Lấy hotline phòng khám khi ở chế độ PAST_DUE

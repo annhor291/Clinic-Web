@@ -130,6 +130,11 @@ const TYPE_META_MAP: Record<string, NotificationTypeMeta> = {
     badgeClass: "ui-badge-info",
     iconKey: "credit_card",
   },
+  PAYMENT_REFUND_FAILED: {
+    label: "Hoàn tiền chưa thành công",
+    badgeClass: "ui-badge-danger",
+    iconKey: "credit_card",
+  },
 
   // Tài khoản
   WELCOME: {
