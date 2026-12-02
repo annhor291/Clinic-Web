@@ -13,6 +13,7 @@ import {
 import { authService } from "@/api/authService";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError, getHomeRouteByRole } from "@/utils/apiError";
+import { FlashBanner, useFlashMessage } from "@/components/common/FlashBanner";
 
 function isRouteAllowedForRole(
   path: string | undefined,
@@ -47,6 +48,9 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  // Lời nhắn truyền qua location.state.flash (vd. sau khi đổi mật khẩu); không tự ẩn,
+  // không hiện lại khi tải lại trang
+  const flash = useFlashMessage({ autoHide: false });
 
   const fromState = (location.state as { from?: { pathname?: string } } | null)
     ?.from?.pathname;
@@ -134,6 +138,8 @@ export function LoginPage() {
           <p style={{ marginBottom: "1.35rem", fontSize: "0.9rem" }}>
             Chào mừng bạn quay trở lại cổng thông tin ClinicCare
           </p>
+
+          <FlashBanner message={flash.message} onDismiss={flash.dismiss} />
 
           {errorMsg && (
             <div className="alert-banner alert-danger">

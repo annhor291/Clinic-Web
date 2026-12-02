@@ -827,6 +827,41 @@ button {
   box-shadow: 0 0 0 3px rgba(214, 69, 69, 0.16);
 }
 
+/* Nút hiện / ẩn mật khẩu nằm trong ô (components/common/PasswordInput.tsx) */
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.password-toggle:hover:not(:disabled) {
+  color: var(--color-primary-dark);
+}
+.password-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.password-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Dòng gợi ý cố định dưới ô nhập */
+.form-hint {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
 /* Khóa toàn bộ ô nhập khi đang gửi mà không đổi bố cục */
 .form-fieldset {
   border: 0;
