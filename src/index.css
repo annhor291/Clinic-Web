@@ -606,9 +606,9 @@ button {
       border-color 0.2s ease,
       box-shadow 0.2s ease;
   }
-  .info-card:hover,
-  .info-card:has(:focus-visible),
-  .info-card-clickable:focus-visible {
+  .info-card-hoverable:hover,
+  .info-card-hoverable:has(:focus-visible),
+  .info-card-hoverable:focus-visible {
     transform: none;
   }
 }
@@ -806,6 +806,98 @@ button {
 .form-textarea {
   resize: vertical;
   min-height: 86px;
+}
+
+/* Dòng lỗi dưới ô nhập và ô đang lỗi (aria-invalid) */
+.form-error {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+.form-input[aria-invalid="true"],
+.form-select[aria-invalid="true"],
+.form-textarea[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.form-input[aria-invalid="true"]:focus,
+.form-select[aria-invalid="true"]:focus,
+.form-textarea[aria-invalid="true"]:focus {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 3px rgba(214, 69, 69, 0.16);
+}
+
+/* Khóa toàn bộ ô nhập khi đang gửi mà không đổi bố cục */
+.form-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* Khung lỗi BE ở đầu form hồ sơ */
+.form-server-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  scroll-margin-top: calc(var(--topbar-height) + 1rem);
+}
+.form-server-error:focus {
+  outline: 2px solid var(--color-danger);
+  outline-offset: 2px;
+}
+
+/* Hai nút luôn hiện (trang thêm người thân / tạo hồ sơ) */
+.form-static-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+/* Thanh hành động trang cập nhật: dính đáy màn hình, chỉ hiện khi có thay đổi */
+.form-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  margin: 1.1rem -1.35rem -1.35rem;
+  padding: 0.85rem 1.35rem;
+  background: var(--color-surface);
+  border-top: 2px solid var(--color-primary);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: 0 -8px 20px rgba(15, 23, 42, 0.12);
+  animation: form-action-bar-in 0.22s ease-out;
+}
+.form-action-bar-message {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-primary-dark);
+}
+.form-action-bar-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+@keyframes form-action-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-action-bar {
+    animation: none;
+  }
 }
 
 /* ===== Status Badges ===== */

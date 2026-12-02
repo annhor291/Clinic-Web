@@ -136,9 +136,9 @@ export function PatientProfilePage() {
               <Link
                 to="/profile/edit"
                 className="btn btn-outline btn-sm"
-                aria-label="Chỉnh sửa hồ sơ bệnh nhân"
+                aria-label="Cập nhật hồ sơ bệnh nhân"
               >
-                <Pencil size={15} /> Chỉnh sửa hồ sơ
+                <Pencil size={15} /> Cập nhật hồ sơ
               </Link>
             }
           />

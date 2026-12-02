@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BackLink } from "@/components/patient/ProfilePageStates";
+import { UnsavedBackLink } from "@/components/patient/ProfilePageStates";
+import { useUnsavedChangesWarning } from "@/components/common/useUnsavedChangesWarning";
 import { patientService, type PatientProfile } from "@/api/patientService";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError, isNotFoundError } from "@/utils/apiError";
-import { needsGuardianSupplement } from "@/utils/guardian";
 import { ProfileForm } from "@/components/patient/ProfileForm";
 
-// /profile/edit — SỬA hồ sơ bệnh nhân (hoặc TẠO nếu tài khoản chưa có hồ sơ)
+// /profile/edit — CẬP NHẬT hồ sơ bệnh nhân (hoặc TẠO nếu tài khoản chưa có hồ sơ)
 export function PatientProfileEditPage() {
   const { user, updateUser } = useAuth();
   const navigate = useNavigate();
@@ -15,6 +15,8 @@ export function PatientProfileEditPage() {
   const [profile, setProfile] = useState<PatientProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  useUnsavedChangesWarning(dirty);
 
   useEffect(() => {
     let active = true;
@@ -41,8 +43,6 @@ export function PatientProfileEditPage() {
   }, []);
 
   const isCreating = !loading && !profile?.id;
-  const showGuardianWarning =
-    profile != null && needsGuardianSupplement(profile);
 
   const handleSaved = (saved: PatientProfile) => {
     if (saved?.id) {
@@ -60,13 +60,13 @@ export function PatientProfileEditPage() {
 
   return (
     <div className="page-container page-narrow">
-      <BackLink to="/profile" label="Quay lại hồ sơ" />
+      <UnsavedBackLink to="/profile" label="Quay lại hồ sơ" dirty={dirty} />
 
       <div className="page-header">
         <div>
           <div className="page-eyebrow">Hồ sơ cá nhân</div>
           <h1 className="page-title">
-            {isCreating ? "Tạo hồ sơ bệnh nhân" : "Chỉnh sửa hồ sơ"}
+            {isCreating ? "Tạo hồ sơ bệnh nhân" : "Cập nhật hồ sơ"}
           </h1>
           <p className="page-subtitle">
             Thông tin định danh và sức khỏe cơ bản dùng cho các lượt đặt lịch
@@ -74,12 +74,6 @@ export function PatientProfileEditPage() {
           </p>
         </div>
       </div>
-
-      {showGuardianWarning && (
-        <div className="alert-banner alert-warning">
-          Cần bổ sung thông tin người giám hộ trước khi đặt lịch
-        </div>
-      )}
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
@@ -101,6 +95,7 @@ export function PatientProfileEditPage() {
           userEmail={user?.email}
           onSaved={handleSaved}
           onCancel={() => navigate("/profile")}
+          onDirtyChange={setDirty}
         />
       )}
     </div>

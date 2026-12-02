@@ -1,25 +1,30 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useUnsavedChangesWarning } from "@/components/common/useUnsavedChangesWarning";
 import { RelativeForm } from "@/components/patient/RelativeForm";
 import {
-  BackLink,
   ProfileSkeleton,
   RelativeNotFound,
+  UnsavedBackLink,
 } from "@/components/patient/ProfilePageStates";
 import { useRelativeById } from "@/components/patient/useRelativeById";
 
-// /relatives/:id/edit — SỬA hồ sơ người thân
+// /relatives/:id/edit — CẬP NHẬT hồ sơ người thân
 export function RelativeEditPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { relative, loading, errorMsg, notFound } = useRelativeById(id);
 
   const detailPath = `/relatives/${id}`;
+  const [dirty, setDirty] = useState(false);
+  useUnsavedChangesWarning(dirty);
 
   return (
     <div className="page-container page-narrow">
-      <BackLink
+      <UnsavedBackLink
         to={relative ? detailPath : "/relatives"}
         label={relative ? "Quay lại hồ sơ" : "Quay lại quản lý người thân"}
+        dirty={dirty}
       />
 
       <div className="page-header">
@@ -27,8 +32,8 @@ export function RelativeEditPage() {
           <div className="page-eyebrow">Quản lý người thân</div>
           <h1 className="page-title">
             {relative
-              ? `Chỉnh sửa hồ sơ: ${relative.fullName}`
-              : "Chỉnh sửa hồ sơ"}
+              ? `Cập nhật hồ sơ: ${relative.fullName}`
+              : "Cập nhật hồ sơ"}
           </h1>
         </div>
       </div>
@@ -49,6 +54,7 @@ export function RelativeEditPage() {
             })
           }
           onCancel={() => navigate(detailPath)}
+          onDirtyChange={setDirty}
         />
       )}
     </div>

@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { useState, type MouseEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { ArrowLeft, SearchX } from "lucide-react";
 
 export function ProfileSkeleton() {
@@ -37,5 +39,53 @@ export function BackLink({ to, label }: { to: string; label: string }) {
     >
       <ArrowLeft size={16} /> {label}
     </Link>
+  );
+}
+
+/**
+ * Liên kết quay lại ở trang cập nhật: còn thay đổi chưa lưu thì hỏi xác nhận trước khi rời.
+ */
+export function UnsavedBackLink({
+  to,
+  label,
+  dirty,
+}: {
+  to: string;
+  label: string;
+  dirty: boolean;
+}) {
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+
+  const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!dirty) return;
+    e.preventDefault();
+    setConfirming(true);
+  };
+
+  return (
+    <>
+      <Link
+        to={to}
+        onClick={handleClick}
+        className="btn btn-ghost btn-sm"
+        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
+      >
+        <ArrowLeft size={16} /> {label}
+      </Link>
+      <ConfirmModal
+        open={confirming}
+        variant="danger"
+        title="Rời trang?"
+        description="Bạn có thay đổi chưa lưu. Rời trang và bỏ thay đổi?"
+        confirmText="Rời trang"
+        cancelText="Ở lại"
+        onConfirm={() => {
+          setConfirming(false);
+          navigate(to);
+        }}
+        onClose={() => setConfirming(false)}
+      />
+    </>
   );
 }

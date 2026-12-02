@@ -145,8 +145,8 @@ export function RelativesPage() {
                         onClick={stopAnd(() =>
                           navigate(`/relatives/${rel.id}/edit`),
                         )}
-                        title="Chỉnh sửa"
-                        aria-label={`Chỉnh sửa hồ sơ ${rel.fullName}`}
+                        title="Cập nhật"
+                        aria-label={`Cập nhật hồ sơ ${rel.fullName}`}
                       >
                         <Pencil size={15} />
                       </button>
