@@ -1,5 +1,6 @@
 import axios from "axios";
 import axiosClient from "./axiosClient";
+import { API_BASE_URL } from "@/config/env";
 import { unwrapData } from "./patientService";
 import type {
   TriageNextResult,
@@ -8,8 +9,7 @@ import type {
 } from "@/types/triage";
 
 function buildAnonymousTriageUrl(): string {
-  const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
-  return `${base}/triage/next`;
+  return `${API_BASE_URL}/triage/next`;
 }
 
 export const triageService = {

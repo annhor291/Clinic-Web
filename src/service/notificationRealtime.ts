@@ -1,6 +1,7 @@
 import { Client, type IMessage } from "@stomp/stompjs";
 import axiosClient from "@/api/axiosClient";
 import { unwrapData, unwrapList } from "@/api/patientService";
+import { resolveWsUrl } from "@/config/env";
 
 export interface NotificationItem {
   id: number;
@@ -297,15 +298,6 @@ export function emitUnreadCountSync(payload: {
   unreadSyncListeners.forEach((fn) => fn(payload));
 }
 
-function resolveBrokerWsUrl(): string {
-  const apiBase = (
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api/v1"
-  ).trim();
-  const origin = apiBase.replace(/\/api\/v1\/?$/, "");
-  const wsOrigin = origin.replace(/^http/i, "ws");
-  return `${wsOrigin}/ws`;
-}
-
 class NotificationWebSocketManager {
   private client: Client | null = null;
   private activeToken: string | null = null;
@@ -326,7 +318,7 @@ class NotificationWebSocketManager {
     this.disconnect();
     this.activeToken = accessToken;
 
-    const brokerURL = resolveBrokerWsUrl();
+    const brokerURL = resolveWsUrl();
 
     const stompClient = new Client({
       brokerURL,

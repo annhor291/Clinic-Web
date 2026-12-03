@@ -7,6 +7,7 @@ import {
 } from "react";
 import axios from "axios";
 import { unwrapData } from "@/api/patientService";
+import { API_BASE_URL } from "@/config/env";
 
 export interface User {
   userId: number;
@@ -102,12 +103,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const baseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(
-          /\/+$/,
-          "",
-        );
         const res = await axios.post(
-          `${baseUrl}/auth/refresh`,
+          `${API_BASE_URL}/auth/refresh`,
           { refreshToken: savedRefreshToken },
           { headers: { "Content-Type": "application/json" } },
         );
