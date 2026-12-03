@@ -10,6 +10,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const DAY_LABELS: Record<string, string> = {
   MONDAY: "Thứ 2",
@@ -255,31 +256,30 @@ export function StaffRegistrationsPage() {
   ];
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Điều phối lịch khám</div>
-          <h1 className="page-title">Duyệt đăng ký lịch làm việc</h1>
-          <p className="page-subtitle">
-            Danh sách đăng ký lịch làm việc tuần của bác sĩ
-          </p>
-        </div>
-
-        <select
-          className="form-select"
-          style={{ width: 210 }}
-          value={statusFilter}
-          onChange={(e) => {
-            setPage(0);
-            setStatusFilter(e.target.value);
-          }}
-        >
-          <option value="">Tất cả trạng thái</option>
-          <option value="PENDING">Chờ duyệt (PENDING)</option>
-          <option value="APPROVED">Đã duyệt (APPROVED)</option>
-          <option value="REJECTED">Từ chối (REJECTED)</option>
-        </select>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Điều phối lịch khám"
+        title="Duyệt đăng ký lịch làm việc"
+        description="Danh sách đăng ký lịch làm việc tuần của bác sĩ"
+        actions={
+          <>
+            <select
+              className="form-select"
+              style={{ width: 210 }}
+              value={statusFilter}
+              onChange={(e) => {
+                setPage(0);
+                setStatusFilter(e.target.value);
+              }}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="PENDING">Chờ duyệt (PENDING)</option>
+              <option value="APPROVED">Đã duyệt (APPROVED)</option>
+              <option value="REJECTED">Từ chối (REJECTED)</option>
+            </select>
+          </>
+        }
+      />
 
       <DataTable
         columns={columns}
@@ -320,6 +320,6 @@ export function StaffRegistrationsPage() {
           />
         </div>
       </ConfirmModal>
-    </div>
+    </PageContainer>
   );
 }

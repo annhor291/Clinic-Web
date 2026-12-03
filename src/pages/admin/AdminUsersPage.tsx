@@ -14,6 +14,7 @@ import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError, getRoleLabel } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function AdminUsersPage() {
   const toast = useToast();
@@ -312,21 +313,22 @@ export function AdminUsersPage() {
   ];
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Phân quyền & Tài khoản</div>
-          <h1 className="page-title">Quản lý người dùng ({totalElements})</h1>
-        </div>
-
-        <button
-          type="button"
-          className="btn btn-teal"
-          onClick={() => setCreateOpen(true)}
-        >
-          <Plus size={17} /> Tạo tài khoản
-        </button>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Phân quyền & Tài khoản"
+        title={`Quản lý người dùng (${totalElements})`}
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn btn-teal"
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus size={17} /> Tạo tài khoản
+            </button>
+          </>
+        }
+      />
 
       {/* Filter & Bulk bar */}
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
@@ -596,6 +598,6 @@ export function AdminUsersPage() {
         onConfirm={handleBulkDeleteConfirm}
         onClose={() => setBulkDeleteOpen(false)}
       />
-    </div>
+    </PageContainer>
   );
 }

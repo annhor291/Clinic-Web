@@ -8,6 +8,7 @@ import {
   DOCTOR_TITLE_MAX_LENGTH,
   DOCTOR_TITLE_OPTIONS,
 } from "@/utils/doctorName";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function DoctorProfilePage() {
   const toast = useToast();
@@ -60,38 +61,40 @@ export function DoctorProfilePage() {
 
   if (loading) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card">
           <div className="skeleton-line" style={{ height: 120 }} />
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (!doctor) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="alert-banner alert-danger">
           {errorMsg || "Tài khoản này chưa được liên kết với hồ sơ bác sĩ."}
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="page-container page-narrow">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Thông tin chuyên môn</div>
-          <h1 className="page-title">Hồ sơ bác sĩ</h1>
-        </div>
-        {doctor.specialtyName && (
-          <span className="ui-badge ui-badge-teal">
-            <Stethoscope size={14} style={{ marginRight: 4 }} />
-            {doctor.specialtyName}
-          </span>
-        )}
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        eyebrow="Thông tin chuyên môn"
+        title="Hồ sơ bác sĩ"
+        actions={
+          <>
+            {doctor.specialtyName && (
+              <span className="ui-badge ui-badge-teal">
+                <Stethoscope size={14} style={{ marginRight: 4 }} />
+                {doctor.specialtyName}
+              </span>
+            )}
+          </>
+        }
+      />
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
@@ -187,6 +190,6 @@ export function DoctorProfilePage() {
           </button>
         </div>
       </form>
-    </div>
+    </PageContainer>
   );
 }

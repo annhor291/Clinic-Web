@@ -10,6 +10,7 @@ import { BookingSteps } from "@/components/booking/BookingSteps";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { DoctorCard } from "@/components/booking/DoctorCard";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function DoctorListPage() {
   const navigate = useNavigate();
@@ -80,17 +81,12 @@ export function DoctorListPage() {
     : "/doctors";
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Đặt lịch khám trực tuyến</div>
-          <h1 className="page-title">Chọn chuyên khoa & Bác sĩ</h1>
-          <p className="page-subtitle">
-            Tìm kiếm bác sĩ theo chuyên khoa hoặc họ tên để xem lịch trống gần
-            nhất
-          </p>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Đặt lịch khám trực tuyến"
+        title="Chọn chuyên khoa & Bác sĩ"
+        description="Tìm kiếm bác sĩ theo chuyên khoa hoặc họ tên để xem lịch trống gần nhất"
+      />
 
       <BookingSteps currentStep={1} />
 
@@ -199,6 +195,6 @@ export function DoctorListPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

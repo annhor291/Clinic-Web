@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BackLink } from "@/components/patient/ProfilePageStates";
 import { useUnsavedChangesGuard } from "@/components/common/useUnsavedChangesGuard";
 import { patientService, type PatientProfile } from "@/api/patientService";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError, isNotFoundError } from "@/utils/apiError";
 import { ProfileForm } from "@/components/patient/ProfileForm";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 // /profile/edit — CẬP NHẬT hồ sơ bệnh nhân (hoặc TẠO nếu tài khoản chưa có hồ sơ)
 export function PatientProfileEditPage() {
@@ -61,21 +61,13 @@ export function PatientProfileEditPage() {
   };
 
   return (
-    <div className="page-container page-narrow">
-      <BackLink to="/profile" label="Quay lại hồ sơ" />
-
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Hồ sơ cá nhân</div>
-          <h1 className="page-title">
-            {isCreating ? "Tạo hồ sơ bệnh nhân" : "Cập nhật hồ sơ"}
-          </h1>
-          <p className="page-subtitle">
-            Thông tin định danh và sức khỏe cơ bản dùng cho các lượt đặt lịch
-            khám
-          </p>
-        </div>
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo="/profile"
+        eyebrow="Hồ sơ cá nhân"
+        title={isCreating ? "Tạo hồ sơ bệnh nhân" : "Cập nhật hồ sơ"}
+        description="Thông tin định danh và sức khỏe cơ bản dùng cho các lượt đặt lịch khám"
+      />
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
@@ -106,6 +98,6 @@ export function PatientProfileEditPage() {
       )}
 
       {guard.dialog}
-    </div>
+    </PageContainer>
   );
 }

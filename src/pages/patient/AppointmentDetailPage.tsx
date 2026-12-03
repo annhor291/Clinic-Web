@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowLeft,
   Calendar,
   CheckCircle2,
   Clock,
@@ -37,6 +36,7 @@ import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
 import { subscribeIncomingNotifications } from "@/service/notificationRealtime";
 import { RebookButton } from "@/components/booking/RebookButton";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 function formatVnd(amount: number): string {
   return `${amount.toLocaleString("vi-VN")} VND`;
@@ -302,7 +302,7 @@ export function AppointmentDetailPage() {
 
   if (loading) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card">
           <div
             className="skeleton-line"
@@ -310,13 +310,13 @@ export function AppointmentDetailPage() {
           />
           <div className="skeleton-line" style={{ height: 220 }} />
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (!appointment) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card state-box">
           <AlertCircle size={36} />
           <h3>Không tìm thấy lịch hẹn</h3>
@@ -328,7 +328,7 @@ export function AppointmentDetailPage() {
             Quay lại danh sách lịch hẹn
           </Link>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -390,33 +390,23 @@ export function AppointmentDetailPage() {
   const hotlineDisplay = clinicHotline || "hotline phòng khám";
 
   return (
-    <div className="page-container page-narrow">
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "0.75rem",
-        }}
-      >
-        <Link
-          to="/appointments"
-          className="btn btn-ghost btn-sm"
-          style={{ paddingLeft: 0 }}
-        >
-          <ArrowLeft size={16} /> Danh sách lịch hẹn
-        </Link>
-
-        {isUpcoming && (
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={loadAppointment}
-          >
-            <RefreshCw size={14} /> Làm mới trạng thái
-          </button>
-        )}
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo="/appointments"
+        eyebrow="Lịch hẹn của tôi"
+        title="Chi tiết lịch hẹn"
+        actions={
+          isUpcoming ? (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={loadAppointment}
+            >
+              <RefreshCw size={14} /> Làm mới trạng thái
+            </button>
+          ) : undefined
+        }
+      />
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
       {showJustBookedBanner && (
@@ -1204,6 +1194,6 @@ export function AppointmentDetailPage() {
           )}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

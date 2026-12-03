@@ -21,6 +21,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -96,36 +97,35 @@ export function DoctorAppointmentsPage() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Khám chữa bệnh hàng ngày</div>
-          <h1 className="page-title">Lịch hẹn khám</h1>
-          <p className="page-subtitle">
-            Danh sách bệnh nhân đặt hẹn theo ngày và cập nhật kết quả lượt khám
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <Calendar size={18} color="var(--color-primary)" />
-          <input
-            type="date"
-            className="form-input"
-            style={{ width: "auto" }}
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-          />
-          {selectedDate && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => setSelectedDate("")}
-            >
-              Tất cả ngày
-            </button>
-          )}
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Khám chữa bệnh hàng ngày"
+        title="Lịch hẹn khám"
+        description="Danh sách bệnh nhân đặt hẹn theo ngày và cập nhật kết quả lượt khám"
+        actions={
+          <>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <Calendar size={18} color="var(--color-primary)" />
+              <input
+                type="date"
+                className="form-input"
+                style={{ width: "auto" }}
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+              />
+              {selectedDate && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setSelectedDate("")}
+                >
+                  Tất cả ngày
+                </button>
+              )}
+            </div>
+          </>
+        }
+      />
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
@@ -345,6 +345,6 @@ export function DoctorAppointmentsPage() {
         onConfirm={handleConfirmAction}
         onClose={() => setModalState(null)}
       />
-    </div>
+    </PageContainer>
   );
 }

@@ -8,6 +8,7 @@ import {
 } from "@/api/patientService";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function StaffSchedulesPage() {
   const defaultWeek = getCurrentWeekRangeISO();
@@ -50,13 +51,11 @@ export function StaffSchedulesPage() {
   }, [selectedDoctorId, startDate, endDate]);
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Lịch trực phòng khám</div>
-          <h1 className="page-title">Lịch làm việc bác sĩ</h1>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Lịch trực phòng khám"
+        title="Lịch làm việc bác sĩ"
+      />
 
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
         <div className="grid-3">
@@ -138,6 +137,6 @@ export function StaffSchedulesPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -27,6 +27,7 @@ import {
   type NotificationItem,
   type NotificationTypeMeta,
 } from "@/service/notificationRealtime";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 function formatDateTime(iso?: string): string {
   if (!iso) return "";
@@ -153,39 +154,37 @@ export function NotificationsPage() {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <div className="page-container page-narrow">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Trung tâm cập nhật</div>
-          <h1 className="page-title">Thông báo của bạn</h1>
-          <p className="page-subtitle">
-            Cập nhật trạng thái lịch hẹn, lịch làm việc, đơn nghỉ và thanh toán
-            theo thời gian thực
-          </p>
-        </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        eyebrow="Trung tâm cập nhật"
+        title="Thông báo của bạn"
+        description="Cập nhật trạng thái lịch hẹn, lịch làm việc, đơn nghỉ và thanh toán theo thời gian thực"
+        actions={
+          <>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${filterUnread ? "btn-teal" : "btn-outline"}`}
+                onClick={() => setFilterUnread((v) => !v)}
+              >
+                {filterUnread ? "Đang lọc: Chưa đọc" : "Chỉ xem chưa đọc"}
+              </button>
 
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className={`btn btn-sm ${filterUnread ? "btn-teal" : "btn-outline"}`}
-            onClick={() => setFilterUnread((v) => !v)}
-          >
-            {filterUnread ? "Đang lọc: Chưa đọc" : "Chỉ xem chưa đọc"}
-          </button>
-
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              disabled={markingAll}
-              onClick={() => void handleMarkAllRead()}
-            >
-              <CheckCheck size={16} />
-              {markingAll ? "Đang xử lý..." : "Đánh dấu đọc tất cả"}
-            </button>
-          )}
-        </div>
-      </div>
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={markingAll}
+                  onClick={() => void handleMarkAllRead()}
+                >
+                  <CheckCheck size={16} />
+                  {markingAll ? "Đang xử lý..." : "Đánh dấu đọc tất cả"}
+                </button>
+              )}
+            </div>
+          </>
+        }
+      />
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
@@ -303,6 +302,6 @@ export function NotificationsPage() {
           })}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

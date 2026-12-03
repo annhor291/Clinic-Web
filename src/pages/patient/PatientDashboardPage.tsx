@@ -30,6 +30,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
 import { APP_NAME } from "@/config/brand";
+import { PageContainer } from "@/components/layout/PageLayout";
 
 function formatDoctorDisplayName(doc: DoctorItem): string {
   return formatDoctorName(doc.fullName, doc.title);
@@ -90,7 +91,7 @@ export function PatientDashboardPage() {
   }, []);
 
   return (
-    <div className="page-container">
+    <PageContainer>
       {/* Greeting Banner */}
       <div
         className="ui-card"
@@ -570,6 +571,6 @@ export function PatientDashboardPage() {
         }}
         onClose={() => setConfirmDoctor(null)}
       />
-    </div>
+    </PageContainer>
   );
 }

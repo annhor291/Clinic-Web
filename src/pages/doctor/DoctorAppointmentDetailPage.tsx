@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   AlertCircle,
-  ArrowLeft,
   Calendar,
   CheckCircle2,
   Clock,
@@ -25,6 +24,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 function isBeforeAppointmentStart(
   appointmentDate?: string,
@@ -103,7 +103,7 @@ export function DoctorAppointmentDetailPage() {
 
   if (loading) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card">
           <div
             className="skeleton-line"
@@ -111,13 +111,13 @@ export function DoctorAppointmentDetailPage() {
           />
           <div className="skeleton-line" style={{ height: 200 }} />
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (!appointment) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card state-box">
           <AlertCircle size={36} />
           <h3>Không tìm thấy lịch hẹn</h3>
@@ -128,7 +128,7 @@ export function DoctorAppointmentDetailPage() {
             Quay lại danh sách lịch hẹn
           </Link>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -143,31 +143,21 @@ export function DoctorAppointmentDetailPage() {
     appointment.cancellationReason ?? appointment.cancelReason;
 
   return (
-    <div className="page-container page-narrow">
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "0.75rem",
-        }}
-      >
-        <Link
-          to="/doctor/appointments"
-          className="btn btn-ghost btn-sm"
-          style={{ paddingLeft: 0 }}
-        >
-          <ArrowLeft size={16} /> Quay lại danh sách lịch hẹn
-        </Link>
-
-        <button
-          type="button"
-          className="btn btn-outline btn-sm"
-          onClick={loadAppointment}
-        >
-          <RefreshCw size={14} /> Làm mới
-        </button>
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo="/doctor/appointments"
+        eyebrow="Lịch hẹn khám"
+        title="Chi tiết lịch hẹn"
+        actions={
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={loadAppointment}
+          >
+            <RefreshCw size={14} /> Làm mới
+          </button>
+        }
+      />
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
@@ -447,6 +437,6 @@ export function DoctorAppointmentDetailPage() {
         onConfirm={handleConfirmAction}
         onClose={() => setModalType(null)}
       />
-    </div>
+    </PageContainer>
   );
 }

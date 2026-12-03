@@ -14,6 +14,7 @@ import {
   type PaymentResultData,
 } from "@/api/patientService";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer } from "@/components/layout/PageLayout";
 
 export function PaymentResultPage() {
   const [searchParams] = useSearchParams();
@@ -116,7 +117,7 @@ export function PaymentResultPage() {
   }
 
   return (
-    <div className="page-container page-narrow">
+    <PageContainer size="narrow">
       <div className="ui-card" style={{ textAlign: "center", padding: "2rem" }}>
         {loading ? (
           <div>
@@ -242,6 +243,6 @@ export function PaymentResultPage() {
           </>
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }

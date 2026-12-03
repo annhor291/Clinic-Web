@@ -7,6 +7,7 @@ import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function AdminSchedulesPage() {
   const toast = useToast();
@@ -93,13 +94,11 @@ export function AdminSchedulesPage() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản trị lịch khám</div>
-          <h1 className="page-title">Lịch làm việc và khung giờ</h1>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quản trị lịch khám"
+        title="Lịch làm việc và khung giờ"
+      />
 
       {/* Create Schedule Form */}
       <form
@@ -246,6 +245,6 @@ export function AdminSchedulesPage() {
           </table>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

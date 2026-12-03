@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  Link,
   useLocation,
   useNavigate,
   useParams,
@@ -8,7 +7,6 @@ import {
 } from "react-router-dom";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   Calendar,
   Stethoscope,
@@ -25,6 +23,7 @@ import {
 } from "@/components/booking/TimeSlotSeatGrid";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -145,14 +144,12 @@ export function DoctorSlotsPage() {
   };
 
   return (
-    <div className="page-container page-narrow">
-      <Link
-        to="/doctors"
-        className="btn btn-ghost btn-sm"
-        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-      >
-        <ArrowLeft size={16} /> Quay lại danh sách bác sĩ
-      </Link>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo="/doctors"
+        eyebrow="Đặt lịch khám"
+        title="Chọn khung giờ khám"
+      />
 
       <BookingSteps currentStep={2} />
 
@@ -303,6 +300,6 @@ export function DoctorSlotsPage() {
           </div>
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }

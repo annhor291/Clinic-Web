@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { FlashBanner } from "@/components/common/FlashBanner";
 import { PasswordInput } from "@/components/common/PasswordInput";
 import { extractApiError, getRoleLabel } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 // Quy tắc mật khẩu mới đang áp dụng ở FE (giống trang đăng ký / đặt lại mật khẩu;
 // BE đăng ký cũng yêu cầu tối thiểu 6 ký tự). BE đổi mật khẩu còn từ chối mật khẩu mới
@@ -82,13 +83,11 @@ export function AccountSettingsPage() {
   };
 
   return (
-    <div className="page-container page-narrow">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Bảo mật & Phiên đăng nhập</div>
-          <h1 className="page-title">Tài khoản</h1>
-        </div>
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        eyebrow="Bảo mật & Phiên đăng nhập"
+        title="Tài khoản"
+      />
 
       {/* Account Info */}
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
@@ -250,6 +249,6 @@ export function AccountSettingsPage() {
           <LogOut size={16} /> Đăng xuất
         </button>
       </div>
-    </div>
+    </PageContainer>
   );
 }

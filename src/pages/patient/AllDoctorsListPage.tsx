@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   Search,
   Stethoscope,
 } from "lucide-react";
@@ -11,6 +10,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { DoctorCard } from "@/components/booking/DoctorCard";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 function formatDoctorDisplayName(doc: DoctorItem): string {
   return formatDoctorName(doc.fullName, doc.title);
@@ -59,25 +59,13 @@ export function AllDoctorsListPage() {
   }, [doctors, keyword]);
 
   return (
-    <div className="page-container">
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm"
-        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-        onClick={() => navigate("/app")}
-      >
-        <ArrowLeft size={16} /> Quay lại trang chủ
-      </button>
-
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Đặt lịch khám trực tuyến</div>
-          <h1 className="page-title">Tất cả bác sĩ</h1>
-          <p className="page-subtitle">
-            Chọn bác sĩ bạn mong muốn để xem lịch trống và đặt lịch khám
-          </p>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        backTo="/app"
+        eyebrow="Đặt lịch khám trực tuyến"
+        title="Tất cả bác sĩ"
+        description="Chọn bác sĩ bạn mong muốn để xem lịch trống và đặt lịch khám"
+      />
 
       <BookingSteps currentStep={1} />
 
@@ -183,6 +171,6 @@ export function AllDoctorsListPage() {
         }}
         onClose={() => setSelectedDoctor(null)}
       />
-    </div>
+    </PageContainer>
   );
 }

@@ -6,6 +6,7 @@ import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { TransactionStatusBadge } from "@/components/common/StatusBadge";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function AdminPaymentsPage() {
   const toast = useToast();
@@ -205,17 +206,12 @@ export function AdminPaymentsPage() {
   ];
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Đối soát tài chính</div>
-          <h1 className="page-title">Thanh toán và hoàn tiền</h1>
-          <p className="page-subtitle">
-            Tra cứu giao dịch VNPay, lọc theo trạng thái và thử lại hoàn tiền
-            (REFUND_FAILED)
-          </p>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Đối soát tài chính"
+        title="Thanh toán và hoàn tiền"
+        description="Tra cứu giao dịch VNPay, lọc theo trạng thái và thử lại hoàn tiền (REFUND_FAILED)"
+      />
 
       {/* Filter & Lookup */}
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
@@ -295,6 +291,6 @@ export function AdminPaymentsPage() {
         totalElements={totalElements}
         onPageChange={setPage}
       />
-    </div>
+    </PageContainer>
   );
 }

@@ -16,6 +16,7 @@ import {
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const TABS: Array<{ key: PatientLinkStatus; label: string }> = [
   { key: "SUSPECTED", label: "Chờ xử lý" },
@@ -300,24 +301,23 @@ export function StaffPatientLinksPage() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Kiểm soát dữ liệu bệnh nhân</div>
-          <h1 className="page-title">Hồ sơ nghi trùng</h1>
-          <p className="page-subtitle">
-            Đối chiếu các cặp hồ sơ bệnh nhân có dấu hiệu trùng lặp để xử lý
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="btn btn-outline btn-sm"
-          onClick={() => void loadLinks()}
-        >
-          <RefreshCw size={15} /> Làm mới
-        </button>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Kiểm soát dữ liệu bệnh nhân"
+        title="Hồ sơ nghi trùng"
+        description="Đối chiếu các cặp hồ sơ bệnh nhân có dấu hiệu trùng lặp để xử lý"
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => void loadLinks()}
+            >
+              <RefreshCw size={15} /> Làm mới
+            </button>
+          </>
+        }
+      />
 
       {/* 3 Tab trạng thái */}
       <div
@@ -493,6 +493,6 @@ export function StaffPatientLinksPage() {
         onConfirm={() => void handleConfirmDecision()}
         onClose={() => setPendingDecision(null)}
       />
-    </div>
+    </PageContainer>
   );
 }

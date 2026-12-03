@@ -30,6 +30,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer } from "@/components/layout/PageLayout";
 
 interface BookingLocationState {
   doctor?: DoctorItem;
@@ -238,7 +239,7 @@ export function BookingConfirmPage() {
 
   if (!doctor || !slot || !appointmentDate) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card state-box">
           <AlertCircle size={36} />
           <h3>Chưa có thông tin khung giờ khám</h3>
@@ -247,7 +248,7 @@ export function BookingConfirmPage() {
             Chọn bác sĩ & khung giờ
           </Link>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -322,7 +323,7 @@ export function BookingConfirmPage() {
   };
 
   return (
-    <div className="page-container page-narrow">
+    <PageContainer size="narrow">
       <button
         type="button"
         className="btn btn-ghost btn-sm"
@@ -608,6 +609,6 @@ export function BookingConfirmPage() {
           </button>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

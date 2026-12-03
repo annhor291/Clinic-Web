@@ -5,6 +5,7 @@ import type { LeaveRequestItem } from "@/api/staffService";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const LEAVE_TYPE_LABELS: Record<string, string> = {
   PLANNED: "Nghỉ có kế hoạch",
@@ -73,13 +74,11 @@ export function DoctorLeavePage() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản lý nghỉ phép</div>
-          <h1 className="page-title">Đơn xin nghỉ</h1>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quản lý nghỉ phép"
+        title="Đơn xin nghỉ"
+      />
 
       {/* Form tạo đơn */}
       <form
@@ -249,6 +248,6 @@ export function DoctorLeavePage() {
           </table>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CalendarCheck } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 import { staffService } from "@/api/staffService";
 import {
   patientService,
@@ -11,6 +11,7 @@ import {
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -100,22 +101,12 @@ export function StaffBookAppointmentPage() {
   };
 
   return (
-    <div className="page-container page-narrow">
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm"
-        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-        onClick={() => navigate("/staff/appointments")}
-      >
-        <ArrowLeft size={16} /> Quay lại danh sách lịch hẹn
-      </button>
-
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Tiếp đón trực tiếp</div>
-          <h1 className="page-title">Đặt lịch hộ bệnh nhân</h1>
-        </div>
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo="/staff/appointments"
+        eyebrow="Tiếp đón trực tiếp"
+        title="Đặt lịch hộ bệnh nhân"
+      />
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
@@ -246,6 +237,6 @@ export function StaffBookAppointmentPage() {
           {submitting ? "Đang tạo lịch..." : "Xác nhận đặt lịch hộ"}
         </button>
       </form>
-    </div>
+    </PageContainer>
   );
 }

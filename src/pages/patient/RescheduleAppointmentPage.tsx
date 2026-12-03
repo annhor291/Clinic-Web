@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import {
   AlertCircle,
-  ArrowLeft,
   Calendar,
   CheckCircle2,
   Clock,
@@ -28,6 +27,7 @@ import {
 } from "@/utils/appointmentBucket";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -241,17 +241,17 @@ export function RescheduleAppointmentPage() {
 
   if (loadingAppt) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card">
           <div className="skeleton-line" style={{ height: 180 }} />
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (!appointment) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card state-box">
           <AlertCircle size={36} />
           <h3>Không tìm thấy lịch hẹn cần đổi</h3>
@@ -259,31 +259,20 @@ export function RescheduleAppointmentPage() {
             Quay lại danh sách
           </Link>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   const rescheduleAllowed = canRescheduleByTime(appointment);
 
   return (
-    <div className="page-container page-narrow">
-      <Link
-        to={`/appointments/${appointment.id}`}
-        className="btn btn-ghost btn-sm"
-        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-      >
-        <ArrowLeft size={16} /> Quay lại chi tiết lịch hẹn
-      </Link>
-
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Thay đổi thời gian khám</div>
-          <h1 className="page-title">Đổi lịch khám</h1>
-          <p className="page-subtitle">
-            Mã phiếu: {appointment.bookingCode || `#${appointment.id}`}
-          </p>
-        </div>
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo={`/appointments/${appointment.id}`}
+        eyebrow="Thay đổi thời gian khám"
+        title="Đổi lịch khám"
+        description={`Mã phiếu: ${appointment.bookingCode || `#${appointment.id}`}`}
+      />
 
       {errorMsg && (
         <div
@@ -451,6 +440,6 @@ export function RescheduleAppointmentPage() {
           </button>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

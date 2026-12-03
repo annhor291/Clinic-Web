@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppointmentStatusBadge } from "@/components/common/StatusBadge";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer } from "@/components/layout/PageLayout";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -67,7 +68,7 @@ export function DoctorDashboardPage() {
   ).length;
 
   return (
-    <div className="page-container">
+    <PageContainer>
       {/* Banner */}
       <div
         className="ui-card"
@@ -353,6 +354,6 @@ export function DoctorDashboardPage() {
           )}
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

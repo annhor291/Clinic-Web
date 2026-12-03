@@ -10,6 +10,7 @@ import type { DoctorScheduleItem } from "@/api/staffService";
 import { extractApiError } from "@/utils/apiError";
 import { getAppointmentStatusLabel } from "@/components/common/StatusBadge";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageHeader } from "@/components/layout/PageLayout";
 
 function addDaysToISO(isoDate: string, days: number): string {
   const [y, m, d] = isoDate.split("-").map(Number);
@@ -372,50 +373,53 @@ export function DoctorSchedulePage() {
 
   return (
     <div className="page-container" style={{ paddingBottom: "4rem" }}>
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Lịch trực chính thức</div>
-          <h1 className="page-title">Lịch làm việc của tôi</h1>
-          <p className="page-subtitle">
+      <PageHeader
+        eyebrow="Lịch trực chính thức"
+        title="Lịch làm việc của tôi"
+        description={
+          <>
             Tuần từ <strong>{formatDateVN(weekRange.startDate)}</strong> đến{" "}
-            <strong>{formatDateVN(weekRange.endDate)}</strong> — bấm vào từng ô lịch hẹn để
-            xem chi tiết bệnh nhân
-          </p>
-        </div>
+            <strong>{formatDateVN(weekRange.endDate)}</strong> — bấm vào từng ô
+            lịch hẹn để xem chi tiết bệnh nhân
+          </>
+        }
+        actions={
+          <>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                flexWrap: "wrap",
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setWeekOffset((w) => w - 1)}
+              >
+                <ChevronLeft size={16} /> Tuần trước
+              </button>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            flexWrap: "wrap",
-          }}
-        >
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => setWeekOffset((w) => w - 1)}
-          >
-            <ChevronLeft size={16} /> Tuần trước
-          </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${weekOffset === 0 ? "btn-teal" : "btn-outline"}`}
+                onClick={() => setWeekOffset(0)}
+              >
+                Tuần này
+              </button>
 
-          <button
-            type="button"
-            className={`btn btn-sm ${weekOffset === 0 ? "btn-teal" : "btn-outline"}`}
-            onClick={() => setWeekOffset(0)}
-          >
-            Tuần này
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => setWeekOffset((w) => w + 1)}
-          >
-            Tuần sau <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setWeekOffset((w) => w + 1)}
+              >
+                Tuần sau <ChevronRight size={16} />
+              </button>
+            </div>
+          </>
+        }
+      />
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 

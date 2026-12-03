@@ -3,6 +3,7 @@ import { staffService, type WorkAuditLogItem } from "@/api/staffService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const WORK_AUDIT_ACTION_LABELS: Record<string, string> = {
   REGISTRATION_APPROVED: "Duyệt đăng ký tuần",
@@ -95,13 +96,11 @@ export function StaffWorkAuditPage() {
   ];
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Truy vết điều phối</div>
-          <h1 className="page-title">Nhật ký lịch làm việc</h1>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Truy vết điều phối"
+        title="Nhật ký lịch làm việc"
+      />
 
       <DataTable
         columns={columns}
@@ -115,6 +114,6 @@ export function StaffWorkAuditPage() {
         totalElements={totalElements}
         onPageChange={setPage}
       />
-    </div>
+    </PageContainer>
   );
 }

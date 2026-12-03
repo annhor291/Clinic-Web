@@ -7,6 +7,7 @@ import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const EMPTY_FORM: PatientProfile = {
   fullName: "",
@@ -196,16 +197,18 @@ export function StaffPatientsPage() {
   ];
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản lý hồ sơ</div>
-          <h1 className="page-title">Danh sách bệnh nhân</h1>
-        </div>
-        <button type="button" className="btn btn-teal" onClick={openCreate}>
-          <Plus size={17} /> Thêm bệnh nhân mới
-        </button>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quản lý hồ sơ"
+        title="Danh sách bệnh nhân"
+        actions={
+          <>
+            <button type="button" className="btn btn-teal" onClick={openCreate}>
+              <Plus size={17} /> Thêm bệnh nhân mới
+            </button>
+          </>
+        }
+      />
 
       {/* Search */}
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
@@ -366,6 +369,6 @@ export function StaffPatientsPage() {
         onConfirm={handleDelete}
         onClose={() => setDeleteTarget(null)}
       />
-    </div>
+    </PageContainer>
   );
 }

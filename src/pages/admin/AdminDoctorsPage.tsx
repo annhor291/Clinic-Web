@@ -19,6 +19,7 @@ import {
   DOCTOR_TITLE_OPTIONS,
   formatDoctorName,
 } from "@/utils/doctorName";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function AdminDoctorsPage() {
   const toast = useToast();
@@ -174,16 +175,18 @@ export function AdminDoctorsPage() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Nhân sự chuyên môn</div>
-          <h1 className="page-title">Quản lý bác sĩ</h1>
-        </div>
-        <button type="button" className="btn btn-teal" onClick={openCreate}>
-          <Plus size={17} /> Thêm bác sĩ
-        </button>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Nhân sự chuyên môn"
+        title="Quản lý bác sĩ"
+        actions={
+          <>
+            <button type="button" className="btn btn-teal" onClick={openCreate}>
+              <Plus size={17} /> Thêm bác sĩ
+            </button>
+          </>
+        }
+      />
 
       <div className="table-card">
         <div className="table-responsive">
@@ -485,6 +488,6 @@ export function AdminDoctorsPage() {
         onConfirm={handleToggleDoctorActive}
         onClose={() => setStatusTarget(null)}
       />
-    </div>
+    </PageContainer>
   );
 }

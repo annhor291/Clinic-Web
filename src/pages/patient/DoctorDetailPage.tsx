@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft,
   Award,
   CalendarPlus,
   DollarSign,
@@ -12,6 +11,7 @@ import { patientService, type DoctorItem } from "@/api/patientService";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { APP_NAME } from "@/config/brand";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 interface DoctorNavLocationState {
   backTo?: string;
@@ -70,10 +70,6 @@ export function DoctorDetailPage() {
       ? navState.backLabel
       : "Quay lại danh sách bác sĩ";
 
-  const handleBack = () => {
-    navigate(safeBackTo);
-  };
-
   const handleGoToSlots = () => {
     if (!doctor) return;
     navigate(`/doctors/${doctor.id}`, {
@@ -88,7 +84,7 @@ export function DoctorDetailPage() {
 
   if (loading) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card">
           <div
             className="skeleton-line"
@@ -96,33 +92,30 @@ export function DoctorDetailPage() {
           />
           <div className="skeleton-line" style={{ height: 140 }} />
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (errorMsg || !doctor) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="alert-banner alert-danger">
           {errorMsg || "Không tìm thấy thông tin bác sĩ."}
         </div>
         <Link to={safeBackTo} className="btn btn-secondary">
           {safeBackLabel}
         </Link>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="page-container page-narrow">
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm"
-        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-        onClick={handleBack}
-      >
-        <ArrowLeft size={16} /> {safeBackLabel}
-      </button>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo={safeBackTo}
+        eyebrow="Tìm bác sĩ & Đặt lịch"
+        title="Hồ sơ bác sĩ"
+      />
 
       <div className="ui-card" style={{ padding: 0, overflow: "hidden" }}>
         {/* Header Profile */}
@@ -394,6 +387,6 @@ export function DoctorDetailPage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

@@ -34,6 +34,7 @@ import { PaymentStatusBadge } from "@/components/common/StatusBadge";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
 import { Card, CardBody, CardHeader } from "@/components/common/Card";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 type StatusFilterValue =
   | ""
@@ -320,20 +321,19 @@ export function AppointmentListPage() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản lý khám bệnh</div>
-          <h1 className="page-title">Lịch hẹn của tôi</h1>
-          <p className="page-subtitle">
-            Theo dõi trạng thái xác nhận, thanh toán và phiếu khám điện tử
-          </p>
-        </div>
-
-        <Link to="/doctors" className="btn btn-primary">
-          <CalendarPlus size={17} /> Đặt lịch khám mới
-        </Link>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quản lý khám bệnh"
+        title="Lịch hẹn của tôi"
+        description="Theo dõi trạng thái xác nhận, thanh toán và phiếu khám điện tử"
+        actions={
+          <>
+            <Link to="/doctors" className="btn btn-primary">
+              <CalendarPlus size={17} /> Đặt lịch khám mới
+            </Link>
+          </>
+        }
+      />
 
       {/* Bộ lọc hồ sơ */}
       <div
@@ -531,6 +531,6 @@ export function AppointmentListPage() {
           })}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

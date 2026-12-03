@@ -28,15 +28,3 @@ export function RelativeNotFound() {
   );
 }
 
-export function BackLink({ to, label }: { to: string; label: string }) {
-  return (
-    <Link
-      to={to}
-      className="btn btn-ghost btn-sm"
-      style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-    >
-      <ArrowLeft size={16} /> {label}
-    </Link>
-  );
-}
-

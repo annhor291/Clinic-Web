@@ -10,6 +10,7 @@ import { formatDateVN } from "@/utils/formatDate";
 import { needsGuardianSupplement } from "@/utils/guardian";
 import { formatGender } from "@/components/patient/ProfileDetailView";
 import { FlashBanner, useFlashMessage } from "@/components/common/FlashBanner";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function RelativesPage() {
   const toast = useToast();
@@ -81,20 +82,19 @@ export function RelativesPage() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản lý hồ sơ liên kết</div>
-          <h1 className="page-title">Quản lý người thân</h1>
-          <p className="page-subtitle">
-            Tạo và quản lý hồ sơ cho người thân để đặt lịch khám nhanh chóng
-          </p>
-        </div>
-
-        <Link to="/relatives/new" className="btn btn-accent">
-          <Plus size={16} /> Thêm người thân
-        </Link>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quản lý hồ sơ liên kết"
+        title="Quản lý người thân"
+        description="Tạo và quản lý hồ sơ cho người thân để đặt lịch khám nhanh chóng"
+        actions={
+          <>
+            <Link to="/relatives/new" className="btn btn-accent">
+              <Plus size={16} /> Thêm người thân
+            </Link>
+          </>
+        }
+      />
 
       <FlashBanner message={flash.message} onDismiss={flash.dismiss} />
 
@@ -267,6 +267,6 @@ export function RelativesPage() {
           </div>
         )}
       </ConfirmModal>
-    </div>
+    </PageContainer>
   );
 }

@@ -7,6 +7,7 @@ import {
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const MAX_TITLE_LEN = 200;
 const MAX_CONTENT_LEN = 2000;
@@ -72,17 +73,12 @@ export function AdminNotificationsPage() {
   };
 
   return (
-    <div className="page-container page-narrow">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Truyền thông hệ thống</div>
-          <h1 className="page-title">Thông báo chung</h1>
-          <p className="page-subtitle">
-            Gửi thông báo hệ thống tới toàn bộ người dùng hoặc theo từng nhóm
-            vai trò
-          </p>
-        </div>
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        eyebrow="Truyền thông hệ thống"
+        title="Thông báo chung"
+        description="Gửi thông báo hệ thống tới toàn bộ người dùng hoặc theo từng nhóm vai trò"
+      />
 
       <form className="ui-card" onSubmit={handleOpenConfirm}>
         <h3 style={{ fontSize: "1.05rem", marginBottom: "1rem" }}>
@@ -193,6 +189,6 @@ export function AdminNotificationsPage() {
         onConfirm={handleConfirmSend}
         onClose={() => setConfirmOpen(false)}
       />
-    </div>
+    </PageContainer>
   );
 }

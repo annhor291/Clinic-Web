@@ -13,6 +13,7 @@ import {
   type DashboardMonthlyResponse,
 } from "@/api/adminService";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 interface BreakdownItem {
   label: string;
@@ -80,45 +81,43 @@ export function AdminDashboardPage() {
   const yearOptions = Array.from({ length: 5 }, (_, idx) => currentYear - idx);
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản trị phòng khám</div>
-          <h1 className="page-title">Dashboard tổng quan</h1>
-          <p className="page-subtitle">
-            Thống kê hoạt động khám chữa bệnh, chuyên khoa và doanh thu tháng{" "}
-            {month}/{year}
-          </p>
-        </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quản trị phòng khám"
+        title="Dashboard tổng quan"
+        description={`Thống kê hoạt động khám chữa bệnh, chuyên khoa và doanh thu tháng ${month}/${year}`}
+        actions={
+          <>
+            <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+              <select
+                className="form-select"
+                style={{ width: 130 }}
+                value={month}
+                onChange={(e) => setMonth(Number(e.target.value))}
+              >
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                  <option key={m} value={m}>
+                    Tháng {m}
+                  </option>
+                ))}
+              </select>
 
-        <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
-          <select
-            className="form-select"
-            style={{ width: 130 }}
-            value={month}
-            onChange={(e) => setMonth(Number(e.target.value))}
-          >
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-              <option key={m} value={m}>
-                Tháng {m}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="form-select"
-            style={{ width: 110 }}
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-          >
-            {yearOptions.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+              <select
+                className="form-select"
+                style={{ width: 110 }}
+                value={year}
+                onChange={(e) => setYear(Number(e.target.value))}
+              >
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
+        }
+      />
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
@@ -478,6 +477,6 @@ export function AdminDashboardPage() {
           )}
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

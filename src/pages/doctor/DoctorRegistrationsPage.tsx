@@ -7,6 +7,7 @@ import type {
 } from "@/api/staffService";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const DAYS_OF_WEEK = [
   { code: "MONDAY", label: "Thứ 2" },
@@ -120,17 +121,12 @@ export function DoctorRegistrationsPage() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Chủ động lịch khám</div>
-          <h1 className="page-title">Đăng ký lịch làm việc tuần</h1>
-          <p className="page-subtitle">
-            Chọn ngày bắt đầu tuần và các ca làm việc trong tuần để gửi phê
-            duyệt
-          </p>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Chủ động lịch khám"
+        title="Đăng ký lịch làm việc tuần"
+        description="Chọn ngày bắt đầu tuần và các ca làm việc trong tuần để gửi phê duyệt"
+      />
 
       {/* Form đăng ký tuần */}
       <form
@@ -346,6 +342,6 @@ export function DoctorRegistrationsPage() {
           </table>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

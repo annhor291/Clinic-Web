@@ -5,6 +5,7 @@ import { patientService, type SpecialtyItem } from "@/api/patientService";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function AdminSpecialtiesPage() {
   const toast = useToast();
@@ -89,16 +90,18 @@ export function AdminSpecialtiesPage() {
   };
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Danh mục y tế</div>
-          <h1 className="page-title">Quản lý chuyên khoa</h1>
-        </div>
-        <button type="button" className="btn btn-teal" onClick={openCreate}>
-          <Plus size={17} /> Thêm chuyên khoa
-        </button>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Danh mục y tế"
+        title="Quản lý chuyên khoa"
+        actions={
+          <>
+            <button type="button" className="btn btn-teal" onClick={openCreate}>
+              <Plus size={17} /> Thêm chuyên khoa
+            </button>
+          </>
+        }
+      />
 
       <div className="grid-3">
         {loading ? (
@@ -213,6 +216,6 @@ export function AdminSpecialtiesPage() {
         onConfirm={handleDelete}
         onClose={() => setDeleteTarget(null)}
       />
-    </div>
+    </PageContainer>
   );
 }

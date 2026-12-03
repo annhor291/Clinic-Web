@@ -8,6 +8,7 @@ import { needsGuardianSupplement } from "@/utils/guardian";
 import { Card, CardBody, CardHeader } from "@/components/common/Card";
 import { ProfileDetailView } from "@/components/patient/ProfileDetailView";
 import { FlashBanner, useFlashMessage } from "@/components/common/FlashBanner";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 // /profile — XEM hồ sơ bệnh nhân của chủ tài khoản (chỉ đọc)
 export function PatientProfilePage() {
@@ -53,37 +54,35 @@ export function PatientProfilePage() {
     profile != null && needsGuardianSupplement(profile);
 
   return (
-    <div className="page-container page-narrow">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Hồ sơ cá nhân</div>
-          <h1 className="page-title">Hồ sơ bệnh nhân</h1>
-          <p className="page-subtitle">
-            Thông tin định danh và sức khỏe cơ bản dùng cho các lượt đặt lịch
-            khám
-          </p>
-        </div>
-
-        {!loading && !errorMsg && (
-          <span
-            className={`ui-badge ${
-              hasProfile ? "ui-badge-success" : "ui-badge-warning"
-            }`}
-          >
-            {hasProfile ? (
-              <>
-                <CheckCircle2 size={13} style={{ marginRight: 4 }} /> Đã có hồ
-                sơ
-              </>
-            ) : (
-              <>
-                <AlertCircle size={13} style={{ marginRight: 4 }} /> Chưa tạo
-                hồ sơ
-              </>
+    <PageContainer size="narrow">
+      <PageHeader
+        eyebrow="Hồ sơ cá nhân"
+        title="Hồ sơ bệnh nhân"
+        description="Thông tin định danh và sức khỏe cơ bản dùng cho các lượt đặt lịch khám"
+        actions={
+          <>
+            {!loading && !errorMsg && (
+              <span
+                className={`ui-badge ${
+                  hasProfile ? "ui-badge-success" : "ui-badge-warning"
+                }`}
+              >
+                {hasProfile ? (
+                  <>
+                    <CheckCircle2 size={13} style={{ marginRight: 4 }} /> Đã có hồ
+                    sơ
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle size={13} style={{ marginRight: 4 }} /> Chưa tạo
+                    hồ sơ
+                  </>
+                )}
+              </span>
             )}
-          </span>
-        )}
-      </div>
+          </>
+        }
+      />
 
       <FlashBanner message={flash.message} onDismiss={flash.dismiss} />
 
@@ -150,6 +149,6 @@ export function PatientProfilePage() {
           </CardBody>
         </Card>
       )}
-    </div>
+    </PageContainer>
   );
 }

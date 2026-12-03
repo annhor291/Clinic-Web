@@ -3,13 +3,13 @@ import { Pencil } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/common/Card";
 import { ProfileDetailView } from "@/components/patient/ProfileDetailView";
 import {
-  BackLink,
   ProfileSkeleton,
   RelativeNotFound,
 } from "@/components/patient/ProfilePageStates";
 import { useRelativeById } from "@/components/patient/useRelativeById";
 import { needsGuardianSupplement } from "@/utils/guardian";
 import { FlashBanner, useFlashMessage } from "@/components/common/FlashBanner";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 // /relatives/:id — XEM chi tiết hồ sơ người thân (chỉ đọc)
 export function RelativeDetailPage() {
@@ -20,19 +20,12 @@ export function RelativeDetailPage() {
   const needGuardian = relative != null && needsGuardianSupplement(relative);
 
   return (
-    <div className="page-container page-narrow">
-      <BackLink to="/relatives" label="Quay lại quản lý người thân" />
-
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản lý người thân</div>
-          <h1 className="page-title">
-            {relative
-              ? `Chi tiết hồ sơ: ${relative.fullName}`
-              : "Chi tiết hồ sơ"}
-          </h1>
-        </div>
-      </div>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo="/relatives"
+        eyebrow="Quản lý người thân"
+        title="Chi tiết hồ sơ"
+      />
 
       <FlashBanner message={flash.message} onDismiss={flash.dismiss} />
 
@@ -93,6 +86,6 @@ export function RelativeDetailPage() {
           </Card>
         </>
       )}
-    </div>
+    </PageContainer>
   );
 }

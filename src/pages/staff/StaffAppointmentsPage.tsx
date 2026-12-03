@@ -28,6 +28,7 @@ import { extractApiError } from "@/utils/apiError";
 import { isUnder14 } from "@/utils/guardian";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const MAX_CANCEL_REASON_LEN = 500;
 
@@ -416,16 +417,18 @@ export function StaffAppointmentsPage() {
   ];
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản lý hàng chờ</div>
-          <h1 className="page-title">Danh sách lịch hẹn</h1>
-        </div>
-        <Link to="/staff/appointments/new" className="btn btn-primary">
-          <CalendarPlus size={17} /> Đặt lịch hộ
-        </Link>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quản lý hàng chờ"
+        title="Danh sách lịch hẹn"
+        actions={
+          <>
+            <Link to="/staff/appointments/new" className="btn btn-primary">
+              <CalendarPlus size={17} /> Đặt lịch hộ
+            </Link>
+          </>
+        }
+      />
 
       {/* Tra cứu nhanh theo mã đặt lịch */}
       <div className="ui-card" style={{ marginBottom: "1rem" }}>
@@ -863,6 +866,6 @@ export function StaffAppointmentsPage() {
           </div>
         )}
       </ConfirmModal>
-    </div>
+    </PageContainer>
   );
 }

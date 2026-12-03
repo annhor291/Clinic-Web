@@ -3,11 +3,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useUnsavedChangesGuard } from "@/components/common/useUnsavedChangesGuard";
 import { RelativeForm } from "@/components/patient/RelativeForm";
 import {
-  BackLink,
   ProfileSkeleton,
   RelativeNotFound,
 } from "@/components/patient/ProfilePageStates";
 import { useRelativeById } from "@/components/patient/useRelativeById";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 // /relatives/:id/edit — CẬP NHẬT hồ sơ người thân
 export function RelativeEditPage() {
@@ -20,22 +20,14 @@ export function RelativeEditPage() {
   const guard = useUnsavedChangesGuard(dirty);
 
   return (
-    <div className="page-container page-narrow">
-      <BackLink
-        to={relative ? detailPath : "/relatives"}
-        label={relative ? "Quay lại hồ sơ" : "Quay lại quản lý người thân"}
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo={relative ? detailPath : "/relatives"}
+        eyebrow="Quản lý người thân"
+        title={
+          relative ? `Cập nhật hồ sơ: ${relative.fullName}` : "Cập nhật hồ sơ"
+        }
       />
-
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản lý người thân</div>
-          <h1 className="page-title">
-            {relative
-              ? `Cập nhật hồ sơ: ${relative.fullName}`
-              : "Cập nhật hồ sơ"}
-          </h1>
-        </div>
-      </div>
 
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
@@ -59,6 +51,6 @@ export function RelativeEditPage() {
       )}
 
       {guard.dialog}
-    </div>
+    </PageContainer>
   );
 }

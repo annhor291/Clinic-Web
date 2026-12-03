@@ -16,6 +16,7 @@ import {
   PaymentStatusBadge,
 } from "@/components/common/StatusBadge";
 import { formatDoctorName } from "@/utils/doctorName";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -62,21 +63,19 @@ export function StaffDashboardPage() {
   ).length;
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quầy tiếp đón & Điều phối</div>
-          <h1 className="page-title">Bảng điều khiển hôm nay ({today})</h1>
-          <p className="page-subtitle">
-            Tổng hợp hàng chờ khám trong ngày và các yêu cầu lịch làm việc cần
-            xử lý
-          </p>
-        </div>
-
-        <Link to="/staff/appointments/new" className="btn btn-primary">
-          <CalendarPlus size={17} /> Đặt lịch hộ tại quầy
-        </Link>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quầy tiếp đón & Điều phối"
+        title={`Bảng điều khiển hôm nay (${today})`}
+        description="Tổng hợp hàng chờ khám trong ngày và các yêu cầu lịch làm việc cần xử lý"
+        actions={
+          <>
+            <Link to="/staff/appointments/new" className="btn btn-primary">
+              <CalendarPlus size={17} /> Đặt lịch hộ tại quầy
+            </Link>
+          </>
+        }
+      />
 
       {/* KPI Cards */}
       <div className="grid-4" style={{ marginBottom: "1.75rem" }}>
@@ -290,6 +289,6 @@ export function StaffDashboardPage() {
           </div>
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }

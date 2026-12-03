@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Calendar, Mail, MapPin, Phone, User } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { Calendar, Mail, MapPin, Phone, User } from "lucide-react";
 import { staffService } from "@/api/staffService";
 import type { AppointmentItem, PatientProfile } from "@/api/patientService";
 import {
@@ -10,10 +10,10 @@ import {
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function StaffPatientDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
 
   const [patient, setPatient] = useState<PatientProfile | null>(null);
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
@@ -60,37 +60,34 @@ export function StaffPatientDetailPage() {
 
   if (loading) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="ui-card">
           <div className="skeleton-line" style={{ height: 120 }} />
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (errorMsg || !patient) {
     return (
-      <div className="page-container page-narrow">
+      <PageContainer size="narrow">
         <div className="alert-banner alert-danger">
           {errorMsg || "Không tìm thấy hồ sơ bệnh nhân."}
         </div>
         <Link to="/staff/patients" className="btn btn-secondary">
           Quay lại danh sách bệnh nhân
         </Link>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="page-container page-narrow">
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm"
-        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-        onClick={() => navigate("/staff/patients")}
-      >
-        <ArrowLeft size={16} /> Quay lại danh sách bệnh nhân
-      </button>
+    <PageContainer size="narrow">
+      <PageHeader
+        backTo="/staff/patients"
+        eyebrow="Hồ sơ bệnh nhân"
+        title="Chi tiết bệnh nhân"
+      />
 
       <div className="ui-card" style={{ marginBottom: "1.5rem" }}>
         <div
@@ -230,6 +227,6 @@ export function StaffPatientDetailPage() {
           </div>
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }

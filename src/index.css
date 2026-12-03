@@ -1783,3 +1783,84 @@ button {
     display: none;
   }
 }
+
+/* ===== Banner tiêu đề trang (PageHeader) =====
+   Nằm giữa thanh trên cùng và .app-content, trải hết bề rộng vùng nội dung chính.
+   Phần trong căn theo đúng lề của .app-content (max-width 1240px, padding ngang 2rem). */
+.page-banner {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.page-banner-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 1.1rem 2rem 1.35rem;
+}
+
+.page-banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.page-banner-text {
+  min-width: 0;
+}
+
+.page-banner .page-eyebrow {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.page-banner .page-title {
+  color: #fff;
+}
+
+.page-banner .page-subtitle {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.page-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Nút hành động trên banner: nền trắng, chữ xanh */
+.page-banner-actions .btn {
+  background: #fff;
+  color: var(--color-primary-dark);
+  border-color: #fff;
+}
+.page-banner-actions .btn:hover:not(:disabled),
+.page-banner-actions .btn:focus-visible {
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  border-color: var(--color-primary-light);
+}
+
+/* Nút Quay lại trên banner: chữ trắng */
+.page-banner .back-button {
+  color: rgba(255, 255, 255, 0.9);
+  padding-left: 0.4rem;
+  margin: 0 0 0.5rem -0.4rem;
+}
+.page-banner .back-button:hover:not(:disabled),
+.page-banner .back-button:focus-visible {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+/* Màn hình hẹp: nút hành động xuống dưới tiêu đề */
+@media (max-width: 720px) {
+  .page-banner-inner {
+    padding: 1rem 1.25rem 1.2rem;
+  }
+  .page-banner-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

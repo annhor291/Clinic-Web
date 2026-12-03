@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Search, Stethoscope } from "lucide-react";
+import { Search, Stethoscope } from "lucide-react";
 import { patientService, type SpecialtyItem } from "@/api/patientService";
 import { BookingSteps } from "@/components/booking/BookingSteps";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function SpecialtyListPage() {
   const navigate = useNavigate();
@@ -49,25 +50,13 @@ export function SpecialtyListPage() {
   }, [specialties, keyword]);
 
   return (
-    <div className="page-container">
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm"
-        style={{ paddingLeft: 0, marginBottom: "0.75rem" }}
-        onClick={() => navigate("/app")}
-      >
-        <ArrowLeft size={16} /> Quay lại trang chủ
-      </button>
-
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Đặt lịch khám trực tuyến</div>
-          <h1 className="page-title">Tất cả chuyên khoa</h1>
-          <p className="page-subtitle">
-            Chọn chuyên khoa phù hợp để xem danh sách bác sĩ và đặt lịch khám
-          </p>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        backTo="/app"
+        eyebrow="Đặt lịch khám trực tuyến"
+        title="Tất cả chuyên khoa"
+        description="Chọn chuyên khoa phù hợp để xem danh sách bác sĩ và đặt lịch khám"
+      />
 
       <BookingSteps currentStep={1} />
 
@@ -183,6 +172,6 @@ export function SpecialtyListPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

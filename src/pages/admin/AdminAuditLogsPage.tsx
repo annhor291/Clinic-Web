@@ -6,6 +6,7 @@ import {
 } from "@/api/adminService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { extractApiError } from "@/utils/apiError";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function AdminAuditLogsPage() {
   const [targetEntityType, setTargetEntityType] = useState("");
@@ -114,13 +115,11 @@ export function AdminAuditLogsPage() {
   ];
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Bảo mật & Giám sát</div>
-          <h1 className="page-title">Nhật ký hệ thống</h1>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Bảo mật & Giám sát"
+        title="Nhật ký hệ thống"
+      />
 
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
         <div className="grid-3">
@@ -186,6 +185,6 @@ export function AdminAuditLogsPage() {
         totalElements={totalElements}
         onPageChange={setPage}
       />
-    </div>
+    </PageContainer>
   );
 }

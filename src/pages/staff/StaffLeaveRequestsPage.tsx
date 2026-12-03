@@ -7,6 +7,7 @@ import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const LEAVE_TYPE_LABELS: Record<string, string> = {
   PLANNED: "Nghỉ có kế hoạch",
@@ -222,31 +223,30 @@ export function StaffLeaveRequestsPage() {
   ];
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <div className="page-eyebrow">Quản lý nghỉ phép</div>
-          <h1 className="page-title">Duyệt đơn xin nghỉ</h1>
-          <p className="page-subtitle">
-            Xem xét và phê duyệt đơn xin nghỉ phép của bác sĩ
-          </p>
-        </div>
-
-        <select
-          className="form-select"
-          style={{ width: 210 }}
-          value={statusFilter}
-          onChange={(e) => {
-            setPage(0);
-            setStatusFilter(e.target.value);
-          }}
-        >
-          <option value="">Tất cả trạng thái</option>
-          <option value="PENDING">Chờ duyệt (PENDING)</option>
-          <option value="APPROVED">Đã duyệt (APPROVED)</option>
-          <option value="REJECTED">Từ chối (REJECTED)</option>
-        </select>
-      </div>
+    <PageContainer>
+      <PageHeader
+        eyebrow="Quản lý nghỉ phép"
+        title="Duyệt đơn xin nghỉ"
+        description="Xem xét và phê duyệt đơn xin nghỉ phép của bác sĩ"
+        actions={
+          <>
+            <select
+              className="form-select"
+              style={{ width: 210 }}
+              value={statusFilter}
+              onChange={(e) => {
+                setPage(0);
+                setStatusFilter(e.target.value);
+              }}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="PENDING">Chờ duyệt (PENDING)</option>
+              <option value="APPROVED">Đã duyệt (APPROVED)</option>
+              <option value="REJECTED">Từ chối (REJECTED)</option>
+            </select>
+          </>
+        }
+      />
 
       <DataTable
         columns={columns}
@@ -287,6 +287,6 @@ export function StaffLeaveRequestsPage() {
           />
         </div>
       </ConfirmModal>
-    </div>
+    </PageContainer>
   );
 }
