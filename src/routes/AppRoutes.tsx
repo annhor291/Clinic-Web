@@ -76,10 +76,11 @@ export function AppRoutes() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-      {/* Hộp thông báo dùng chung cho mọi vai trò đã đăng nhập */}
+      {/* Hộp thông báo và Tài khoản (đổi mật khẩu) dùng chung cho mọi vai trò đã đăng nhập */}
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/account" element={<AccountSettingsPage />} />
         </Route>
       </Route>
 
@@ -107,7 +108,6 @@ export function AppRoutes() {
             path="/appointments/:id/reschedule"
             element={<RescheduleAppointmentPage />}
           />
-          <Route path="/account" element={<AccountSettingsPage />} />
 
           {/* Alias redirect đường dẫn cũ */}
           <Route

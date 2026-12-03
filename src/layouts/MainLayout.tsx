@@ -12,6 +12,7 @@ import {
   FileText,
   GitCompare,
   Home,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -45,6 +46,18 @@ interface NavGroup {
   title: string;
   items: NavItem[];
 }
+
+// Nhân sự (bác sĩ, lễ tân, quản trị) dùng chung trang /account để đổi mật khẩu
+const staffAccountGroup: NavGroup = {
+  title: "Tài khoản",
+  items: [
+    {
+      to: "/account",
+      label: "Đổi mật khẩu",
+      icon: <KeyRound size={18} />,
+    },
+  ],
+};
 
 function getMenuByRole(role?: string): NavGroup[] {
   const r = role?.toUpperCase() as UserRole;
@@ -143,6 +156,7 @@ function getMenuByRole(role?: string): NavGroup[] {
           },
         ],
       },
+      staffAccountGroup,
     ];
   }
 
@@ -211,7 +225,7 @@ function getMenuByRole(role?: string): NavGroup[] {
   ];
 
   if (r === "RECEPTIONIST") {
-    return receptionGroups;
+    return [...receptionGroups, staffAccountGroup];
   }
 
   // ADMIN dùng toàn bộ menu REC + menu Quản trị
@@ -268,6 +282,7 @@ function getMenuByRole(role?: string): NavGroup[] {
       ],
     },
     ...receptionGroups,
+    staffAccountGroup,
   ];
 }
 
