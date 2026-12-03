@@ -25,7 +25,8 @@ interface ClinicInfo {
   address?: string;
   phone?: string;
   email?: string;
-  workingHours?: string;
+  // Giờ làm việc lấy từ BE (GET /clinic -> openingHours); không có giá trị dự phòng
+  openingHours?: string;
   latitude?: number;
   longitude?: number;
   mapEmbedUrl?: string;
@@ -38,7 +39,6 @@ const DEFAULT_CLINIC: ClinicInfo = {
     "Hệ thống phòng khám đa khoa tiêu chuẩn với đội ngũ bác sĩ chuyên khoa giàu kinh nghiệm, quy trình đặt lịch trực tuyến thông minh và thanh toán minh bạch.",
   address: "120 Nguyễn Văn Nghi, Phường 7, Quận Gò Vấp, TP. Hồ Chí Minh",
   phone: "1900 6868",
-  workingHours: "Thứ 2 – Chủ Nhật: 07:30 – 20:00 (Khám ngoài giờ đến 21:00)",
 };
 
 function fixUtf8Mojibake(str?: string): string | undefined {
@@ -72,8 +72,7 @@ export function HomePage() {
             address: fixUtf8Mojibake(payload.address) ?? prev.address,
             description:
               fixUtf8Mojibake(payload.description) ?? prev.description,
-            workingHours:
-              fixUtf8Mojibake(payload.workingHours) ?? prev.workingHours,
+            openingHours: fixUtf8Mojibake(payload.openingHours),
           }));
         }
       })
@@ -308,26 +307,28 @@ export function HomePage() {
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: "0.75rem" }}>
-                <Clock
-                  size={20}
-                  color="var(--color-primary)"
-                  style={{ flexShrink: 0, marginTop: 2 }}
-                />
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>
-                    Giờ làm việc
-                  </div>
-                  <div
-                    style={{
-                      color: "var(--color-text-muted)",
-                      fontSize: "0.9rem",
-                    }}
-                  >
-                    {clinic.workingHours}
+              {clinic.openingHours && (
+                <div style={{ display: "flex", gap: "0.75rem" }}>
+                  <Clock
+                    size={20}
+                    color="var(--color-primary)"
+                    style={{ flexShrink: 0, marginTop: 2 }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: "0.88rem" }}>
+                      Giờ làm việc
+                    </div>
+                    <div
+                      style={{
+                        color: "var(--color-text-muted)",
+                        fontSize: "0.9rem",
+                      }}
+                    >
+                      {clinic.openingHours}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               <div style={{ display: "flex", gap: "0.75rem" }}>
                 <Phone
