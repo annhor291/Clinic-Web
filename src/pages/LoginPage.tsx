@@ -14,6 +14,7 @@ import { authService } from "@/api/authService";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError, getHomeRouteByRole } from "@/utils/apiError";
 import { FlashBanner, useFlashMessage } from "@/components/common/FlashBanner";
+import { APP_NAME } from "@/config/brand";
 
 function isRouteAllowedForRole(
   path: string | undefined,
@@ -98,7 +99,7 @@ export function LoginPage() {
             fontSize: "1.25rem",
           }}
         >
-          <Activity size={24} /> ClinicCare
+          <Activity size={24} /> {APP_NAME}
         </Link>
 
         <div style={{ maxWidth: 440 }}>
@@ -118,7 +119,7 @@ export function LoginPage() {
         </div>
 
         <div style={{ fontSize: "0.85rem", opacity: 0.8 }}>
-          © 2026 ClinicCare Medical System
+          © 2026 {APP_NAME}
         </div>
       </div>
 
@@ -136,7 +137,7 @@ export function LoginPage() {
             Đăng nhập hệ thống
           </h2>
           <p style={{ marginBottom: "1.35rem", fontSize: "0.9rem" }}>
-            Chào mừng bạn quay trở lại cổng thông tin ClinicCare
+            Chào mừng bạn quay trở lại cổng thông tin {APP_NAME}
           </p>
 
           <FlashBanner message={flash.message} onDismiss={flash.dismiss} />

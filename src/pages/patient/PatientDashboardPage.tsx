@@ -29,6 +29,7 @@ import {
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { APP_NAME } from "@/config/brand";
 
 function formatDoctorDisplayName(doc: DoctorItem): string {
   return formatDoctorName(doc.fullName, doc.title);
@@ -108,7 +109,7 @@ export function PatientDashboardPage() {
       >
         <div>
           <div style={{ fontSize: "0.82rem", opacity: 0.85, marginBottom: 4 }}>
-            Cổng thông tin bệnh nhân ClinicCare
+            Cổng thông tin bệnh nhân {APP_NAME}
           </div>
           <h1
             style={{

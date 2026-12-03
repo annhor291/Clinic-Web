@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { authService } from "@/api/authService";
 import { extractApiError } from "@/utils/apiError";
+import { APP_NAME } from "@/config/brand";
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -54,7 +55,7 @@ export function ForgotPasswordPage() {
             fontSize: "1.25rem",
           }}
         >
-          <Activity size={24} /> ClinicCare
+          <Activity size={24} /> {APP_NAME}
         </Link>
 
         <div style={{ maxWidth: 440 }}>
@@ -74,7 +75,7 @@ export function ForgotPasswordPage() {
         </div>
 
         <div style={{ fontSize: "0.85rem", opacity: 0.8 }}>
-          © 2026 ClinicCare Medical System
+          © 2026 {APP_NAME}
         </div>
       </div>
 

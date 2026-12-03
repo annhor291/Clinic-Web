@@ -32,6 +32,7 @@ import { NotificationBell } from "@/components/common/NotificationBell";
 import { CompleteProfileModal } from "@/components/patient/CompleteProfileModal";
 import { getHomeRouteByRole, getRoleLabel } from "@/utils/apiError";
 import type { UserRole } from "@/types/common";
+import { APP_NAME_ACCENT, APP_NAME_LEAD } from "@/config/brand";
 
 interface NavItem {
   to: string;
@@ -332,7 +333,7 @@ export function MainLayout() {
               <Activity size={20} />
             </span>
             <span className="brand-name">
-              Clinic<span>Care</span>
+              {APP_NAME_LEAD} <span>{APP_NAME_ACCENT}</span>
             </span>
           </button>
           <button

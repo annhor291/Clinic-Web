@@ -15,6 +15,7 @@ import type {
   TriageRequest,
   TriageResponse,
 } from "@/types/triage";
+import { APP_NAME_ACCENT, APP_NAME_LEAD } from "@/config/brand";
 
 type TriagePhase =
   | "LOADING_PROFILES"
@@ -312,7 +313,7 @@ export function TriagePage() {
               <Activity size={20} />
             </span>
             <span className="brand-name">
-              Clinic<span>Care</span>
+              {APP_NAME_LEAD} <span>{APP_NAME_ACCENT}</span>
             </span>
           </Link>
 

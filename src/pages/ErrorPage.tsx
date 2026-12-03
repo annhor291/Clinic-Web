@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { AlertOctagon, Home, ShieldX, WifiOff } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { getHomeRouteByRole } from "@/utils/apiError";
+import { APP_NAME } from "@/config/brand";
 
 interface ErrorPageProps {
   code?: 403 | 404 | 503;
@@ -30,7 +31,7 @@ export function ErrorPage({ code = 404 }: ErrorPageProps) {
       icon: <WifiOff size={42} color="var(--color-danger)" />,
       title: "Mất kết nối máy chủ",
       description:
-        "Không thể kết nối đến hệ thống ClinicCare. Vui lòng kiểm tra đường truyền mạng và thử lại.",
+        `Không thể kết nối đến hệ thống ${APP_NAME}. Vui lòng kiểm tra đường truyền mạng và thử lại.`,
     },
   }[code];
 

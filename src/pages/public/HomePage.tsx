@@ -16,6 +16,7 @@ import {
 import axiosClient from "@/api/axiosClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { getHomeRouteByRole } from "@/utils/apiError";
+import { APP_NAME_ACCENT, APP_NAME_LEAD } from "@/config/brand";
 
 interface ClinicInfo {
   name?: string;
@@ -31,13 +32,12 @@ interface ClinicInfo {
 }
 
 const DEFAULT_CLINIC: ClinicInfo = {
-  name: "Phòng Khám Đa Khoa ClinicCare",
+  name: "Phòng Khám Đa Khoa NUNU Clinic",
   tagline: "Chăm sóc tận tâm — Đặt lịch chủ động, không cần chờ đợi",
   description:
     "Hệ thống phòng khám đa khoa tiêu chuẩn với đội ngũ bác sĩ chuyên khoa giàu kinh nghiệm, quy trình đặt lịch trực tuyến thông minh và thanh toán minh bạch.",
   address: "120 Nguyễn Văn Nghi, Phường 7, Quận Gò Vấp, TP. Hồ Chí Minh",
   phone: "1900 6868",
-  email: "cskh@cliniccare.vn",
   workingHours: "Thứ 2 – Chủ Nhật: 07:30 – 20:00 (Khám ngoài giờ đến 21:00)",
 };
 
@@ -147,7 +147,7 @@ export function HomePage() {
               <Activity size={20} />
             </span>
             <span className="brand-name">
-              Clinic<span>Care</span>
+              {APP_NAME_LEAD} <span>{APP_NAME_ACCENT}</span>
             </span>
           </Link>
 

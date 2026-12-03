@@ -11,6 +11,7 @@ import {
 import { patientService, type DoctorItem } from "@/api/patientService";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
+import { APP_NAME } from "@/config/brand";
 
 interface DoctorNavLocationState {
   backTo?: string;
@@ -358,7 +359,7 @@ export function DoctorDetailPage() {
             >
               {doctor.bio?.trim()
                 ? doctor.bio
-                : "Bác sĩ có nhiều năm kinh nghiệm thăm khám, chẩn đoán và điều trị chuyên sâu trong lĩnh vực chuyên khoa phụ trách tại ClinicCare."}
+                : `Bác sĩ có nhiều năm kinh nghiệm thăm khám, chẩn đoán và điều trị chuyên sâu trong lĩnh vực chuyên khoa phụ trách tại ${APP_NAME}.`}
             </div>
           </div>
 
