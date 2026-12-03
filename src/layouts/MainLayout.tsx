@@ -177,10 +177,9 @@ function getMenuByRole(role?: string): NavGroup[] {
     ];
   }
 
+  // ADMIN đã có "Hồ sơ nghi trùng" (/admin/patient-links) ở nhóm Quản trị,
+  // nên chỉ lễ tân mới có mục này trong nhóm Tiếp đón.
   const isAdmin = r === "ADMIN";
-  const patientLinksPath = isAdmin
-    ? "/admin/patient-links"
-    : "/staff/patient-links";
 
   const receptionGroups: NavGroup[] = [
     {
@@ -207,11 +206,15 @@ function getMenuByRole(role?: string): NavGroup[] {
           label: "Hồ sơ bệnh nhân",
           icon: <Users size={18} />,
         },
-        {
-          to: patientLinksPath,
-          label: "Hồ sơ nghi trùng",
-          icon: <GitCompare size={18} />,
-        },
+        ...(isAdmin
+          ? []
+          : [
+              {
+                to: "/staff/patient-links",
+                label: "Hồ sơ nghi trùng",
+                icon: <GitCompare size={18} />,
+              },
+            ]),
       ],
     },
     {
