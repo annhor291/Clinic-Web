@@ -64,7 +64,7 @@ export function RelativeDetailPage() {
               actions={
                 <Link
                   to={`/relatives/${relative.id}/edit`}
-                  className="btn btn-outline btn-sm"
+                  className="btn btn-primary-action btn-sm"
                   aria-label={`Cập nhật hồ sơ ${relative.fullName}`}
                 >
                   <Pencil size={15} /> Cập nhật

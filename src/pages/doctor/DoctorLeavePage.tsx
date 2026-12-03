@@ -142,7 +142,7 @@ export function DoctorLeavePage() {
           />
         </div>
 
-        <button type="submit" className="btn btn-teal" disabled={submitting}>
+        <button type="submit" className="btn btn-primary-action" disabled={submitting}>
           {submitting ? "Đang gửi đơn..." : "Gửi đơn xin nghỉ"}
         </button>
       </form>

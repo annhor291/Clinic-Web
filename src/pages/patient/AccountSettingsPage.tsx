@@ -221,7 +221,7 @@ export function AccountSettingsPage() {
           </div>
         </fieldset>
 
-        <button type="submit" className="btn btn-teal" disabled={!canSubmit}>
+        <button type="submit" className="btn btn-primary-action" disabled={!canSubmit}>
           {loading ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
         </button>
       </form>

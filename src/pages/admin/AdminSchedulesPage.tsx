@@ -158,7 +158,7 @@ export function AdminSchedulesPage() {
             </div>
           </div>
 
-          <button type="submit" className="btn btn-teal" disabled={creating}>
+          <button type="submit" className="btn btn-primary-action" disabled={creating}>
             <Plus size={16} />
             {creating ? "Đang tạo..." : "Thêm lịch & Khung giờ"}
           </button>

@@ -96,7 +96,7 @@ export function AdminSpecialtiesPage() {
         title="Quản lý chuyên khoa"
         actions={
           <>
-            <button type="button" className="btn btn-teal" onClick={openCreate}>
+            <button type="button" className="btn btn-primary-action" onClick={openCreate}>
               <Plus size={17} /> Thêm chuyên khoa
             </button>
           </>
@@ -196,7 +196,7 @@ export function AdminSpecialtiesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-teal"
+                  className="btn btn-primary-action"
                   disabled={saving}
                 >
                   {saving ? "Đang lưu..." : "Lưu chuyên khoa"}

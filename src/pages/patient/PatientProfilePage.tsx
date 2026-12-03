@@ -123,7 +123,7 @@ export function PatientProfilePage() {
           <UserCircle size={38} />
           <h3>Bạn chưa có hồ sơ bệnh nhân</h3>
           <p>Tạo hồ sơ để đặt lịch khám cho bản thân.</p>
-          <Link to="/profile/edit" className="btn btn-teal">
+          <Link to="/profile/edit" className="btn btn-primary-action">
             <UserPlus size={16} /> Tạo hồ sơ
           </Link>
         </div>
@@ -134,7 +134,7 @@ export function PatientProfilePage() {
             actions={
               <Link
                 to="/profile/edit"
-                className="btn btn-outline btn-sm"
+                className="btn btn-primary-action btn-sm"
                 aria-label="Cập nhật hồ sơ bệnh nhân"
               >
                 <Pencil size={15} /> Cập nhật hồ sơ

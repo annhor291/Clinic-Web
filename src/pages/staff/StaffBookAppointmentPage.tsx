@@ -230,7 +230,7 @@ export function StaffBookAppointmentPage() {
 
         <button
           type="submit"
-          className="btn btn-teal btn-block"
+          className="btn btn-primary-action btn-block"
           disabled={submitting || !selectedSlotId}
         >
           <CalendarCheck size={17} />

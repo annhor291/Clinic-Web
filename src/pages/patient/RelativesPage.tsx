@@ -137,6 +137,11 @@ export function RelativesPage() {
               >
                 <CardHeader
                   title={rel.fullName}
+                  leading={
+                    <span className="info-card-avatar" aria-hidden="true">
+                      {rel.fullName?.trim().charAt(0).toUpperCase() || "?"}
+                    </span>
+                  }
                   actions={
                     <>
                       <button
@@ -168,33 +173,28 @@ export function RelativesPage() {
                 </CardHeader>
 
                 <CardBody>
-                  <div
-                    style={{
-                      fontSize: "0.86rem",
-                      color: "var(--color-text-muted)",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.25rem",
-                    }}
-                  >
-                    <div>
-                      SĐT: <strong>{rel.phone || "—"}</strong>
+                  <dl className="info-fields">
+                    <div className="info-field">
+                      <dt>SĐT</dt>
+                      <dd>{rel.phone || "—"}</dd>
                     </div>
                     {rel.dateOfBirth && (
-                      <div>
-                        Ngày sinh: <strong>{formatDateVN(rel.dateOfBirth)}</strong>
+                      <div className="info-field">
+                        <dt>Ngày sinh</dt>
+                        <dd>{formatDateVN(rel.dateOfBirth)}</dd>
                       </div>
                     )}
-                    <div>
-                      Giới tính:{" "}
-                      <strong>{formatGender(rel.gender) || "Khác"}</strong>
+                    <div className="info-field">
+                      <dt>Giới tính</dt>
+                      <dd>{formatGender(rel.gender) || "Khác"}</dd>
                     </div>
                     {rel.address && (
-                      <div>
-                        Địa chỉ: <strong>{rel.address}</strong>
+                      <div className="info-field info-field-full">
+                        <dt>Địa chỉ</dt>
+                        <dd>{rel.address}</dd>
                       </div>
                     )}
-                  </div>
+                  </dl>
 
                   {needGuardian && (
                     <div
@@ -225,16 +225,10 @@ export function RelativesPage() {
                   )}
 
                   {/* Dấu hiệu thẻ bấm được; bấm dòng này hay cả thẻ đều mở chi tiết */}
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "flex-end",
-                      marginTop: "0.85rem",
-                    }}
-                  >
+                  <div className="info-card-footer">
                     <Link
                       to={`/relatives/${rel.id}`}
-                      className="btn btn-ghost btn-sm"
+                      className="btn btn-outline btn-sm"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <Eye size={15} /> Xem chi tiết

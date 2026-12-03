@@ -184,7 +184,7 @@ export function DoctorProfilePage() {
         </div>
 
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <button type="submit" className="btn btn-teal" disabled={saving}>
+          <button type="submit" className="btn btn-primary-action" disabled={saving}>
             <Save size={17} />
             {saving ? "Đang lưu..." : "Lưu thay đổi"}
           </button>

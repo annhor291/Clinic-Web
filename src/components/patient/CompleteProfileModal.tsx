@@ -386,7 +386,7 @@ export function CompleteProfileModal({
             >
               {mode === "booking_required" ? "Hủy" : "Làm sau"}
             </button>
-            <button type="submit" className="btn btn-teal" disabled={saving}>
+            <button type="submit" className="btn btn-primary-action" disabled={saving}>
               <CheckCircle2 size={17} />
               {saving ? "Đang lưu..." : "Lưu hồ sơ"}
             </button>

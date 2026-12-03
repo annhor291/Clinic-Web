@@ -34,7 +34,6 @@ import { CompleteProfileModal } from "@/components/patient/CompleteProfileModal"
 import { getHomeRouteByRole, getRoleLabel } from "@/utils/apiError";
 import type { UserRole } from "@/types/common";
 import { APP_NAME_ACCENT, APP_NAME_LEAD } from "@/config/brand";
-import { PageBannerSlotContext } from "@/components/layout/pageBannerSlot";
 
 interface NavItem {
   to: string;
@@ -312,7 +311,6 @@ export function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [bannerSlot, setBannerSlot] = useState<HTMLDivElement | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const isPatientWithoutProfile =
@@ -465,9 +463,6 @@ export function MainLayout() {
           </div>
         </header>
 
-        {/* Vị trí banner tiêu đề trang (PageHeader render vào đây) */}
-        <div ref={setBannerSlot} className="page-banner-slot" />
-
         <main className="app-content">
           {isPatientWithoutProfile && (
             <div
@@ -496,9 +491,7 @@ export function MainLayout() {
             </div>
           )}
 
-          <PageBannerSlotContext.Provider value={bannerSlot}>
-            <Outlet />
-          </PageBannerSlotContext.Provider>
+          <Outlet />
         </main>
       </div>
 

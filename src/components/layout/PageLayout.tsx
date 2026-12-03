@@ -1,7 +1,5 @@
-import { useContext, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
 import { BackButton } from "@/components/common/BackButton";
-import { PageBannerSlotContext } from "@/components/layout/pageBannerSlot";
 
 interface PageContainerProps {
   /** default: class page-container; narrow: class page-container page-narrow (như trước). */
@@ -32,8 +30,8 @@ interface PageHeaderProps {
   backTo?: string;
 }
 
-// Banner tiêu đề dùng chung (nền xanh chủ đạo, chữ trắng, căn trái).
-// Nằm ở cấp layout, tách khỏi thân trang nên không bị bó theo bề rộng của thân.
+// Banner tiêu đề dùng chung: thẻ bo góc nền xanh chủ đạo, chữ trắng, căn trái,
+// chiều cao cố định cho mọi trang. Đặt ở đầu PageContainer nên cùng bề rộng thân trang.
 export function PageHeader({
   eyebrow,
   title,
@@ -41,24 +39,29 @@ export function PageHeader({
   actions,
   backTo,
 }: PageHeaderProps) {
-  const slot = useContext(PageBannerSlotContext);
-
-  const banner = (
+  return (
     <section className="page-banner">
-      <div className="page-banner-inner">
-        {backTo && <BackButton fallback={backTo} />}
-        <div className="page-banner-row">
-          <div className="page-banner-text">
-            {eyebrow && <div className="page-eyebrow">{eyebrow}</div>}
-            <h1 className="page-title">{title}</h1>
-            {description && <p className="page-subtitle">{description}</p>}
-          </div>
-          {actions && <div className="page-banner-actions">{actions}</div>}
+      {backTo && <BackButton fallback={backTo} />}
+      <div className="page-banner-row">
+        <div className="page-banner-text">
+          {eyebrow && <div className="page-eyebrow">{eyebrow}</div>}
+          <h1
+            className="page-title"
+            title={typeof title === "string" ? title : undefined}
+          >
+            {title}
+          </h1>
+          {description && (
+            <p
+              className="page-subtitle"
+              title={typeof description === "string" ? description : undefined}
+            >
+              {description}
+            </p>
+          )}
         </div>
+        {actions && <div className="page-banner-actions">{actions}</div>}
       </div>
     </section>
   );
-
-  // Ngoài MainLayout (không có vị trí banner) thì hiện ngay tại chỗ
-  return slot ? createPortal(banner, slot) : banner;
 }

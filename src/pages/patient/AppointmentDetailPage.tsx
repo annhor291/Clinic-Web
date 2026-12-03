@@ -1183,7 +1183,7 @@ export function AppointmentDetailPage() {
 
                   <button
                     type="button"
-                    className="btn btn-teal btn-sm"
+                    className="btn btn-primary-action btn-sm"
                     onClick={() => handleSelectSuggestion(sg)}
                   >
                     Đặt khung giờ này

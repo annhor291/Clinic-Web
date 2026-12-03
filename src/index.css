@@ -1,14 +1,24 @@
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap");
 
 :root {
-  --color-bg: #f4f8f7;
+  /* Nền trang trắng ngà rất nhạt để thẻ trắng nổi lên */
+  --color-bg: #f7f6f2;
   --color-surface: #ffffff;
   --color-surface-subtle: #f8fbfa;
   --color-primary: #1f8a7d;
   --color-primary-dark: #15665c;
   --color-primary-light: #e3f4f1;
   --color-accent: #f2744b;
-  --color-accent-dark: #dc5b32;
+  --color-accent-dark: #e8643a;
+  /* Nút hành động chính: đúng cam sáng của hệ thống (cùng sắc với ô khung giờ
+     đã chọn và thanh tiến trình); chữ trắng đậm 700 */
+  --color-action: var(--color-accent);
+  --color-action-hover: var(--color-accent-dark);
+  --color-action-disabled: #f9c8b6;
+  --color-action-ring: rgba(242, 116, 75, 0.32);
+  /* Nền đầu thẻ / chip nhạt (tint của primary) */
+  --color-primary-tint: #f0f8f6;
+  --color-border-soft: #e6efed;
   /* Thẻ info-card: viền mặc định 1px; khi hover thêm vòng 1.5px (tổng 2.5px) */
   --card-border-width: 1px;
   --card-hover-ring-width: 1.5px;
@@ -26,9 +36,24 @@
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
+  --radius-card: 14px;
+  --radius-banner: 18px;
+  --radius-pill: 999px;
+
+  /* Khoảng cách & cỡ chữ dùng chung */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --gap-cards: 1.1rem;
+  --font-size-label: 0.78rem;
+  --font-size-value: 0.9rem;
+  --transition-fast: 0.15s ease;
+  --focus-ring: 0 0 0 3px rgba(31, 138, 125, 0.28);
 
   --shadow-xs: 0 1px 3px rgba(22, 36, 34, 0.04);
-  --shadow-card: 0 4px 16px rgba(22, 36, 34, 0.05);
+  --shadow-card: 0 1px 2px rgba(22, 36, 34, 0.04), 0 4px 14px rgba(22, 36, 34, 0.045);
   --shadow-card-hover: 0 12px 28px rgba(22, 36, 34, 0.09);
   /* Bóng khi thẻ info-card nổi lên */
   --shadow-card-lift: 0 12px 24px rgba(0, 0, 0, 0.15);
@@ -319,7 +344,7 @@ button {
 
 .app-content {
   flex: 1;
-  padding: 1.75rem 2rem 3.5rem;
+  padding: 1.5rem 2rem 3.5rem;
   max-width: 1240px;
   width: 100%;
   margin: 0 auto;
@@ -366,7 +391,7 @@ button {
 /* ===== Cards & Grids ===== */
 .ui-card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-md);
   padding: 1.35rem;
   box-shadow: var(--shadow-card);
@@ -378,8 +403,8 @@ button {
    mới nổi + viền cam khi hover/focus; thẻ đơn lẻ (trang xem, chi tiết, form) tĩnh. */
 .info-card {
   background: var(--color-surface);
-  border: var(--card-border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: var(--card-border-width) solid var(--color-border-soft);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   overflow: hidden;
   display: flex;
@@ -414,8 +439,8 @@ button {
 .info-card-header {
   background: var(--color-primary);
   /* Khớp mép trong của viền: bán kính header = bán kính thẻ - độ dày viền */
-  border-radius: calc(var(--radius-md) - var(--card-border-width))
-    calc(var(--radius-md) - var(--card-border-width)) 0 0;
+  border-radius: calc(var(--radius-card) - var(--card-border-width))
+    calc(var(--radius-card) - var(--card-border-width)) 0 0;
   color: #fff;
   border-bottom: 1px solid var(--color-primary-dark);
   min-height: 56px;
@@ -531,6 +556,37 @@ button {
   gap: 0.5rem;
 }
 
+/* Danh sách nhãn - giá trị gọn trong thẻ: hai cột, cỡ chữ thống nhất */
+.info-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 1rem;
+  margin: 0;
+}
+.info-field {
+  min-width: 0;
+}
+.info-field-full {
+  grid-column: 1 / -1;
+}
+.info-field dt {
+  font-size: var(--font-size-label);
+  color: var(--color-text-muted);
+  margin-bottom: 0.1rem;
+}
+.info-field dd {
+  margin: 0;
+  font-size: var(--font-size-value);
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* Thông báo đã đọc: thân thẻ mờ nhẹ (đầu thẻ xanh giữ nguyên) */
+.notice-read .info-card-body {
+  opacity: 0.72;
+}
+
 /* Chưa đọc: vạch sáng bên trái + chấm + nhãn "Mới" (header giữ nguyên màu) */
 .info-card-tone-unread {
   border-left: 4px solid var(--color-accent);
@@ -571,7 +627,7 @@ button {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   align-items: stretch;
-  gap: 1.25rem;
+  gap: var(--gap-cards);
   /* Chừa chỗ phía trên cho thẻ nổi lên 5px khi hover */
   padding-top: 0.5rem;
 }
@@ -579,7 +635,7 @@ button {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
-  gap: 1.25rem;
+  gap: var(--gap-cards);
   padding-top: 0.5rem;
 }
 @media (max-width: 1024px) {
@@ -595,7 +651,7 @@ button {
 .info-card-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--gap-cards);
   padding-top: 0.5rem;
 }
 
@@ -656,7 +712,11 @@ button {
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.14s ease;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .btn:disabled {
@@ -664,17 +724,49 @@ button {
   cursor: not-allowed;
 }
 
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .btn-sm {
   padding: 0.42rem 0.8rem;
   font-size: 0.82rem;
 }
 
-.btn-primary {
-  background: var(--color-accent);
+/* ===== Nút hành động chính (cam hệ thống) =====
+   .btn-primary-action là class chuẩn; .btn-primary và .btn-accent (đã là nút cam
+   từ trước) dùng chung đúng một kiểu để đồng bộ toàn hệ thống. */
+.btn-primary-action,
+.btn-primary,
+.btn-accent {
+  background: var(--color-action);
+  border-color: var(--color-action);
   color: #fff;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(242, 116, 75, 0.3);
 }
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-dark);
+.btn-primary-action:hover:not(:disabled),
+.btn-primary:hover:not(:disabled),
+.btn-accent:hover:not(:disabled) {
+  background: var(--color-action-hover);
+  border-color: var(--color-action-hover);
+}
+.btn-primary-action:focus-visible,
+.btn-primary:focus-visible,
+.btn-accent:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-action-ring);
+}
+/* Đang khóa: cam nhạt, không bấm được */
+.btn-primary-action:disabled,
+.btn-primary:disabled,
+.btn-accent:disabled {
+  background: var(--color-action-disabled);
+  border-color: var(--color-action-disabled);
+  color: #fff;
+  box-shadow: none;
+  opacity: 1;
 }
 
 .btn-teal {
@@ -685,21 +777,6 @@ button {
   background: var(--color-primary-dark);
 }
 
-/* Nút cam (vd. "Xem lịch & Đặt khám"): cùng màu vòng số bước active ở stepper (--color-accent) */
-.btn-accent {
-  background: var(--color-accent);
-  color: #fff;
-  /* Chữ trắng trên cam tươi tương phản ~2.9:1 → tăng độ đậm chữ thay vì đổi màu */
-  font-weight: 700;
-}
-.btn-accent:hover:not(:disabled) {
-  background: var(--color-accent-dark);
-}
-.btn-accent:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(242, 116, 75, 0.25);
-}
 
 .btn-secondary {
   background: var(--color-primary-light);
@@ -709,12 +786,14 @@ button {
   background: #d2ece8;
 }
 
+/* Nút phụ: viền xanh, nền trắng */
 .btn-outline {
   background: var(--color-surface);
-  border-color: var(--color-border);
-  color: var(--color-text);
+  border-color: rgba(31, 138, 125, 0.45);
+  color: var(--color-primary-dark);
 }
 .btn-outline:hover:not(:disabled) {
+  background: var(--color-primary-tint);
   border-color: var(--color-primary);
   color: var(--color-primary-dark);
 }
@@ -955,8 +1034,8 @@ button {
   color: #965d0e;
 }
 .ui-badge-info {
-  background: var(--color-info-light);
-  color: var(--color-info);
+  background: #e8f0fe;
+  color: #1d4ed8;
 }
 .ui-badge-danger {
   background: var(--color-danger-light);
@@ -1785,82 +1864,179 @@ button {
 }
 
 /* ===== Banner tiêu đề trang (PageHeader) =====
-   Nằm giữa thanh trên cùng và .app-content, trải hết bề rộng vùng nội dung chính.
-   Phần trong căn theo đúng lề của .app-content (max-width 1240px, padding ngang 2rem). */
+   Thẻ bo góc nằm trong thân trang (cùng bề rộng page-container / page-narrow),
+   chiều cao tối thiểu cố định cho mọi trang, nội dung căn giữa theo chiều dọc. */
 .page-banner {
-  background: var(--color-primary);
+  position: relative;
+  overflow: hidden;
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem 1.9rem;
+  margin: 0 0 1.25rem;
+  border-radius: var(--radius-banner);
+  background: linear-gradient(115deg, #1c8276 0%, #23978a 55%, #34a796 100%);
   color: #fff;
+  box-shadow:
+    0 1px 2px rgba(22, 36, 34, 0.06),
+    0 8px 24px rgba(31, 138, 125, 0.16);
 }
 
-.page-banner-inner {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 1.1rem 2rem 1.35rem;
+/* Hai hình tròn mờ trang trí ở góc phải */
+.page-banner::before,
+.page-banner::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.page-banner::before {
+  width: 220px;
+  height: 220px;
+  right: -60px;
+  top: -110px;
+}
+.page-banner::after {
+  width: 150px;
+  height: 150px;
+  right: 110px;
+  bottom: -105px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.page-banner > * {
+  position: relative;
+  z-index: 1;
 }
 
 .page-banner-row {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
 
 .page-banner-text {
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .page-banner .page-eyebrow {
-  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.75);
+  margin-bottom: 0.2rem;
 }
 
 .page-banner .page-title {
+  font-size: 1.32rem;
+  line-height: 1.3;
+  font-weight: 700;
   color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* Mô tả một dòng, dài thì cắt gọn để không làm cao banner */
 .page-banner .page-subtitle {
+  margin-top: 0.2rem;
+  font-size: 0.86rem;
   color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .page-banner-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex: 0 0 auto;
 }
 
-/* Nút hành động trên banner: nền trắng, chữ xanh */
-.page-banner-actions .btn {
-  background: #fff;
-  color: var(--color-primary-dark);
-  border-color: #fff;
-}
-.page-banner-actions .btn:hover:not(:disabled),
-.page-banner-actions .btn:focus-visible {
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
-  border-color: var(--color-primary-light);
-}
-
-/* Nút Quay lại trên banner: chữ trắng */
-.page-banner .back-button {
-  color: rgba(255, 255, 255, 0.9);
-  padding-left: 0.4rem;
-  margin: 0 0 0.5rem -0.4rem;
-}
-.page-banner .back-button:hover:not(:disabled),
-.page-banner .back-button:focus-visible {
-  background: rgba(255, 255, 255, 0.18);
+/* Nút phụ trên banner: nền trắng trong suốt, viền trắng */
+.page-banner-actions .btn:not(.btn-primary-action):not(.btn-primary):not(.btn-accent):not(.btn-danger) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.6);
   color: #fff;
 }
+.page-banner-actions
+  .btn:not(.btn-primary-action):not(.btn-primary):not(.btn-accent):not(.btn-danger):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: #fff;
+}
+/* Nút bật/tắt đang chọn (vd. lọc "Chưa đọc"): nền trắng, chữ xanh */
+.page-banner-actions .btn.btn-teal {
+  background: #fff;
+  border-color: #fff;
+  color: var(--color-primary-dark);
+}
+.page-banner-actions .btn.btn-teal:hover:not(:disabled) {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+.page-banner-actions .btn:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5);
+}
 
-/* Màn hình hẹp: nút hành động xuống dưới tiêu đề */
+/* Chip trạng thái trên banner: viên thuốc gọn, trắng trong suốt */
+.page-banner .ui-badge {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+}
+
+/* Nút Quay lại: nhỏ, viền trắng mờ; nằm bên trái khối chữ để không làm cao banner */
+.page-banner .back-button {
+  flex: 0 0 auto;
+  align-self: center;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  padding: 0.3rem 0.7rem 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  gap: 0.3rem;
+}
+.page-banner .back-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.75);
+}
+.page-banner .back-button:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5);
+}
+
+/* Màn hình hẹp: xếp dọc, vẫn giữ chiều cao tối thiểu */
 @media (max-width: 720px) {
-  .page-banner-inner {
-    padding: 1rem 1.25rem 1.2rem;
-  }
-  .page-banner-row {
+  .page-banner {
     flex-direction: column;
     align-items: flex-start;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 1rem 1.25rem;
+  }
+  .page-banner-row {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+  }
+  .page-banner-text {
+    width: 100%;
+  }
+  .page-banner-actions {
+    justify-content: flex-start;
+  }
+  .page-banner .page-title {
+    white-space: normal;
   }
 }

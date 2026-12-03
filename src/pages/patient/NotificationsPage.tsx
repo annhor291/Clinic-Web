@@ -231,7 +231,14 @@ export function NotificationsPage() {
               >
                 <Card
                   tone={item.read ? "default" : "unread"}
-                  className={isHighlighted ? "info-card-highlighted" : undefined}
+                  className={
+                    [
+                      item.read ? "notice-read" : "",
+                      isHighlighted ? "info-card-highlighted" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ") || undefined
+                  }
                   onClick={() => void handleOpenNotification(item)}
                   ariaLabel={`${item.read ? "" : "Chưa đọc. "}${item.title}`}
                 >

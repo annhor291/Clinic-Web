@@ -321,7 +321,7 @@ export function AdminUsersPage() {
           <>
             <button
               type="button"
-              className="btn btn-teal"
+              className="btn btn-primary-action"
               onClick={() => setCreateOpen(true)}
             >
               <Plus size={17} /> Tạo tài khoản
@@ -547,7 +547,7 @@ export function AdminUsersPage() {
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-teal"
+                  className="btn btn-primary-action"
                   disabled={saving}
                 >
                   {saving ? "Đang tạo..." : "Tạo tài khoản"}

@@ -201,7 +201,7 @@ export function ForgotPasswordPage() {
 
                 <button
                   type="submit"
-                  className="btn btn-teal btn-block"
+                  className="btn btn-primary-action btn-block"
                   style={{ padding: "0.75rem" }}
                   disabled={loading}
                 >

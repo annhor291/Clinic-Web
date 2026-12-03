@@ -155,7 +155,7 @@ export function ResetPasswordPage() {
 
             <button
               type="submit"
-              className="btn btn-teal btn-block"
+              className="btn btn-primary-action btn-block"
               disabled={loading}
             >
               {loading ? "Đang cập nhật..." : "Xác nhận đổi mật khẩu"}

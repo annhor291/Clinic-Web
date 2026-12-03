@@ -181,7 +181,7 @@ export function AdminDoctorsPage() {
         title="Quản lý bác sĩ"
         actions={
           <>
-            <button type="button" className="btn btn-teal" onClick={openCreate}>
+            <button type="button" className="btn btn-primary-action" onClick={openCreate}>
               <Plus size={17} /> Thêm bác sĩ
             </button>
           </>
@@ -459,7 +459,7 @@ export function AdminDoctorsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-teal"
+                  className="btn btn-primary-action"
                   disabled={saving}
                 >
                   {saving ? "Đang lưu..." : "Lưu bác sĩ"}

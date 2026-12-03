@@ -171,7 +171,7 @@ export function AdminNotificationsPage() {
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <button
             type="submit"
-            className="btn btn-teal"
+            className="btn btn-primary-action"
             disabled={sending || isFormInvalid}
           >
             <Send size={16} /> Gửi thông báo

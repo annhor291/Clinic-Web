@@ -254,7 +254,7 @@ export function LoginPage() {
 
             <button
               type="submit"
-              className="btn btn-teal btn-block"
+              className="btn btn-primary-action btn-block"
               style={{ marginTop: "0.5rem", padding: "0.75rem" }}
               disabled={loading}
             >

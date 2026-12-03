@@ -225,7 +225,7 @@ export function DoctorRegistrationsPage() {
           </div>
         </div>
 
-        <button type="submit" className="btn btn-teal" disabled={submitting}>
+        <button type="submit" className="btn btn-primary-action" disabled={submitting}>
           <Send size={16} />
           {submitting ? "Đang gửi..." : "Gửi đăng ký tuần"}
         </button>

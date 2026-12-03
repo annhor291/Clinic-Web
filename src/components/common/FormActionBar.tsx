@@ -32,7 +32,7 @@ export function FormActionBar({
         >
           <X size={16} /> Hủy
         </button>
-        <button type="submit" className="btn btn-teal" disabled={submitting}>
+        <button type="submit" className="btn btn-primary-action" disabled={submitting}>
           <Save size={16} />
           {submitting ? "Đang lưu..." : saveLabel}
         </button>
