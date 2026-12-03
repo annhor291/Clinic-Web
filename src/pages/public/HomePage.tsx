@@ -33,7 +33,7 @@ interface ClinicInfo {
 }
 
 const DEFAULT_CLINIC: ClinicInfo = {
-  name: "Phòng Khám Đa Khoa NUNU Clinic",
+  name: "Phòng Khám Đa Khoa NUNU-Clinic",
   tagline: "Chăm sóc tận tâm — Đặt lịch chủ động, không cần chờ đợi",
   description:
     "Hệ thống phòng khám đa khoa tiêu chuẩn với đội ngũ bác sĩ chuyên khoa giàu kinh nghiệm, quy trình đặt lịch trực tuyến thông minh và thanh toán minh bạch.",
@@ -146,7 +146,7 @@ export function HomePage() {
               <Activity size={20} />
             </span>
             <span className="brand-name">
-              {APP_NAME_LEAD} <span>{APP_NAME_ACCENT}</span>
+              {APP_NAME_LEAD}<span>{APP_NAME_ACCENT}</span>
             </span>
           </Link>
 

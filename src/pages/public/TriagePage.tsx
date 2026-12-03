@@ -313,7 +313,7 @@ export function TriagePage() {
               <Activity size={20} />
             </span>
             <span className="brand-name">
-              {APP_NAME_LEAD} <span>{APP_NAME_ACCENT}</span>
+              {APP_NAME_LEAD}<span>{APP_NAME_ACCENT}</span>
             </span>
           </Link>
 
