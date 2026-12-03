@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   Bell,
@@ -58,6 +58,23 @@ const staffAccountGroup: NavGroup = {
     },
   ],
 };
+
+// Mục menu khớp URL hiện tại: khớp chính xác, hoặc là tiền tố theo từng đoạn
+// (trừ mục `end`). Chọn mục có đường dẫn dài nhất để mỗi lúc chỉ một mục sáng:
+// ở /staff/appointments/new thì "Đặt lịch hộ" sáng, không phải "Quản lý lịch hẹn";
+// còn ở /staff/appointments/12 (không có mục riêng) thì "Quản lý lịch hẹn" vẫn sáng.
+function findActiveNavPath(groups: NavGroup[], pathname: string): string | null {
+  let best: string | null = null;
+  for (const item of groups.flatMap((g) => g.items)) {
+    const matches =
+      pathname === item.to ||
+      (!item.end && pathname.startsWith(`${item.to}/`));
+    if (matches && (best === null || item.to.length > best.length)) {
+      best = item.to;
+    }
+  }
+  return best;
+}
 
 function getMenuByRole(role?: string): NavGroup[] {
   const r = role?.toUpperCase() as UserRole;
@@ -289,6 +306,7 @@ function getMenuByRole(role?: string): NavGroup[] {
 export function MainLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
 
@@ -310,6 +328,7 @@ export function MainLayout() {
     : user?.username || user?.email || "Tài khoản";
 
   const menuGroups = getMenuByRole(user?.role);
+  const activeNavPath = findActiveNavPath(menuGroups, location.pathname);
   const homePath = getHomeRouteByRole(user?.role);
 
   // Gọi /auth/logout để BE thu hồi refresh token (giống trang Cài đặt tài khoản).
@@ -375,18 +394,16 @@ export function MainLayout() {
             <div key={group.title} className="nav-group">
               <div className="nav-group-title">{group.title}</div>
               {group.items.map((item) => (
-                <NavLink
+                <Link
                   key={item.to}
                   to={item.to}
-                  end={item.end}
                   onClick={() => setSidebarOpen(false)}
-                  className={({ isActive }) =>
-                    `nav-link ${isActive ? "active" : ""}`
-                  }
+                  className={`nav-link ${item.to === activeNavPath ? "active" : ""}`}
+                  aria-current={item.to === activeNavPath ? "page" : undefined}
                 >
                   {item.icon}
                   <span>{item.label}</span>
-                </NavLink>
+                </Link>
               ))}
             </div>
           ))}
