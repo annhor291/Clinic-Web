@@ -5,15 +5,7 @@ import {
   useState,
 } from "react";
 import { Link } from "react-router-dom";
-import {
-  Calendar,
-  CalendarPlus,
-  Clock,
-  Eye,
-  Stethoscope,
-  User,
-  Users,
-} from "lucide-react";
+import { Calendar, CalendarPlus, User, Users } from "lucide-react";
 import {
   patientService,
   type AppointmentItem,
@@ -22,18 +14,12 @@ import {
 } from "@/api/patientService";
 import {
   APPOINTMENT_LIST_GROUPS,
-  canRebookAppointment,
-  classifyAppointmentBucket,
   groupAppointmentsForList,
   type AppointmentListGroupKey,
 } from "@/utils/appointmentBucket";
-import { RebookButton } from "@/components/booking/RebookButton";
+import { AppointmentCard } from "@/components/booking/AppointmentCard";
 import { useAuth } from "@/contexts/AuthContext";
 import { extractApiError } from "@/utils/apiError";
-import { PaymentStatusBadge } from "@/components/common/StatusBadge";
-import { formatDoctorName } from "@/utils/doctorName";
-import { formatDateVN } from "@/utils/formatDate";
-import { Card, CardBody, CardHeader } from "@/components/common/Card";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 type StatusFilterValue =
@@ -55,23 +41,6 @@ const STATUS_FILTER_OPTIONS: { label: string; value: StatusFilterValue }[] = [
   { label: "Không đến khám", value: "NO_SHOW" },
 ];
 
-function renderBackendStatusBadge(status?: string) {
-  const normalized = (status || "").toUpperCase();
-  const map: Record<string, { label: string; className: string }> = {
-    PENDING: { label: "Chờ xác nhận", className: "ui-badge ui-badge-warning" },
-    CONFIRMED: { label: "Đã xác nhận", className: "ui-badge ui-badge-teal" },
-    COMPLETED: { label: "Hoàn thành", className: "ui-badge ui-badge-success" },
-    CANCELLED: { label: "Đã hủy", className: "ui-badge ui-badge-danger" },
-    EXPIRED: { label: "Hết hạn", className: "ui-badge" },
-    NO_SHOW: { label: "Không đến khám", className: "ui-badge ui-badge-danger" },
-  };
-  const info = map[normalized] || {
-    label: status ? "Khác" : "Không xác định",
-    className: "ui-badge",
-  };
-  return <span className={info.className}>{info.label}</span>;
-}
-
 const GROUP_PAGE_SIZE = 5;
 
 const INITIAL_GROUP_LIMITS: Record<AppointmentListGroupKey, number> = {
@@ -80,10 +49,6 @@ const INITIAL_GROUP_LIMITS: Record<AppointmentListGroupKey, number> = {
   VISITED: GROUP_PAGE_SIZE,
   CANCELLED_EXPIRED: GROUP_PAGE_SIZE,
 };
-
-function formatDoctorDisplayName(appt: AppointmentItem): string {
-  return formatDoctorName(appt.doctorName, undefined, "Bác sĩ chuyên khoa");
-}
 
 export function AppointmentListPage() {
   const { user } = useAuth();
@@ -199,126 +164,6 @@ export function AppointmentListPage() {
   }, [selectedProfileFilter]);
 
   const selfDisplayName = myProfile?.fullName || user?.username || "Bản thân";
-
-  const renderAppointmentBody = (
-    appt: AppointmentItem,
-    action: { label: string; className: string },
-  ) => (
-    <CardBody>
-      <div
-        style={{
-          fontWeight: 700,
-          fontSize: "1rem",
-          marginBottom: "0.4rem",
-        }}
-      >
-        <Stethoscope size={15} style={{ verticalAlign: "-2px", marginRight: 5 }} />
-        {formatDoctorDisplayName(appt)}
-        {appt.specialtyName ? ` — ${appt.specialtyName}` : ""}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "0.4rem 1rem",
-          fontSize: "0.86rem",
-          color: "var(--color-text-muted)",
-        }}
-      >
-        <span>
-          <Calendar size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />
-          Ngày: <strong>{formatDateVN(appt.appointmentDate)}</strong>
-        </span>
-        <span>
-          <Clock size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />
-          Khung giờ:{" "}
-          <strong>
-            {appt.startTime?.slice(0, 5)} – {appt.endTime?.slice(0, 5)}
-          </strong>
-        </span>
-        {appt.patientName && (
-          <span>
-            <User size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />
-            Bệnh nhân: <strong>{appt.patientName}</strong>
-          </span>
-        )}
-      </div>
-
-      {/* Chỉ nút này dẫn tới chi tiết (tránh bấm nhầm cả thẻ) */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          marginTop: "0.85rem",
-        }}
-      >
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-          {canRebookAppointment(appt, nowMs) && (
-            <RebookButton appointment={appt} />
-          )}
-          <Link to={`/appointments/${appt.id}`} className={action.className}>
-            <Eye size={15} /> {action.label}
-          </Link>
-        </div>
-      </div>
-    </CardBody>
-  );
-
-  const renderAppointmentCard = (appt: AppointmentItem) => {
-    const bucket = classifyAppointmentBucket(appt, nowMs);
-    const code = appt.bookingCode || `#${appt.id}`;
-
-    if (bucket === "PAST_DUE") {
-      return (
-        <Card key={appt.id} hoverable>
-          <CardHeader title={code}>
-            <span className="ui-badge ui-badge-warning">
-              Đã qua giờ hẹn · chờ cập nhật kết quả
-            </span>
-          </CardHeader>
-          {renderAppointmentBody(appt, {
-            label: "Chi tiết phiếu khám",
-            className: "btn btn-outline btn-sm",
-          })}
-        </Card>
-      );
-    }
-
-    if (bucket === "HISTORY") {
-      return (
-        <Card key={appt.id} hoverable>
-          <CardHeader title={code}>
-            {renderBackendStatusBadge(appt.status)}
-            <PaymentStatusBadge appointment={appt} />
-          </CardHeader>
-          {renderAppointmentBody(appt, {
-            label: "Xem chi tiết",
-            className: "btn btn-ghost btn-sm",
-          })}
-        </Card>
-      );
-    }
-
-    // UPCOMING
-    return (
-      <Card key={appt.id} hoverable>
-        <CardHeader title={code}>
-          {renderBackendStatusBadge(appt.status)}
-          <PaymentStatusBadge appointment={appt} />
-          {appt.queueNumber != null && (
-            <span className="ui-badge ui-badge-info">
-              STT: {appt.queueNumber}
-            </span>
-          )}
-        </CardHeader>
-        {renderAppointmentBody(appt, {
-          label: "Chi tiết phiếu khám",
-          className: "btn btn-outline btn-sm",
-        })}
-      </Card>
-    );
-  };
 
   return (
     <PageContainer>
@@ -467,7 +312,9 @@ export function AppointmentListPage() {
                     gap: "0.85rem",
                   }}
                 >
-                  {shown.map((appt) => renderAppointmentCard(appt))}
+                  {shown.map((appt) => (
+                    <AppointmentCard key={appt.id} appt={appt} nowMs={nowMs} />
+                  ))}
                 </div>
                 {(remaining > 0 || limit > GROUP_PAGE_SIZE) && (
                   <div

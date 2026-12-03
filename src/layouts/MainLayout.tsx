@@ -17,7 +17,6 @@ import {
   LogOut,
   Megaphone,
   Menu,
-  Search,
   Settings,
   ShieldAlert,
   Stethoscope,
@@ -29,6 +28,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { authService } from "@/api/authService";
+import { GlobalSearch } from "@/components/common/GlobalSearch";
 import { NotificationBell } from "@/components/common/NotificationBell";
 import { CompleteProfileModal } from "@/components/patient/CompleteProfileModal";
 import { getHomeRouteByRole, getRoleLabel } from "@/utils/apiError";
@@ -437,14 +437,7 @@ export function MainLayout() {
               <Menu size={20} />
             </button>
             {user?.role === "PATIENT" && (
-              <button
-                type="button"
-                className="topbar-search-trigger"
-                onClick={() => navigate("/doctors")}
-              >
-                <Search size={16} />
-                <span>Tìm bác sĩ, chuyên khoa để đặt khám...</span>
-              </button>
+              <GlobalSearch />
             )}
           </div>
 
@@ -453,6 +446,7 @@ export function MainLayout() {
             <button
               type="button"
               className="topbar-profile-pill"
+              title={displayName}
               onClick={() =>
                 navigate(user?.role === "PATIENT" ? "/profile" : homePath)
               }

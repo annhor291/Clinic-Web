@@ -59,7 +59,7 @@
   --shadow-card-lift: 0 12px 24px rgba(0, 0, 0, 0.15);
 
   --sidebar-width: 268px;
-  --topbar-height: 64px;
+  --topbar-height: 70px;
 
   --font-display: "Be Vietnam Pro", sans-serif;
   --font-body: "Be Vietnam Pro", sans-serif;
@@ -287,7 +287,9 @@ button {
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--color-border);
-  padding: 0 1.75rem;
+  /* Lề ngang bằng lề .app-content (2rem) để mép trái ô tìm kiếm thẳng
+     với mép trái banner / thẻ bên dưới */
+  padding: 0 2rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -302,29 +304,196 @@ button {
   align-items: center;
   gap: 0.85rem;
 }
+/* Phần trái (ô tìm kiếm) chiếm hết chỗ trống, cách cụm chuông + tên 1.5rem */
+.topbar-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: 1.5rem;
+}
+.topbar-right {
+  flex-shrink: 0;
+}
 
-.topbar-search-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 1rem;
-  width: 320px;
+/* Ô tìm kiếm trên cùng (components/common/GlobalSearch.tsx) */
+.topbar-search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.topbar-search-icon {
+  position: absolute;
+  left: 1.15rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+.topbar-search-input {
+  width: 100%;
+  height: 50px;
+  padding: 0 2.9rem 0 3.1rem;
   border-radius: 999px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-subtle);
-  color: var(--color-text-muted);
-  font-size: 0.86rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.98rem;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background var(--transition-fast);
 }
-.topbar-search-trigger:hover {
+.topbar-search-input::placeholder {
+  color: var(--color-text-muted);
+}
+.topbar-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+.topbar-search-input:hover {
   border-color: var(--color-primary);
+}
+.topbar-search-input:focus {
+  outline: none;
+  background: var(--color-surface);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(31, 138, 125, 0.15);
+}
+.topbar-search-clear {
+  position: absolute;
+  right: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.topbar-search-clear:hover {
+  background: var(--color-primary-tint);
+  color: var(--color-primary-dark);
+}
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  /* Rộng đúng bằng ô tìm kiếm */
+  width: 100%;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-card);
+  box-shadow: 0 16px 40px rgba(22, 36, 34, 0.14);
+  padding: 0;
+  z-index: 60;
+}
+.search-group {
+  padding-bottom: 0.3rem;
+}
+/* Tiêu đề nhóm: thanh xanh đậm chữ trắng, cùng phong cách đầu thẻ */
+.search-group-label {
+  padding: 0.55rem 1.25rem;
+  margin-bottom: 0.35rem;
+  background: var(--color-primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.search-option {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.6rem 1.25rem;
+  cursor: pointer;
+}
+.search-option.is-active {
+  background: #dcefea;
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+.search-option-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.search-option.is-active .search-option-icon {
+  background: var(--color-primary);
+  color: #fff;
+}
+.search-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.search-option-title,
+.search-option-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-option-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.search-option-sub {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+.search-dropdown-state {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  font-size: 0.92rem;
+  color: var(--color-text-muted);
+}
+.search-dropdown-state .spin {
+  animation: spin 0.8s linear infinite;
+}
+/* Dòng gợi ý cuối: thanh xanh đậm chữ trắng, luôn bám đáy dropdown (bo góc dưới theo dropdown) */
+.search-dropdown-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 0.6rem 1.25rem;
+  background: var(--color-primary);
+  font-size: 0.8rem;
+  color: #fff;
+}
+.search-dropdown-foot kbd {
+  display: inline-block;
+  min-width: 1.3em;
+  padding: 0 0.35em;
+  margin: 0 1px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .topbar-profile-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
   padding: 0.42rem 0.85rem;
   border-radius: 999px;
   border: 1px solid var(--color-border);
@@ -333,6 +502,13 @@ button {
   font-weight: 600;
   color: var(--color-text);
   cursor: pointer;
+}
+
+.topbar-profile-pill > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pill-dot {
@@ -669,16 +845,21 @@ button {
   }
 }
 
+/* Thẻ / lối tắt bấm được: cùng hiệu ứng thẻ danh sách đã chốt (.info-card-hoverable):
+   nổi 5px, viền cam 2.5px (border 1px + vòng 1.5px), bóng nổi */
 .ui-card-hover {
   transition:
-    transform 0.16s ease,
-    box-shadow 0.16s ease,
-    border-color 0.16s ease;
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
-.ui-card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
-  border-color: var(--color-primary);
+.ui-card-hover:hover,
+.ui-card-hover:focus-visible {
+  transform: translateY(-5px);
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 var(--card-hover-ring-width) var(--color-accent),
+    var(--shadow-card-lift);
 }
 
 .grid-2 {
@@ -1453,8 +1634,33 @@ button {
   .mobile-only {
     display: inline-flex;
   }
-  .topbar-search-trigger {
+  .app-topbar {
+    padding: 0 1rem;
+  }
+  .topbar-left {
+    margin-right: 0.6rem;
+  }
+  .topbar-search {
     width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .topbar-search-input {
+    height: 42px;
+    font-size: 0.9rem;
+    padding: 0 2.4rem 0 2.6rem;
+  }
+  .topbar-search-icon {
+    left: 0.9rem;
+  }
+  /* Màn hẹp: dropdown bám hai mép màn hình, không tràn ngang */
+  .search-dropdown {
+    position: fixed;
+    top: calc(var(--topbar-height) - 4px);
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
   }
   .grid-2,
   .grid-3,
@@ -2039,4 +2245,73 @@ button {
   .page-banner .page-title {
     white-space: normal;
   }
+}
+
+/* ===== Trang chủ bệnh nhân (/app) ===== */
+.home-section {
+  margin-bottom: 2rem;
+}
+.home-section:last-child {
+  margin-bottom: 0;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+.section-head h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.section-head-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.section-head-link:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+/* Mọi hàng thẻ cao bằng nhau (kể cả giữa các hàng) */
+.info-card-grid-equal {
+  grid-auto-rows: 1fr;
+}
+/* Thẻ chuyên khoa: mô tả tối đa 2 dòng, thân thẻ cao tối thiểu cố định */
+.specialty-card .info-card-body {
+  min-height: 78px;
+}
+.specialty-card-desc {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.home-quick-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-decoration: none;
+  color: inherit;
+  height: 100%;
+}
+.home-quick-card-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-top: 6px;
+}
+.home-quick-card-sub {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
 }

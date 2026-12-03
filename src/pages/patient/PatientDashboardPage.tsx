@@ -2,16 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  Award,
   Bell,
   CalendarCheck,
   CalendarPlus,
-  Clock,
-  Eye,
   HelpCircle,
-  Hash,
   Stethoscope,
-  User,
   Users,
 } from "lucide-react";
 import axiosClient from "@/api/axiosClient";
@@ -22,13 +17,12 @@ import {
   type SpecialtyItem,
 } from "@/api/patientService";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  AppointmentStatusBadge,
-  PaymentStatusBadge,
-} from "@/components/common/StatusBadge";
+import { AppointmentCard } from "@/components/booking/AppointmentCard";
+import { DoctorCard } from "@/components/booking/DoctorCard";
+import { Card, CardBody, CardHeader } from "@/components/common/Card";
+import { selectUpcomingAppointments } from "@/utils/appointmentBucket";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { formatDoctorName } from "@/utils/doctorName";
-import { formatDateVN } from "@/utils/formatDate";
 import { APP_NAME } from "@/config/brand";
 import { PageContainer } from "@/components/layout/PageLayout";
 
@@ -36,11 +30,35 @@ function formatDoctorDisplayName(doc: DoctorItem): string {
   return formatDoctorName(doc.fullName, doc.title);
 }
 
+// Số lịch "Sắp tới" hiển thị ở trang chủ (đếm vẫn là toàn bộ nhóm Sắp tới)
+const HOME_UPCOMING_LIMIT = 3;
+
+function SectionHead({
+  title,
+  to,
+  linkLabel = "Xem tất cả",
+}: {
+  title: string;
+  to: string;
+  linkLabel?: string;
+}) {
+  return (
+    <div className="section-head">
+      <h2>{title}</h2>
+      <Link to={to} className="section-head-link">
+        {linkLabel} <ArrowRight size={15} />
+      </Link>
+    </div>
+  );
+}
+
 export function PatientDashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
+  // Toàn bộ nhóm "Sắp tới" (cùng quy tắc trang "Lịch hẹn của tôi")
   const [upcoming, setUpcoming] = useState<AppointmentItem[]>([]);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [specialties, setSpecialties] = useState<SpecialtyItem[]>([]);
   const [featuredDoctors, setFeaturedDoctors] = useState<DoctorItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -55,7 +73,8 @@ export function PatientDashboardPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      patientService.getMyAppointments({ size: 20 }).catch(() => []),
+      // Cùng tham số mặc định với trang "Lịch hẹn của tôi" (trang 0, 50 mục)
+      patientService.getMyAppointments().catch(() => []),
       patientService.getSpecialties({ active: true }).catch(() => []),
       patientService.getDoctors({ active: true }).catch(() => []),
       axiosClient
@@ -67,16 +86,9 @@ export function PatientDashboardPage() {
     ])
       .then(([apptRaw, specList, docList, unread]) => {
         if (!active) return;
-        const list: AppointmentItem[] = Array.isArray(apptRaw)
-          ? apptRaw
-          : Array.isArray((apptRaw as { content?: AppointmentItem[] })?.content)
-            ? (apptRaw as { content: AppointmentItem[] }).content
-            : [];
-
-        const activeAppts = list.filter((a) =>
-          ["PENDING", "CONFIRMED"].includes(a.status?.toUpperCase()),
-        );
-        setUpcoming(activeAppts.slice(0, 3));
+        const now = Date.now();
+        setNowMs(now);
+        setUpcoming(selectUpcomingAppointments(apptRaw, now));
         setSpecialties(specList.slice(0, 6));
         setFeaturedDoctors(docList.slice(0, 6));
         setUnreadCount(Number(unread) || 0);
@@ -158,105 +170,49 @@ export function PatientDashboardPage() {
         </div>
       </div>
 
-      {/* Quick Action Cards */}
-      <div className="grid-4" style={{ marginBottom: "1.75rem" }}>
-        <Link
-          to="/doctors"
-          className="ui-card ui-card-hover"
-          style={{ textDecoration: "none", color: "inherit" }}
-        >
-          <Stethoscope
-            size={22}
-            color="var(--color-primary)"
-            style={{ marginBottom: 8 }}
-          />
-          <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>Tìm bác sĩ</div>
-          <div style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
-            Chọn chuyên khoa & khung giờ
+      {/* Lối tắt: nhãn trùng menu bên trái / trang đích */}
+      <div className="grid-4 home-section">
+        <Link to="/doctors" className="ui-card ui-card-hover home-quick-card">
+          <Stethoscope size={22} color="var(--color-primary)" />
+          <div className="home-quick-card-title">Tìm bác sĩ & Đặt lịch</div>
+          <div className="home-quick-card-sub">Chọn chuyên khoa & khung giờ</div>
+        </Link>
+
+        <Link to="/appointments" className="ui-card ui-card-hover home-quick-card">
+          <CalendarCheck size={22} color="var(--color-accent)" />
+          <div className="home-quick-card-title">Lịch hẹn của tôi</div>
+          <div className="home-quick-card-sub">
+            {loading
+              ? "Đang tải…"
+              : upcoming.length > 0
+                ? `Sắp tới: ${upcoming.length} lịch hẹn`
+                : "Chưa có lịch hẹn sắp tới"}
           </div>
         </Link>
 
-        <Link
-          to="/appointments"
-          className="ui-card ui-card-hover"
-          style={{ textDecoration: "none", color: "inherit" }}
-        >
-          <CalendarCheck
-            size={22}
-            color="var(--color-accent)"
-            style={{ marginBottom: 8 }}
-          />
-          <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-            Lịch hẹn ({upcoming.length} sắp tới)
-          </div>
-          <div style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
-            Xem phiếu khám & số thứ tự
-          </div>
+        <Link to="/relatives" className="ui-card ui-card-hover home-quick-card">
+          <Users size={22} color="var(--color-info)" />
+          <div className="home-quick-card-title">Quản lý người thân</div>
+          <div className="home-quick-card-sub">Đặt khám hộ cho gia đình</div>
         </Link>
 
-        <Link
-          to="/relatives"
-          className="ui-card ui-card-hover"
-          style={{ textDecoration: "none", color: "inherit" }}
-        >
-          <Users
-            size={22}
-            color="var(--color-info)"
-            style={{ marginBottom: 8 }}
-          />
-          <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-            Quản lý người thân
-          </div>
-          <div style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
-            Đặt khám hộ cho gia đình
-          </div>
-        </Link>
-
-        <Link
-          to="/notifications"
-          className="ui-card ui-card-hover"
-          style={{ textDecoration: "none", color: "inherit" }}
-        >
-          <Bell
-            size={22}
-            color="var(--color-warning)"
-            style={{ marginBottom: 8 }}
-          />
-          <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-            Thông báo {unreadCount > 0 ? `(${unreadCount} mới)` : ""}
-          </div>
-          <div style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
-            Nhắc lịch & cập nhật trạng thái
+        <Link to="/notifications" className="ui-card ui-card-hover home-quick-card">
+          <Bell size={22} color="var(--color-warning)" />
+          <div className="home-quick-card-title">Hộp thông báo</div>
+          <div className="home-quick-card-sub">
+            {unreadCount > 0
+              ? `${unreadCount} thông báo chưa đọc`
+              : "Nhắc lịch & cập nhật trạng thái"}
           </div>
         </Link>
       </div>
 
-      {/* Upcoming Appointments */}
-      <div style={{ marginBottom: "2rem" }}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "0.85rem",
-          }}
-        >
-          <h2 style={{ fontSize: "1.2rem", margin: 0 }}>Lịch hẹn sắp tới</h2>
-          <Link
-            to="/appointments"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              fontSize: "0.88rem",
-              fontWeight: 600,
-              color: "var(--color-primary)",
-              textDecoration: "none",
-            }}
-          >
-            Xem tất cả <ArrowRight size={15} />
-          </Link>
-        </div>
+      {/* Lịch hẹn sắp tới: đúng nhóm "Sắp tới" của trang Lịch hẹn của tôi */}
+      <section className="home-section">
+        <SectionHead
+          title={loading ? "Lịch hẹn sắp tới" : `Lịch hẹn sắp tới (${upcoming.length})`}
+          to="/appointments"
+        />
 
         {loading ? (
           <div className="ui-card">
@@ -274,276 +230,83 @@ export function PatientDashboardPage() {
               Hãy chọn chuyên khoa hoặc bác sĩ phù hợp để đặt lịch khám ngay hôm
               nay.
             </p>
-            <Link to="/doctors" className="btn btn-teal btn-sm">
+            <Link to="/doctors" className="btn btn-primary btn-sm">
               Đặt lịch ngay
             </Link>
           </div>
         ) : (
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
-          >
-            {upcoming.map((appt) => (
-              <div
-                key={appt.id}
-                className="ui-card ui-card-hover"
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: "1rem",
-                  cursor: "pointer",
-                }}
-                onClick={() => navigate(`/appointments/${appt.id}`)}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      gap: "0.5rem",
-                      marginBottom: 6,
-                    }}
-                  >
-                    <span className="mono-code">
-                      {appt.bookingCode || `#${appt.id}`}
-                    </span>
-                    <AppointmentStatusBadge status={appt.status} />
-                    <PaymentStatusBadge appointment={appt} />
-                    {appt.queueNumber != null && (
-                      <span className="ui-badge ui-badge-info">
-                        <Hash size={12} /> STT: {appt.queueNumber}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontWeight: 700, fontSize: "1rem" }}>
-                    {formatDoctorName(appt.doctorName)}{" "}
-                    {appt.specialtyName ? `• ${appt.specialtyName}` : ""}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "0.85rem",
-                      color: "var(--color-text-muted)",
-                      marginTop: 4,
-                      display: "flex",
-                      gap: "1rem",
-                    }}
-                  >
-                    <span>Ngày: {formatDateVN(appt.appointmentDate)}</span>
-                    <span>
-                      <Clock size={13} style={{ verticalAlign: "-2px" }} />{" "}
-                      {appt.startTime?.slice(0, 5)} –{" "}
-                      {appt.endTime?.slice(0, 5)}
-                    </span>
-                    {appt.patientName && (
-                      <span>
-                        <User size={13} style={{ verticalAlign: "-2px" }} />{" "}
-                        {appt.patientName}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <span className="btn btn-secondary btn-sm">Xem phiếu khám</span>
+          <>
+            <div className="info-card-list">
+              {upcoming.slice(0, HOME_UPCOMING_LIMIT).map((appt) => (
+                <AppointmentCard key={appt.id} appt={appt} nowMs={nowMs} />
+              ))}
+            </div>
+            {upcoming.length > HOME_UPCOMING_LIMIT && (
+              <div style={{ textAlign: "center", marginTop: "0.75rem" }}>
+                <Link to="/appointments" className="btn btn-outline btn-sm">
+                  Xem thêm {upcoming.length - HOME_UPCOMING_LIMIT} lịch hẹn sắp tới
+                </Link>
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
-      </div>
+      </section>
 
-      {/* Specialties Quick Browse */}
+      {/* Chuyên khoa nổi bật: đầu thẻ xanh + mô tả 2 dòng, thẻ cao bằng nhau */}
       {specialties.length > 0 && (
-        <div style={{ marginBottom: "2rem" }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "0.85rem",
-            }}
-          >
-            <h2 style={{ fontSize: "1.2rem", margin: 0 }}>
-              Chuyên khoa nổi bật
-            </h2>
-            <Link
-              to="/specialties"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                fontSize: "0.88rem",
-                fontWeight: 600,
-                color: "var(--color-primary)",
-                textDecoration: "none",
-              }}
-            >
-              Xem tất cả <ArrowRight size={15} />
-            </Link>
-          </div>
-          <div className="grid-3">
-            {specialties.map((sp) => (
-              <div
-                key={sp.id}
-                className="ui-card ui-card-hover"
-                style={{ cursor: "pointer" }}
-                onClick={() => navigate(`/doctors?specialtyId=${sp.id}`)}
-              >
-                <div
-                  style={{ fontWeight: 700, fontSize: "1rem", marginBottom: 4 }}
+        <section className="home-section">
+          <SectionHead title="Chuyên khoa nổi bật" to="/specialties" />
+          <div className="info-card-grid-3 info-card-grid-equal">
+            {specialties.map((sp) => {
+              const desc =
+                sp.description ||
+                "Đặt lịch khám với đội ngũ bác sĩ chuyên khoa giàu kinh nghiệm.";
+              return (
+                <Card
+                  key={sp.id}
+                  className="specialty-card"
+                  onClick={() => navigate(`/doctors?specialtyId=${sp.id}`)}
+                  ariaLabel={`Xem bác sĩ chuyên khoa ${sp.name}`}
                 >
-                  {sp.name}
-                </div>
-                <p style={{ margin: 0, fontSize: "0.84rem" }}>
-                  {sp.description ||
-                    "Đặt lịch khám với đội ngũ bác sĩ chuyên khoa giàu kinh nghiệm."}
-                </p>
-              </div>
-            ))}
+                  <CardHeader
+                    title={sp.name}
+                    leading={<Stethoscope size={17} aria-hidden="true" />}
+                  />
+                  <CardBody>
+                    <p className="specialty-card-desc" title={desc}>
+                      {desc}
+                    </p>
+                  </CardBody>
+                </Card>
+              );
+            })}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Featured Doctors Quick Browse */}
+      {/* Bác sĩ nổi bật: đúng thẻ bác sĩ của trang danh sách bác sĩ */}
       {featuredDoctors.length > 0 && (
-        <div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "0.85rem",
-            }}
-          >
-            <h2 style={{ fontSize: "1.2rem", margin: 0 }}>Bác sĩ nổi bật</h2>
-            <Link
-              to="/doctors/all"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                fontSize: "0.88rem",
-                fontWeight: 600,
-                color: "var(--color-primary)",
-                textDecoration: "none",
-              }}
-            >
-              Xem tất cả <ArrowRight size={15} />
-            </Link>
-          </div>
-          <div className="grid-3">
+        <section className="home-section">
+          <SectionHead title="Bác sĩ nổi bật" to="/doctors/all" />
+          <div className="info-card-grid-3 info-card-grid-equal">
             {featuredDoctors.map((doc) => (
-              <div
+              <DoctorCard
                 key={doc.id}
-                className="ui-card ui-card-hover"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.85rem",
-                      marginBottom: "0.75rem",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 46,
-                        height: 46,
-                        borderRadius: "50%",
-                        background: "var(--color-primary-light)",
-                        color: "var(--color-primary-dark)",
-                        fontWeight: 800,
-                        fontSize: "1.05rem",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                      }}
-                    >
-                      {doc.fullName?.charAt(0) || "B"}
-                    </div>
-                    <div>
-                      <span
-                        className="ui-badge ui-badge-teal"
-                        style={{ marginBottom: 4 }}
-                      >
-                        {doc.specialtyName || "Chuyên khoa"}
-                      </span>
-                      <div style={{ fontWeight: 700, fontSize: "0.98rem" }}>
-                        {formatDoctorDisplayName(doc)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {doc.experienceYears != null && (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.35rem",
-                        fontSize: "0.83rem",
-                        color: "var(--color-text-muted)",
-                        marginBottom: "0.35rem",
-                      }}
-                    >
-                      <Award size={14} color="var(--color-primary)" />
-                      <span>{doc.experienceYears} năm kinh nghiệm</span>
-                    </div>
-                  )}
-
-                  {doc.consultationFee != null && (
-                    <div
-                      style={{ fontSize: "0.85rem", marginBottom: "0.85rem" }}
-                    >
-                      Phí khám:{" "}
-                      <strong style={{ color: "var(--color-primary-dark)" }}>
-                        {doc.consultationFee.toLocaleString("vi-VN")} đ
-                      </strong>
-                    </div>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "0.5rem",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    style={{ flex: "1 1 auto" }}
-                    onClick={() =>
-                      navigate(`/doctors/${doc.id}/detail`, {
-                        state: {
-                          backTo: "/app",
-                          backLabel: "Quay lại trang chủ",
-                        },
-                      })
-                    }
-                  >
-                    <Eye size={15} /> Xem chi tiết
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-teal btn-sm"
-                    style={{ flex: "1 1 auto" }}
-                    onClick={() => setConfirmDoctor(doc)}
-                  >
-                    <CalendarPlus size={15} /> Đặt lịch khám
-                  </button>
-                </div>
-              </div>
+                doctor={doc}
+                displayName={formatDoctorDisplayName(doc)}
+                onViewDetail={() =>
+                  navigate(`/doctors/${doc.id}/detail`, {
+                    state: {
+                      backTo: "/app",
+                      backLabel: "Quay lại trang chủ",
+                    },
+                  })
+                }
+                onBook={() => setConfirmDoctor(doc)}
+              />
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       <ConfirmModal

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search,
   Stethoscope,
@@ -11,6 +11,7 @@ import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { DoctorCard } from "@/components/booking/DoctorCard";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { matchesSearch, normalizeSearchText } from "@/utils/searchText";
 
 function formatDoctorDisplayName(doc: DoctorItem): string {
   return formatDoctorName(doc.fullName, doc.title);
@@ -18,8 +19,15 @@ function formatDoctorDisplayName(doc: DoctorItem): string {
 
 export function AllDoctorsListPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const urlKeyword = searchParams.get("q") || "";
   const [doctors, setDoctors] = useState<DoctorItem[]>([]);
-  const [keyword, setKeyword] = useState("");
+  // Từ khóa ban đầu lấy từ ô tìm kiếm trên cùng (/doctors/all?q=...)
+  const [keyword, setKeyword] = useState(urlKeyword);
+
+  useEffect(() => {
+    setKeyword(urlKeyword);
+  }, [urlKeyword]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedDoctor, setSelectedDoctor] = useState<DoctorItem | null>(null);
@@ -49,12 +57,10 @@ export function AllDoctorsListPage() {
   }, []);
 
   const filteredDoctors = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
+    const q = normalizeSearchText(keyword);
     if (!q) return doctors;
-    return doctors.filter(
-      (doc) =>
-        doc.fullName?.toLowerCase().includes(q) ||
-        doc.specialtyName?.toLowerCase().includes(q),
+    return doctors.filter((doc) =>
+      matchesSearch(q, doc.fullName, doc.specialtyName),
     );
   }, [doctors, keyword]);
 

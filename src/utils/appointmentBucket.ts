@@ -25,10 +25,15 @@ export function parseAppointmentDateTime(
 
   const [year, month, day] = dateParts;
   const timeStr = appointment.startTime || "00:00";
+  // BE (Jackson LocalTime) trả "HH:mm" khi giây = 0, "HH:mm:ss" khi có giây.
+  // Phần thiếu (undefined → NaN) phải về 0, nếu không sẽ ra Invalid Date và
+  // lịch đã qua bị coi là "sắp tới".
   const timeParts = timeStr.split(":").map(Number);
-  const hour = !Number.isNaN(timeParts[0]) ? timeParts[0] : 0;
-  const minute = !Number.isNaN(timeParts[1]) ? timeParts[1] : 0;
-  const second = !Number.isNaN(timeParts[2]) ? timeParts[2] : 0;
+  const part = (v: number | undefined) =>
+    v !== undefined && Number.isFinite(v) ? v : 0;
+  const hour = part(timeParts[0]);
+  const minute = part(timeParts[1]);
+  const second = part(timeParts[2]);
 
   return new Date(year, month - 1, day, hour, minute, second);
 }
@@ -207,6 +212,18 @@ export function groupAppointmentsForList<T extends GroupableAppointment>(
       "desc",
     ),
   };
+}
+
+/**
+ * Lịch THẬT SỰ sắp tới: đúng nhóm "Sắp tới" của trang "Lịch hẹn của tôi"
+ * (PENDING / CONFIRMED, giờ bắt đầu còn ở tương lai hoặc chưa rõ giờ),
+ * sắp theo giờ khám gần nhất trước. Dùng cho trang chủ /app.
+ */
+export function selectUpcomingAppointments<T extends GroupableAppointment>(
+  list: T[],
+  nowMs: number = Date.now(),
+): T[] {
+  return groupAppointmentsForList(list, nowMs).UPCOMING;
 }
 
 /** Nút "Đặt lại": chỉ lịch CANCELLED / EXPIRED có giờ bắt đầu còn ở tương lai. */
