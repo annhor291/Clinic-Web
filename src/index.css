@@ -1,8 +1,8 @@
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap");
 
 :root {
-  /* Nền trang trắng ngà rất nhạt để thẻ trắng nổi lên */
-  --color-bg: #f7f6f2;
+  /* Nền trang: xanh bạc hà rất nhạt, giống bản main/VPS (đã đổi sang #f7f6f2 ở 579de00) */
+  --color-bg: #f4f8f7;
   --color-surface: #ffffff;
   --color-surface-subtle: #f8fbfa;
   --color-primary: #1f8a7d;
