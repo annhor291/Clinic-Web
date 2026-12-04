@@ -11,7 +11,8 @@ import {
   Mail,
 } from "lucide-react";
 import { authService } from "@/api/authService";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth, type User } from "@/contexts/AuthContext";
+import { useToast } from "@/components/common/useToast";
 import { extractApiError, getHomeRouteByRole } from "@/utils/apiError";
 import { FlashBanner, useFlashMessage } from "@/components/common/FlashBanner";
 import { APP_NAME } from "@/config/brand";
@@ -62,7 +63,18 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const redirectAfterLogin = (role: string) => {
+  const toast = useToast();
+
+  const redirectAfterLogin = (loggedIn: User) => {
+    const role = loggedIn.role;
+    // Bệnh nhân chưa có hồ sơ (cùng điều kiện "PATIENT && profileId == null" mà MainLayout/AuthContext
+    // đang dùng): chỉ ngay sau lần đăng nhập này mới đưa thẳng tới trang tạo hồ sơ sẵn có /profile/edit.
+    // Tải lại trang hay chuyển trang sau đó không chuyển hướng lại.
+    if (role?.toUpperCase() === "PATIENT" && loggedIn.profileId == null) {
+      toast.info("Hoàn tất hồ sơ để có thể đặt lịch nhanh chóng");
+      navigate("/profile/edit", { replace: true });
+      return;
+    }
     const target = isRouteAllowedForRole(fromState, role)
       ? fromState!
       : getHomeRouteByRole(role);
@@ -76,7 +88,7 @@ export function LoginPage() {
     try {
       const res = await authService.login({ email: email.trim(), password });
       login(res.token, res.refreshToken, res.user);
-      redirectAfterLogin(res.user.role);
+      redirectAfterLogin(res.user);
     } catch (err) {
       setErrorMsg(extractApiError(err, "Email hoặc mật khẩu không chính xác."));
     } finally {
@@ -300,7 +312,7 @@ export function LoginPage() {
                     cred.credential,
                   );
                   login(res.token, res.refreshToken, res.user);
-                  redirectAfterLogin(res.user.role);
+                  redirectAfterLogin(res.user);
                 } catch (err) {
                   setErrorMsg(
                     extractApiError(err, "Đăng nhập Google thất bại."),

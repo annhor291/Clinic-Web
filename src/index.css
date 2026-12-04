@@ -1474,6 +1474,277 @@ button {
   gap: 0.65rem;
 }
 
+/* ===== Thông báo demo (trang công khai) ===== */
+.demo-notice-backdrop {
+  z-index: 80;
+}
+.demo-notice {
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card-lift);
+  overflow: hidden;
+}
+.demo-notice-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem 1.35rem;
+  background: var(--color-primary);
+  color: #fff;
+  flex-shrink: 0;
+}
+.demo-notice-title {
+  margin: 0;
+  color: #fff;
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+.demo-notice-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1.1rem 1.35rem 1.15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+}
+.demo-notice-body:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.demo-notice-card {
+  margin: 0.55rem 0 0.15rem;
+  padding: 0.6rem 0.8rem;
+  background: #eaf3fc;
+  border: 1px solid #cfe2f6;
+  border-radius: var(--radius-sm);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.9rem;
+  row-gap: 0.3rem;
+  font-size: 0.86rem;
+}
+.demo-notice-card-row {
+  display: contents;
+}
+.demo-notice-card dt {
+  color: #5a7088;
+  white-space: nowrap;
+}
+.demo-notice-card dd {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-weight: 700;
+  color: #1d3f66;
+  white-space: nowrap;
+  user-select: all;
+}
+.demo-notice-nowrap {
+  white-space: nowrap;
+}
+.demo-notice-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--color-text);
+}
+.demo-notice-list a {
+  color: var(--color-primary-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.demo-notice-mail {
+  overflow-wrap: anywhere;
+}
+.demo-notice-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1.35rem;
+  /* Cùng nền xanh lá nhạt mà khối thẻ test dùng trước đây */
+  background: var(--color-primary-light);
+  border-top: 1px solid #cde8e4;
+}
+.demo-notice-accept {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  user-select: none;
+}
+.demo-notice-accept input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+.demo-notice-accept input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.demo-notice-btn:disabled {
+  cursor: not-allowed;
+}
+.demo-notice-btn {
+  min-width: 140px;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .demo-notice-header,
+  .demo-notice-body,
+  .demo-notice-footer {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .demo-notice-footer {
+    justify-content: center;
+  }
+  .demo-notice-accept {
+    width: 100%;
+    justify-content: center;
+  }
+  .demo-notice-btn {
+    width: 100%;
+  }
+}
+
+/* ===== Thanh điều hướng trang công khai ===== */
+.public-nav-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0.9rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.public-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.public-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+/* Màn hình hẹp: thu khoảng cách, nút gọn một dòng, chỉ giữ biểu tượng thương hiệu */
+@media (max-width: 480px) {
+  .public-nav-inner {
+    padding: 0.7rem 1rem;
+    gap: 0.5rem;
+  }
+  .public-nav-actions {
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  .public-nav-actions .btn {
+    padding: 0.5rem 0.7rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 420px) {
+  .public-nav-brand .brand-name {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .public-nav-inner {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  .public-nav-actions {
+    gap: 0.3rem;
+  }
+  .public-nav-actions .btn {
+    padding: 0.45rem 0.55rem;
+  }
+}
+
+/* ===== Chân trang công khai ===== */
+/* Nền xanh đậm tràn hết bề ngang; nội dung trải rộng, chỉ chừa lề 24–32px hai bên */
+.public-footer {
+  width: 100%;
+  background: var(--color-primary-dark);
+  color: #fff;
+}
+.public-footer-inner {
+  padding: 1.25rem clamp(24px, 2.5vw, 32px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  font-size: 0.88rem;
+  color: #fff;
+}
+.public-footer-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.875rem;
+  row-gap: 0.2rem;
+  text-align: left;
+}
+.public-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  justify-content: flex-end;
+}
+.public-footer-links a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 4px;
+}
+.public-footer-links a:hover,
+.public-footer-links a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.public-footer-links a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .public-footer-inner {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  .public-footer-copy {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .public-footer-links {
+    justify-content: center;
+  }
+}
+
 /* ===== Toast ===== */
 .toast-container {
   position: fixed;

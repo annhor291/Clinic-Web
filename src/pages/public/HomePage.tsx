@@ -16,7 +16,8 @@ import {
 import axiosClient from "@/api/axiosClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { getHomeRouteByRole } from "@/utils/apiError";
-import { APP_NAME_ACCENT, APP_NAME_LEAD } from "@/config/brand";
+import { APP_NAME, APP_NAME_ACCENT, APP_NAME_LEAD } from "@/config/brand";
+import { DemoNoticeModal } from "@/components/common/DemoNoticeModal";
 
 interface ClinicInfo {
   name?: string;
@@ -123,25 +124,8 @@ export function HomePage() {
           zIndex: 30,
         }}
       >
-        <div
-          style={{
-            maxWidth: 1180,
-            margin: "0 auto",
-            padding: "0.9rem 1.5rem",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Link
-            to="/"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.65rem",
-              textDecoration: "none",
-            }}
-          >
+        <div className="public-nav-inner">
+          <Link to="/" className="public-nav-brand" aria-label="NUNU-Clinic — trang chủ">
             <span className="brand-icon">
               <Activity size={20} />
             </span>
@@ -150,9 +134,7 @@ export function HomePage() {
             </span>
           </Link>
 
-          <div
-            style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}
-          >
+          <div className="public-nav-actions">
             {token && user ? (
               <button
                 type="button"
@@ -476,6 +458,23 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <footer className="public-footer">
+        <div className="public-footer-inner">
+          <div className="public-footer-copy">
+            <span>
+              © {new Date().getFullYear()} {APP_NAME}. Sản phẩm demo đồ án tốt nghiệp.
+            </span>
+            <span>Design by AnNHD</span>
+          </div>
+          <nav className="public-footer-links" aria-label="Chính sách">
+            <a href="/privacy.html">Chính sách bảo mật</a>
+            <a href="/terms.html">Điều khoản sử dụng</a>
+          </nav>
+        </div>
+      </footer>
+
+      <DemoNoticeModal />
     </div>
   );
 }
