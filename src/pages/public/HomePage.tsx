@@ -328,7 +328,12 @@ export function HomePage() {
                       fontSize: "0.9rem",
                     }}
                   >
-                    {clinic.phone} {clinic.email ? `• ${clinic.email}` : ""}
+                    {clinic.phone && <div>{clinic.phone}</div>}
+                    {clinic.email && (
+                      <div style={{ overflowWrap: "anywhere" }}>
+                        {clinic.email}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

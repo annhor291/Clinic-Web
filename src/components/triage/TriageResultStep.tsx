@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { TriageDoctorDto, TriageResponse } from "@/types/triage";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 interface TriageResultStepProps {
   response: TriageResponse;
@@ -415,7 +416,7 @@ export function TriageResultStep({
                         <span>
                           Phí khám:{" "}
                           <strong style={{ color: "var(--color-primary-dark)" }}>
-                            {Number(doc.consultationFee).toLocaleString("vi-VN")} đ
+                            {formatCurrency(doc.consultationFee)}
                           </strong>
                         </span>
                       )}

@@ -25,6 +25,7 @@ import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDateVN } from "@/utils/formatDate";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 function isBeforeAppointmentStart(
   appointmentDate?: string,
@@ -313,7 +314,7 @@ export function DoctorAppointmentDetailPage() {
                   marginTop: 3,
                 }}
               >
-                {appointment.consultationFee.toLocaleString("vi-VN")} VND
+                {formatCurrency(appointment.consultationFee)}
               </div>
             </div>
           )}

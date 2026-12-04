@@ -7,6 +7,7 @@ import { TransactionStatusBadge } from "@/components/common/StatusBadge";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 export function AdminPaymentsPage() {
   const toast = useToast();
@@ -152,13 +153,13 @@ export function AdminPaymentsPage() {
       render: (p) => (
         <div>
           <div style={{ fontWeight: 700 }}>
-            {(p.amount ?? 0).toLocaleString("vi-VN")} đ
+            {formatCurrency(p.amount)}
           </div>
           {p.refundAmount != null && p.refundAmount > 0 && (
             <div
               style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
             >
-              Hoàn: {p.refundAmount.toLocaleString("vi-VN")} đ
+              Hoàn: {formatCurrency(p.refundAmount)}
             </div>
           )}
         </div>

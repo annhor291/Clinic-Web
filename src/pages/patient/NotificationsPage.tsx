@@ -24,10 +24,15 @@ import {
   notificationService,
   resolveNotificationTargetPath,
   subscribeIncomingNotifications,
+  subscribeUnreadCountSync,
   type NotificationItem,
   type NotificationTypeMeta,
 } from "@/service/notificationRealtime";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+
+// Phân trang thật từ BE: lần đầu 10 mục, mỗi lần "Xem thêm" thêm 5 mục.
+const INITIAL_PAGE_SIZE = 10;
+const LOAD_MORE_SIZE = 5;
 
 function formatDateTime(iso?: string): string {
   if (!iso) return "";
@@ -78,22 +83,114 @@ export function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [markingAll, setMarkingAll] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Tổng số chưa đọc từ BE (cùng nguồn với chuông thông báo); null = chưa lấy được.
+  const [totalUnread, setTotalUnread] = useState<number | null>(null);
+
+  // Vị trí (theo thứ tự của BE) của mục kế tiếp cần tải; dịch theo thông báo
+  // realtime mới và mục bị đánh dấu đọc khi đang lọc "chưa đọc".
+  const serverOffsetRef = useRef(0);
+  // Tăng mỗi lần tải lại danh sách để bỏ kết quả "Xem thêm" đã cũ.
+  const requestSeqRef = useRef(0);
+  const notificationsRef = useRef<NotificationItem[]>([]);
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
+
+  const refreshTotalUnread = useCallback(async () => {
+    try {
+      const count = await notificationService.getUnreadCount();
+      setTotalUnread(Number.isFinite(count) ? Math.max(0, count) : null);
+    } catch {
+      // Giữ giá trị cũ; nút sẽ dựa thêm vào các mục đã tải
+    }
+  }, []);
 
   const loadNotifications = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
+    void refreshTotalUnread();
     setLoading(true);
+    setLoadingMore(false);
     setErrorMsg(null);
     try {
-      const list = await notificationService.getMyNotifications({
-        unreadOnly: filterUnread,
-        size: 50,
-      });
-      setNotifications(list);
+      const { items, totalElements } =
+        await notificationService.getMyNotificationsPage({
+          unreadOnly: filterUnread,
+          page: 0,
+          size: INITIAL_PAGE_SIZE,
+        });
+      if (seq !== requestSeqRef.current) return;
+      serverOffsetRef.current = items.length;
+      setNotifications(items);
+      setHasMore(
+        totalElements != null
+          ? items.length < totalElements
+          : items.length === INITIAL_PAGE_SIZE,
+      );
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
+      setHasMore(false);
       setErrorMsg(extractApiError(err, "Không thể tải danh sách thông báo."));
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) setLoading(false);
     }
-  }, [filterUnread]);
+  }, [filterUnread, refreshTotalUnread]);
+
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    const seq = requestSeqRef.current;
+    setLoadingMore(true);
+    try {
+      const known = new Set(notificationsRef.current.map((n) => n.id));
+      const fresh: NotificationItem[] = [];
+      let offset = serverOffsetRef.current;
+      let more = true;
+      // Đọc theo trang cỡ 5; nếu trang trả về mục đã có (do thông báo mới chèn
+      // lên đầu) thì đọc tiếp trang sau, tối đa 3 lần cho mỗi lần bấm.
+      for (
+        let attempt = 0;
+        attempt < 3 && more && fresh.length < LOAD_MORE_SIZE;
+        attempt++
+      ) {
+        const page = Math.floor(offset / LOAD_MORE_SIZE);
+        const { items, totalElements } =
+          await notificationService.getMyNotificationsPage({
+            unreadOnly: filterUnread,
+            page,
+            size: LOAD_MORE_SIZE,
+          });
+        let consumedAll = true;
+        for (let i = 0; i < items.length; i++) {
+          if (fresh.length >= LOAD_MORE_SIZE) {
+            consumedAll = false;
+            break;
+          }
+          offset = Math.max(offset, page * LOAD_MORE_SIZE + i + 1);
+          if (!known.has(items[i].id)) {
+            known.add(items[i].id);
+            fresh.push(items[i]);
+          }
+        }
+        more =
+          totalElements != null
+            ? offset < totalElements
+            : !consumedAll || items.length === LOAD_MORE_SIZE;
+      }
+      if (seq !== requestSeqRef.current) return;
+      serverOffsetRef.current = offset;
+      setNotifications((prev) => {
+        const ids = new Set(prev.map((n) => n.id));
+        return [...prev, ...fresh.filter((n) => !ids.has(n.id))];
+      });
+      setHasMore(more);
+    } catch (err) {
+      if (seq !== requestSeqRef.current) return;
+      toast.error(extractApiError(err, "Không thể tải thêm thông báo."));
+    } finally {
+      if (seq === requestSeqRef.current) setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     void loadNotifications();
@@ -109,6 +206,13 @@ export function NotificationsPage() {
 
   useEffect(() => {
     return subscribeIncomingNotifications((incoming) => {
+      if (
+        !incoming.id ||
+        !notificationsRef.current.some((x) => x.id === incoming.id)
+      ) {
+        // Mục mới chèn lên đầu danh sách của BE => các trang sau dịch xuống 1.
+        serverOffsetRef.current += 1;
+      }
       setNotifications((prev) => {
         if (incoming.id && prev.some((x) => x.id === incoming.id)) {
           return prev;
@@ -116,6 +220,29 @@ export function NotificationsPage() {
         return [incoming, ...prev];
       });
     });
+  }, []);
+
+  // Đồng bộ tổng chưa đọc giống chuông: +1 khi có thông báo mới chưa đọc,
+  // nhận delta/exact khi đánh dấu đọc ở trang này hoặc ở chuông.
+  useEffect(() => {
+    const unsubscribeIncoming = subscribeIncomingNotifications((incoming) => {
+      if (!incoming.read) {
+        setTotalUnread((prev) => (prev == null ? prev : prev + 1));
+      }
+    });
+    const unsubscribeSync = subscribeUnreadCountSync(({ delta, exact }) => {
+      if (typeof exact === "number") {
+        setTotalUnread(Math.max(0, exact));
+      } else if (typeof delta === "number") {
+        setTotalUnread((prev) =>
+          prev == null ? prev : Math.max(0, prev + delta),
+        );
+      }
+    });
+    return () => {
+      unsubscribeIncoming();
+      unsubscribeSync();
+    };
   }, []);
 
   const handleOpenNotification = async (item: NotificationItem) => {
@@ -126,6 +253,10 @@ export function NotificationsPage() {
           prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)),
         );
         emitUnreadCountSync({ delta: -1 });
+        if (filterUnread) {
+          // Mục vừa đọc rời khỏi danh sách "chưa đọc" của BE => trang sau dịch lên 1.
+          serverOffsetRef.current = Math.max(0, serverOffsetRef.current - 1);
+        }
       } catch {
         // Vẫn điều hướng ngay cả khi đánh dấu đọc lỗi mạng tạm thời
       }
@@ -141,9 +272,10 @@ export function NotificationsPage() {
     setMarkingAll(true);
     try {
       await notificationService.markAllAsRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
       emitUnreadCountSync({ exact: 0 });
       toast.success("Đã đánh dấu tất cả thông báo là đã đọc.");
+      // Tải lại từ đầu (10 mục) để danh sách khớp trạng thái mới của BE.
+      await loadNotifications();
     } catch (err) {
       toast.error(extractApiError(err, "Thao tác thất bại."));
     } finally {
@@ -151,7 +283,9 @@ export function NotificationsPage() {
     }
   };
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const loadedUnreadCount = notifications.filter((n) => !n.read).length;
+  // Dựa trên tổng chưa đọc của BE, không chỉ các mục đã tải (có thể nằm ngoài 10 mục đầu).
+  const showMarkAllRead = (totalUnread ?? 0) > 0 || loadedUnreadCount > 0;
 
   return (
     <PageContainer size="narrow">
@@ -170,7 +304,7 @@ export function NotificationsPage() {
                 {filterUnread ? "Đang lọc: Chưa đọc" : "Chỉ xem chưa đọc"}
               </button>
 
-              {unreadCount > 0 && (
+              {showMarkAllRead && (
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"
@@ -307,6 +441,20 @@ export function NotificationsPage() {
               </div>
             );
           })}
+
+          {hasMore && (
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={loadingMore}
+                aria-busy={loadingMore}
+                onClick={() => void handleLoadMore()}
+              >
+                {loadingMore ? "Đang tải..." : "Xem thêm"}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </PageContainer>

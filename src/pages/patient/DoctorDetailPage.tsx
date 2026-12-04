@@ -12,6 +12,7 @@ import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { APP_NAME } from "@/config/brand";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 interface DoctorNavLocationState {
   backTo?: string;
@@ -318,7 +319,7 @@ export function DoctorDetailPage() {
                   }}
                 >
                   {doctor.consultationFee != null
-                    ? `${doctor.consultationFee.toLocaleString("vi-VN")} đ`
+                    ? formatCurrency(doctor.consultationFee)
                     : "Liên hệ phòng khám"}
                 </div>
               </div>

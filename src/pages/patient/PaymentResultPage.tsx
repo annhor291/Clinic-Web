@@ -15,6 +15,7 @@ import {
 } from "@/api/patientService";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer } from "@/components/layout/PageLayout";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 export function PaymentResultPage() {
   const [searchParams] = useSearchParams();
@@ -197,7 +198,7 @@ export function PaymentResultPage() {
                   <div>
                     Số tiền:{" "}
                     <strong>
-                      {paymentInfo.amount.toLocaleString("vi-VN")} VND
+                      {formatCurrency(paymentInfo.amount)}
                     </strong>
                   </div>
                 )}

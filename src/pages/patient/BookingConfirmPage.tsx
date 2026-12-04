@@ -31,6 +31,7 @@ import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
 import { PageContainer } from "@/components/layout/PageLayout";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 interface BookingLocationState {
   doctor?: DoctorItem;
@@ -478,7 +479,7 @@ export function BookingConfirmPage() {
               }}
             >
               {doctor.consultationFee != null
-                ? `${doctor.consultationFee.toLocaleString("vi-VN")} đ`
+                ? formatCurrency(doctor.consultationFee)
                 : "Thanh toán tại phòng khám"}
             </div>
           </div>

@@ -1,6 +1,7 @@
 import { Award, CalendarPlus, Eye } from "lucide-react";
 import type { DoctorItem } from "@/api/patientService";
 import { Card, CardBody, CardHeader } from "@/components/common/Card";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 // Thẻ bác sĩ dùng ở /doctors và /doctors/all. Chỉ hiển thị; hành vi nút do trang truyền vào.
 export function DoctorCard({
@@ -57,7 +58,7 @@ export function DoctorCard({
             Phí khám:{" "}
             <strong style={{ color: "var(--color-primary-dark)" }}>
               {doctor.consultationFee != null
-                ? `${doctor.consultationFee.toLocaleString("vi-VN")} đ`
+                ? formatCurrency(doctor.consultationFee)
                 : "Liên hệ phòng khám"}
             </strong>
           </div>

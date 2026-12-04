@@ -249,6 +249,31 @@ export const notificationService = {
     return unwrapList<NotificationItem>(res.data).map(normalizeNotification);
   },
 
+  // Phân trang thật từ BE (GET /notifications?page&size trả PagedModel:
+  // { content, page: { totalElements, ... } }), mới nhất trước.
+  async getMyNotificationsPage(params: {
+    unreadOnly?: boolean;
+    page: number;
+    size: number;
+  }): Promise<{ items: NotificationItem[]; totalElements: number | null }> {
+    const res = await axiosClient.get("/notifications", {
+      params: {
+        page: params.page,
+        size: params.size,
+        ...(params.unreadOnly ? { unreadOnly: true } : {}),
+      },
+    });
+    const data = unwrapData<{
+      page?: { totalElements?: number };
+      totalElements?: number;
+    } | null>(res.data);
+    const total = data?.page?.totalElements ?? data?.totalElements;
+    return {
+      items: unwrapList<NotificationItem>(res.data).map(normalizeNotification),
+      totalElements: typeof total === "number" ? total : null,
+    };
+  },
+
   async getUnreadCount(): Promise<number> {
     const res = await axiosClient.get("/notifications/unread-count");
     const data = unwrapData<number | { count?: number; unreadCount?: number }>(

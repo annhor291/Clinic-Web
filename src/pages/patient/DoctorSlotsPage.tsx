@@ -24,6 +24,7 @@ import {
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 function getTodayISO(): string {
   const now = new Date();
@@ -196,7 +197,7 @@ export function DoctorSlotsPage() {
                   ? `${doctor.experienceYears} năm kinh nghiệm`
                   : "Bác sĩ chuyên khoa"}
                 {doctor.consultationFee != null
-                  ? ` • Phí khám: ${doctor.consultationFee.toLocaleString("vi-VN")} đ`
+                  ? ` • Phí khám: ${formatCurrency(doctor.consultationFee)}`
                   : ""}
               </p>
             </div>

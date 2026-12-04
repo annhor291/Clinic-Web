@@ -37,10 +37,7 @@ import { formatDateVN } from "@/utils/formatDate";
 import { subscribeIncomingNotifications } from "@/service/notificationRealtime";
 import { RebookButton } from "@/components/booking/RebookButton";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
-
-function formatVnd(amount: number): string {
-  return `${amount.toLocaleString("vi-VN")} VND`;
-}
+import { formatCurrency } from "@/utils/formatCurrency";
 
 function renderBackendStatusBadge(status?: string) {
   const normalized = (status || "").toUpperCase();
@@ -748,7 +745,7 @@ export function AppointmentDetailPage() {
                   marginTop: 3,
                 }}
               >
-                {formatVnd(appointment.consultationFee)}
+                {formatCurrency(appointment.consultationFee)}
               </div>
             </div>
           )}
@@ -869,7 +866,7 @@ export function AppointmentDetailPage() {
               Phí khám bệnh với bác sĩ{" "}
               {appointment.doctorName || "Bác sĩ chuyên khoa"}:{" "}
               <span style={{ color: "var(--color-primary-dark)" }}>
-                {formatVnd(feeAmount)}
+                {formatCurrency(feeAmount)}
               </span>
             </div>
 

@@ -14,6 +14,7 @@ import {
 } from "@/api/adminService";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 interface BreakdownItem {
   label: string;
@@ -231,7 +232,7 @@ export function AdminDashboardPage() {
           >
             {loading
               ? "..."
-              : `${(overview.revenueMonth ?? 0).toLocaleString("vi-VN")} đ`}
+              : formatCurrency(overview.revenueMonth)}
           </div>
         </div>
       </div>
@@ -381,7 +382,7 @@ export function AdminDashboardPage() {
                 return (
                   <div
                     key={`${m.year}-${m.month}`}
-                    title={`Tháng ${m.month}/${m.year}: ${rev.toLocaleString("vi-VN")} đ (${m.totalAppointments} lượt)`}
+                    title={`Tháng ${m.month}/${m.year}: ${formatCurrency(rev)} (${m.totalAppointments} lượt)`}
                     style={{
                       display: "flex",
                       flexDirection: "column",

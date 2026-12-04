@@ -20,6 +20,7 @@ import {
   formatDoctorName,
 } from "@/utils/doctorName";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 export function AdminDoctorsPage() {
   const toast = useToast();
@@ -232,7 +233,7 @@ export function AdminDoctorsPage() {
                       </td>
                       <td>{d.experienceYears ?? 0} năm</td>
                       <td>
-                        {(d.consultationFee ?? 0).toLocaleString("vi-VN")} đ
+                        {formatCurrency(d.consultationFee)}
                       </td>
                       <td>
                         <span
