@@ -1,5 +1,24 @@
 import axiosClient from "./axiosClient";
 
+// GET /time-slots/available/summary: bác sĩ còn khung trống theo từng ngày
+export interface AvailableDoctorSummary {
+  doctorId: number;
+  doctorName: string;
+  /** Có thể không có (BE hiện chưa trả) — khi đó lấy danh hiệu từ danh sách bác sĩ */
+  doctorTitle?: string | null;
+  specialtyId?: number | null;
+  specialtyName?: string | null;
+  availableCount: number;
+  /** "HH:mm" */
+  firstAvailableTime?: string | null;
+}
+
+export interface AvailableDaySummary {
+  /** "YYYY-MM-DD" */
+  date: string;
+  doctors: AvailableDoctorSummary[];
+}
+
 export interface SpecialtyItem {
   id: number;
   name: string;
@@ -315,6 +334,23 @@ export const patientService = {
   async getDoctorById(id: number | string): Promise<DoctorItem> {
     const res = await axiosClient.get(`/doctors/${id}`);
     return unwrapData<DoctorItem>(res.data);
+  },
+
+  // Tối đa 14 ngày, startDate không trước hôm nay (BE trả 400 nếu sai)
+  async getAvailableSummary(
+    startDate: string,
+    endDate: string,
+    specialtyId?: number,
+  ): Promise<AvailableDaySummary[]> {
+    const res = await axiosClient.get("/time-slots/available/summary", {
+      params: {
+        startDate,
+        endDate,
+        ...(specialtyId != null ? { specialtyId } : {}),
+      },
+    });
+    const data = unwrapData<unknown>(res.data);
+    return Array.isArray(data) ? (data as AvailableDaySummary[]) : [];
   },
 
   async getTimeSlots(

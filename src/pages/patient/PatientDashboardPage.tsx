@@ -19,6 +19,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { AppointmentCard } from "@/components/booking/AppointmentCard";
 import { DoctorCard } from "@/components/booking/DoctorCard";
+import { WeekAvailabilityGrid } from "@/components/booking/WeekAvailabilityGrid";
 import { Card, CardBody, CardHeader } from "@/components/common/Card";
 import { selectUpcomingAppointments } from "@/utils/appointmentBucket";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
@@ -61,6 +62,12 @@ export function PatientDashboardPage() {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [specialties, setSpecialties] = useState<SpecialtyItem[]>([]);
   const [featuredDoctors, setFeaturedDoctors] = useState<DoctorItem[]>([]);
+  // Dùng cho khung "Lịch trống 7 ngày tới": toàn bộ chuyên khoa (bộ lọc) và
+  // danh hiệu bác sĩ theo id (API tổng hợp có thể không trả danh hiệu)
+  const [allSpecialties, setAllSpecialties] = useState<SpecialtyItem[]>([]);
+  const [doctorTitles, setDoctorTitles] = useState<
+    Record<number, string | undefined>
+  >({});
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [confirmDoctor, setConfirmDoctor] = useState<DoctorItem | null>(null);
@@ -91,6 +98,10 @@ export function PatientDashboardPage() {
         setUpcoming(selectUpcomingAppointments(apptRaw, now));
         setSpecialties(specList.slice(0, 6));
         setFeaturedDoctors(docList.slice(0, 6));
+        setAllSpecialties(specList);
+        setDoctorTitles(
+          Object.fromEntries(docList.map((d) => [d.id, d.title])),
+        );
         setUnreadCount(Number(unread) || 0);
       })
       .finally(() => {
@@ -223,17 +234,40 @@ export function PatientDashboardPage() {
             <div className="skeleton-line" style={{ width: "75%" }} />
           </div>
         ) : upcoming.length === 0 ? (
-          <div className="ui-card state-box" style={{ padding: "2rem 1rem" }}>
-            <CalendarCheck size={32} />
-            <h4>Bạn chưa có lịch hẹn sắp tới</h4>
-            <p>
-              Hãy chọn chuyên khoa hoặc bác sĩ phù hợp để đặt lịch khám ngay hôm
-              nay.
-            </p>
-            <Link to="/doctors" className="btn btn-primary btn-sm">
-              Đặt lịch ngay
-            </Link>
-          </div>
+          <WeekAvailabilityGrid
+            specialties={allSpecialties}
+            doctorTitles={doctorTitles}
+            renderError={(retry) => (
+              // Lỗi / 400: quay về trạng thái rỗng cũ, kèm nút Thử lại
+              <div className="ui-card state-box" style={{ padding: "2rem 1rem" }}>
+                <CalendarCheck size={32} />
+                <h4>Bạn chưa có lịch hẹn sắp tới</h4>
+                <p>
+                  Hãy chọn chuyên khoa hoặc bác sĩ phù hợp để đặt lịch khám ngay
+                  hôm nay.
+                </p>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.5rem",
+                    flexWrap: "wrap",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Link to="/doctors" className="btn btn-primary btn-sm">
+                    Đặt lịch ngay
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={retry}
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              </div>
+            )}
+          />
         ) : (
           <>
             <div className="info-card-list">

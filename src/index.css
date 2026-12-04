@@ -2826,3 +2826,193 @@ button {
   color: var(--color-primary-dark);
   font-weight: 600;
 }
+
+/* ===== Lịch trống 7 ngày tới (components/booking/WeekAvailabilityGrid.tsx) ===== */
+.week-avail-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.week-avail-sub {
+  margin: 0;
+  flex: 1 1 260px;
+  font-size: 0.9rem;
+  color: var(--color-text-strong);
+}
+.week-avail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.week-avail-select {
+  width: auto;
+  min-width: 200px;
+  max-width: 100%;
+}
+.week-avail-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+.week-avail-empty p {
+  margin: 0;
+  color: var(--color-text-strong);
+}
+.week-grid-scroll {
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.week-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-border-soft);
+  border-radius: 12px;
+  background: var(--color-surface-subtle);
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+.week-col-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--color-border-soft);
+  background: var(--color-surface);
+}
+.week-col-weekday {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-subtle);
+}
+.week-col-date {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--color-text-strong);
+}
+.week-col.is-today {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+.week-col.is-today .week-col-head {
+  background: var(--color-primary);
+}
+.week-col.is-today .week-col-weekday,
+.week-col.is-today .week-col-date {
+  color: #ffffff;
+}
+.week-col-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.5rem;
+  flex: 1;
+}
+.week-col-empty {
+  padding: 0.75rem 0.25rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--color-text-subtle);
+}
+.week-doc {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  text-decoration: none;
+  color: var(--color-text-strong);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.week-doc:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 2px 8px rgba(242, 116, 75, 0.18);
+}
+.week-doc:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.week-doc-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.week-doc-spec {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-size: 0.7rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.week-doc-meta {
+  font-size: 0.74rem;
+  color: var(--color-text-subtle);
+}
+.week-more-btn {
+  align-self: flex-start;
+  padding: 0.2rem 0.5rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.week-more-btn:hover {
+  background: var(--color-primary-tint);
+  text-decoration: underline;
+}
+.week-more-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+/* Màn vừa: cuộn ngang mượt, mỗi cột tối thiểu 160px */
+@media (max-width: 1100px) {
+  .week-grid {
+    grid-template-columns: repeat(7, minmax(160px, 1fr));
+  }
+}
+/* Màn hẹp: danh sách dọc theo ngày */
+@media (max-width: 640px) {
+  .week-grid {
+    grid-template-columns: 1fr;
+  }
+  .week-col-head {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .week-avail-select {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+}
