@@ -13,6 +13,7 @@ import { ErrorPage } from "@/pages/ErrorPage";
 
 // Patient Pages (PAT-01 -> PAT-12)
 import { PatientDashboardPage } from "@/pages/patient/PatientDashboardPage";
+import { SupportPage } from "@/pages/patient/SupportPage";
 import { PatientProfilePage } from "@/pages/patient/PatientProfilePage";
 import { RelativesPage } from "@/pages/patient/RelativesPage";
 import { SpecialtyListPage } from "@/pages/patient/SpecialtyListPage";
@@ -88,6 +89,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={["PATIENT"]} />}>
         <Route element={<MainLayout />}>
           <Route path="/app" element={<PatientDashboardPage />} />
+          <Route path="/app/support" element={<SupportPage />} />
           <Route path="/profile" element={<PatientProfilePage />} />
           <Route path="/profile/edit" element={<PatientProfileEditPage />} />
           <Route path="/relatives" element={<RelativesPage />} />

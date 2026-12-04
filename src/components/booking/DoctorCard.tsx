@@ -44,7 +44,7 @@ export function DoctorCard({
               display: "flex",
               alignItems: "center",
               gap: "0.4rem",
-              color: "var(--color-text-muted)",
+              color: "var(--color-text-strong)",
             }}
           >
             <Award size={15} color="var(--color-primary)" />

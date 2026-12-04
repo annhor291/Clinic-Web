@@ -437,7 +437,7 @@ export function BookingConfirmPage() {
               {formatDoctorDisplayName(doctor)}
             </div>
             <div
-              style={{ fontSize: "0.82rem", color: "var(--color-text-muted)" }}
+              style={{ fontSize: "0.82rem", color: "var(--color-text-strong)" }}
             >
               {doctor.specialtyName}
             </div>

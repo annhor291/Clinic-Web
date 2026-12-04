@@ -673,7 +673,7 @@ export function AppointmentDetailPage() {
               <div
                 style={{
                   fontSize: "0.83rem",
-                  color: "var(--color-text-muted)",
+                  color: "var(--color-text-strong)",
                 }}
               >
                 Chuyên khoa: {appointment.specialtyName}
@@ -811,7 +811,7 @@ export function AppointmentDetailPage() {
             style={{
               margin: "1rem 0 0",
               fontSize: "0.84rem",
-              color: "var(--color-text-muted)",
+              color: "var(--color-text-strong)",
             }}
           >
             <CreditCard size={13} /> Bạn có thể thanh toán trước sau khi phòng
@@ -874,7 +874,7 @@ export function AppointmentDetailPage() {
               style={{
                 margin: "0 0 0.85rem",
                 fontSize: "0.84rem",
-                color: "var(--color-text-muted)",
+                color: "var(--color-text-strong)",
                 lineHeight: 1.5,
               }}
             >
@@ -953,7 +953,7 @@ export function AppointmentDetailPage() {
                 style={{
                   flexBasis: "100%",
                   fontSize: "0.8rem",
-                  color: "var(--color-text-muted)",
+                  color: "var(--color-text-strong)",
                 }}
               >
                 Lịch hẹn đã đến giờ khám, không thể hủy.
@@ -965,7 +965,7 @@ export function AppointmentDetailPage() {
                 style={{
                   flexBasis: "100%",
                   fontSize: "0.8rem",
-                  color: "var(--color-text-muted)",
+                  color: "var(--color-text-strong)",
                 }}
               >
                 Đã quá thời hạn đổi lịch: lịch đã xác nhận chỉ có thể đổi trước
@@ -1000,7 +1000,7 @@ export function AppointmentDetailPage() {
               paddingTop: "1rem",
               borderTop: "1px solid var(--color-border)",
               fontSize: "0.85rem",
-              color: "var(--color-text-muted)",
+              color: "var(--color-text-strong)",
             }}
           >
             Lịch hẹn đã đến giờ khám, không thể hủy.
@@ -1082,7 +1082,7 @@ export function AppointmentDetailPage() {
               style={{
                 margin: "3px 0 0",
                 fontSize: "0.84rem",
-                color: "var(--color-text-muted)",
+                color: "var(--color-text-strong)",
               }}
             >
               Các khung giờ cùng chuyên khoa còn chỗ trong những ngày gần nhất
@@ -1144,7 +1144,7 @@ export function AppointmentDetailPage() {
                       <div
                         style={{
                           fontSize: "0.8rem",
-                          color: "var(--color-text-muted)",
+                          color: "var(--color-text-strong)",
                         }}
                       >
                         {sg.specialtyName}

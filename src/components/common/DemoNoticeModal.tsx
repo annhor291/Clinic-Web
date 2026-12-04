@@ -1,22 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Info } from "lucide-react";
+import {
+  DEMO_CONTACT_EMAIL as CONTACT_EMAIL,
+  DEMO_CONTACT_PHONE as CONTACT_PHONE,
+  VNPAY_TEST_CARD as TEST_CARD,
+} from "@/config/demo";
 
 // Thông báo demo hiện mỗi lần tải / tải lại trang (F5, mở lại tab).
 // Không lưu cờ vào bộ nhớ trình duyệt (không sessionStorage/localStorage/cookie): chỉ dùng biến cấp module
 // trong bộ nhớ. Sau khi bấm "Tôi đã hiểu" hoặc nhấn Esc, chuyển trang bằng điều hướng nội bộ
 // (ví dụ /login rồi quay lại /) trong cùng lần tải sẽ không hiện lại; tải lại trang thì biến bị xoá và hiện lại.
 // Phải tích "Tôi đã đọc và chấp nhận tuân thủ" thì mới đóng được (nút hoặc Esc); mỗi lần hiện, ô tích bắt đầu ở trạng thái chưa tích.
-const CONTACT_EMAIL = "annhd29012003@gmail.com";
-const CONTACT_PHONE = "0792937031";
-// Thẻ test công khai của VNPay sandbox (không phải thẻ thật)
-const TEST_CARD: [string, string][] = [
-  ["Ngân hàng", "NCB"],
-  ["Số thẻ", "9704198526191432198"],
-  ["Tên chủ thẻ", "NGUYEN VAN A"],
-  ["Ngày phát hành", "07/15"],
-  ["Mật khẩu OTP", "123456"],
-];
 let acknowledgedThisLoad = false;
 
 const FOCUSABLE =

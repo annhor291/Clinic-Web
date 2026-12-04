@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Activity,
   ArrowRight,
   CalendarCheck,
   Clock,
@@ -13,77 +11,17 @@ import {
   ShieldCheck,
   Stethoscope,
 } from "lucide-react";
-import axiosClient from "@/api/axiosClient";
+import { DEFAULT_CLINIC, useClinicInfo } from "@/api/clinicService";
 import { useAuth } from "@/contexts/AuthContext";
 import { getHomeRouteByRole } from "@/utils/apiError";
-import { APP_NAME, APP_NAME_ACCENT, APP_NAME_LEAD } from "@/config/brand";
+import { APP_NAME } from "@/config/brand";
+import { Logo } from "@/components/common/Logo";
 import { DemoNoticeModal } from "@/components/common/DemoNoticeModal";
-
-interface ClinicInfo {
-  name?: string;
-  tagline?: string;
-  description?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  // Giờ làm việc lấy từ BE (GET /clinic -> openingHours); không có giá trị dự phòng
-  openingHours?: string;
-  latitude?: number;
-  longitude?: number;
-  mapEmbedUrl?: string;
-}
-
-const DEFAULT_CLINIC: ClinicInfo = {
-  name: "Phòng Khám Đa Khoa NUNU-Clinic",
-  tagline: "Chăm sóc tận tâm — Đặt lịch chủ động, không cần chờ đợi",
-  description:
-    "Hệ thống phòng khám đa khoa tiêu chuẩn với đội ngũ bác sĩ chuyên khoa giàu kinh nghiệm, quy trình đặt lịch trực tuyến thông minh và thanh toán minh bạch.",
-  address: "120 Nguyễn Văn Nghi, Phường 7, Quận Gò Vấp, TP. Hồ Chí Minh",
-  phone: "1900 6868",
-};
-
-function fixUtf8Mojibake(str?: string): string | undefined {
-  if (!str) return str;
-  if (!/[ÃÄá»]/.test(str)) return str;
-  try {
-    const bytes = new Uint8Array([...str].map((ch) => ch.charCodeAt(0) & 0xff));
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return str;
-  }
-}
 
 export function HomePage() {
   const { user, token } = useAuth();
   const navigate = useNavigate();
-  const [clinic, setClinic] = useState<ClinicInfo>(DEFAULT_CLINIC);
-
-  useEffect(() => {
-    let active = true;
-    axiosClient
-      .get("/clinic")
-      .then((res) => {
-        if (!active) return;
-        const payload = res.data?.data ?? res.data;
-        if (payload && typeof payload === "object") {
-          setClinic((prev) => ({
-            ...prev,
-            ...payload,
-            name: fixUtf8Mojibake(payload.name) ?? prev.name,
-            address: fixUtf8Mojibake(payload.address) ?? prev.address,
-            description:
-              fixUtf8Mojibake(payload.description) ?? prev.description,
-            openingHours: fixUtf8Mojibake(payload.openingHours),
-          }));
-        }
-      })
-      .catch(() => {
-        // Dùng thông tin mặc định nếu endpoint chưa sẵn sàng
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const clinic = useClinicInfo();
 
   const handleBookNow = () => {
     if (token && user) {
@@ -125,13 +63,8 @@ export function HomePage() {
         }}
       >
         <div className="public-nav-inner">
-          <Link to="/" className="public-nav-brand" aria-label="NUNU-Clinic — trang chủ">
-            <span className="brand-icon">
-              <Activity size={20} />
-            </span>
-            <span className="brand-name">
-              {APP_NAME_LEAD}<span>{APP_NAME_ACCENT}</span>
-            </span>
+          <Link to="/" className="public-nav-brand" title="Trang chủ">
+            <Logo variant="light" height={42} />
           </Link>
 
           <div className="public-nav-actions">

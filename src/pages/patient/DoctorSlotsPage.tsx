@@ -190,7 +190,7 @@ export function DoctorSlotsPage() {
                 style={{
                   margin: 0,
                   fontSize: "0.9rem",
-                  color: "var(--color-text-muted)",
+                  color: "var(--color-text-strong)",
                 }}
               >
                 {doctor.experienceYears != null
@@ -226,7 +226,7 @@ export function DoctorSlotsPage() {
               style={{
                 margin: "2px 0 0",
                 fontSize: "0.85rem",
-                color: "var(--color-text-muted)",
+                color: "var(--color-text-strong)",
               }}
             >
               Bấm chọn một khung giờ còn trống bên dưới rồi nhấn Tiến hành đặt
@@ -278,7 +278,7 @@ export function DoctorSlotsPage() {
                 alignItems: "center",
                 gap: "0.5rem",
                 fontSize: "0.82rem",
-                color: "var(--color-text-muted)",
+                color: "var(--color-text-strong)",
               }}
             >
               <AlertCircle size={15} />

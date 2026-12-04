@@ -12,6 +12,7 @@ import { formatDoctorName } from "@/utils/doctorName";
 import { DoctorCard } from "@/components/booking/DoctorCard";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 import { matchesSearch, normalizeSearchText } from "@/utils/searchText";
+import { DATE_SEARCH_HINT, parseDateQuery } from "@/utils/dateQuery";
 
 function formatDoctorDisplayName(doc: DoctorItem): string {
   return formatDoctorName(doc.fullName, doc.title);
@@ -120,7 +121,11 @@ export function AllDoctorsListPage() {
         <div className="ui-card state-box">
           <Stethoscope size={36} />
           <h3>Không tìm thấy bác sĩ phù hợp</h3>
-          <p>Thử nhập từ khoá khác hoặc đặt lại bộ lọc tìm kiếm.</p>
+          {parseDateQuery(keyword) ? (
+            <p>{DATE_SEARCH_HINT}</p>
+          ) : (
+            <p>Thử nhập từ khoá khác hoặc đặt lại bộ lọc tìm kiếm.</p>
+          )}
           {keyword && (
             <button
               type="button"

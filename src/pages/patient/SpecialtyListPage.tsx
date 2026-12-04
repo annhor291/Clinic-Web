@@ -149,7 +149,7 @@ export function SpecialtyListPage() {
                   style={{
                     margin: 0,
                     fontSize: "0.86rem",
-                    color: "var(--color-text-muted)",
+                    color: "var(--color-text-strong)",
                     marginBottom: "1rem",
                   }}
                 >

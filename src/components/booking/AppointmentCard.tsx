@@ -64,7 +64,7 @@ function AppointmentCardBody({
           flexWrap: "wrap",
           gap: "0.4rem 1rem",
           fontSize: "0.86rem",
-          color: "var(--color-text-muted)",
+          color: "var(--color-text-strong)",
         }}
       >
         <span>

@@ -24,6 +24,9 @@
   --card-hover-ring-width: 1.5px;
   --color-text: #162422;
   --color-text-muted: #5d6f6a;
+  /* Chữ nội dung chính trong thẻ (gần đen) và chú thích phụ trong thẻ (xám đậm) */
+  --color-text-strong: #1a1a1a;
+  --color-text-subtle: #4b5563;
   --color-border: #dce8e5;
 
   --color-danger: #d64545;
@@ -114,8 +117,10 @@ button {
 
 .app-sidebar {
   width: var(--sidebar-width);
-  background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
+  /* Nền xanh đậm ở mép trái, nhạt dần sang phải */
+  background: linear-gradient(90deg, #0f4a43 0%, #238478 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
   display: flex;
   flex-direction: column;
   position: fixed;
@@ -126,90 +131,53 @@ button {
   transition: transform 0.22s ease;
 }
 
+/* Focus bàn phím trong sidebar: viền trắng nổi trên nền tối */
+.app-sidebar :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .sidebar-brand-row {
   height: var(--topbar-height);
-  padding: 0 1.25rem;
+  /* Lề trái = lề .sidebar-nav (0.85rem) + lề trong .nav-link (0.75rem),
+     để logo thẳng hàng với icon các mục menu */
+  padding: 0 1.25rem 0 1.6rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--color-border);
+  gap: 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.brand-logo-btn {
+/* Ảnh logo dùng chung (components/common/Logo.tsx): giữ tỉ lệ, không méo */
+.app-logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+/* Khối logo sidebar: nút bọc ảnh logo bản dark */
+.sidebar-logo {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
+  min-width: 0;
+  max-width: 100%;
   background: none;
   border: none;
+  border-radius: var(--radius-sm);
   padding: 0;
   cursor: pointer;
 }
 
-.brand-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(
-    135deg,
-    var(--color-primary),
-    var(--color-primary-dark)
-  );
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Nút đóng menu (ngăn kéo trên màn hẹp) */
+.app-sidebar .icon-btn {
+  color: #ffffff;
 }
-
-.brand-name {
-  font-weight: 800;
-  font-size: 1.2rem;
-  color: var(--color-text);
-}
-
-.brand-name span {
-  color: var(--color-primary);
-}
-
-.sidebar-user-card {
-  margin: 1rem 1rem 0.5rem;
-  padding: 0.75rem;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
-  border: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.user-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.user-meta {
-  min-width: 0;
-}
-
-.user-name {
-  font-size: 0.88rem;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user-role-tag {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-primary);
+.app-sidebar .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 .sidebar-nav {
@@ -227,7 +195,8 @@ button {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-text-muted);
+  /* Trắng mờ; 0.78 để chữ nhỏ vẫn đạt tương phản >= 4.5:1 trên nền gradient */
+  color: rgba(255, 255, 255, 0.78);
   padding: 0 0.65rem;
   margin-bottom: 0.4rem;
 }
@@ -239,7 +208,7 @@ button {
   width: 100%;
   padding: 0.62rem 0.75rem;
   border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
+  color: #ffffff;
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 500;
@@ -251,27 +220,56 @@ button {
 }
 
 .nav-link:hover {
-  background: var(--color-surface-subtle);
-  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
 }
 
-.nav-link.active {
-  background: var(--color-primary-light);
+/* Mục đang chọn: nền trắng, chữ xanh đậm, vạch nhấn cam bên trái */
+.nav-link.active,
+.nav-link.active:hover {
+  background: #ffffff;
   color: var(--color-primary-dark);
   font-weight: 700;
+  box-shadow:
+    inset 4px 0 0 var(--color-accent),
+    0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.nav-link.active svg {
+  color: var(--color-primary);
 }
 
+/* Lề ngang bằng .sidebar-nav (0.85rem) để nút thẳng với các mục menu */
 .sidebar-footer {
   padding: 0.85rem;
-  border-top: 1px solid var(--color-border);
 }
 
-.logout-btn {
-  color: var(--color-danger);
+/* Nút đăng xuất: nút đỏ bo góc, rộng gần hết sidebar, icon + chữ căn giữa */
+.nav-link.logout-btn {
+  justify-content: center;
+  height: 46px;
+  margin-bottom: 0;
+  padding: 0 1rem;
+  border-radius: 12px;
+  /* Đỏ #cc0000, chữ trắng: #fff trên #cc0000 5.89:1, hover #b30000 7.20:1, active #990000 8.92:1 */
+  background: #cc0000;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
-.logout-btn:hover {
-  background: var(--color-danger-light);
-  color: var(--color-danger);
+.nav-link.logout-btn:hover {
+  background: #b30000;
+  color: #ffffff;
+}
+.nav-link.logout-btn:active {
+  background: #990000;
+  color: #ffffff;
+}
+/* Focus bàn phím: viền trắng + vòng đen bên trong, rõ trên cả nền xanh và nền đỏ */
+.nav-link.logout-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: inset 0 0 0 2px #111111;
 }
 
 .app-main-wrap {
@@ -308,7 +306,7 @@ button {
 .topbar-left {
   flex: 1 1 auto;
   min-width: 0;
-  margin-right: 1.5rem;
+  margin-right: 1.5rem; /* ~24px trước cụm [chuông][thẻ người dùng] */
 }
 .topbar-right {
   flex-shrink: 0;
@@ -319,6 +317,9 @@ button {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
+  /* Ô tìm kiếm giãn theo chiều ngang, tối đa 1100px */
+  min-width: 260px;
+  max-width: 1100px;
 }
 .topbar-search-icon {
   position: absolute;
@@ -461,6 +462,23 @@ button {
   font-size: 0.92rem;
   color: var(--color-text-muted);
 }
+/* Từ khóa là ngày nhưng không có kết quả: tiêu đề + câu hướng dẫn */
+.search-dropdown-date-empty {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  color: var(--color-text-subtle);
+}
+.search-dropdown-date-empty strong {
+  color: var(--color-text-strong);
+}
+/* Dòng hướng dẫn nhỏ khi từ khóa là ngày (có kết quả lịch hẹn) */
+.search-dropdown-hint {
+  padding: 0.55rem 1.25rem;
+  border-top: 1px solid var(--color-border-soft);
+  font-size: 0.8rem;
+  color: var(--color-text-subtle);
+}
 .search-dropdown-state .spin {
   animation: spin 0.8s linear infinite;
 }
@@ -488,34 +506,64 @@ button {
   background: rgba(255, 255, 255, 0.2);
 }
 
-.topbar-profile-pill {
+/* Thẻ người dùng trên thanh trên (avatar + tên + vai trò), cao bằng nút chuông */
+.topbar-user-card {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0.42rem 0.85rem;
+  gap: 12px;
+  height: 56px;
+  min-width: 240px;
+  max-width: 300px;
+  padding: 6px 24px 6px 6px;
   border-radius: 999px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  font-size: 0.85rem;
-  font-weight: 600;
   color: var(--color-text);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
-
-.topbar-profile-pill > span:last-child {
+.topbar-user-card:hover {
+  border-color: var(--color-primary);
+}
+.topbar-user-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.topbar-user-card .user-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-size: 1.15rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.topbar-user-card .user-meta {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  line-height: 1.25;
+}
+.topbar-user-card .user-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-
-.pill-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-primary);
+.topbar-user-card .user-role-tag {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-primary);
+  white-space: nowrap;
 }
 
 .app-content {
@@ -577,6 +625,21 @@ button {
    Header xanh đậm (cùng màu nút .btn-teal) chữ trắng + body trắng.
    Chỉ thẻ trong danh sách (.info-card-hoverable: có onClick hoặc prop hoverable)
    mới nổi + viền cam khi hover/focus; thẻ đơn lẻ (trang xem, chi tiết, form) tĩnh. */
+/* Chữ trong thẻ: nội dung chính gần đen; chữ đang dùng màu muted (nhãn, chú thích
+   phụ) được làm đậm lên #4b5563. --color-text-secondary chưa định nghĩa ở :root
+   nên trong thẻ gán bằng màu nội dung chính. Header thẻ, badge, nút tự đặt màu riêng. */
+.ui-card,
+.info-card {
+  color: var(--color-text-strong);
+  --color-text-muted: var(--color-text-subtle);
+  --color-text-secondary: var(--color-text-strong);
+}
+/* Nút trong thẻ giữ màu chữ cũ */
+.ui-card .btn,
+.info-card .btn {
+  --color-text-muted: #5d6f6a;
+}
+
 .info-card {
   background: var(--color-surface);
   border: var(--card-border-width) solid var(--color-border-soft);
@@ -1369,36 +1432,78 @@ button {
 }
 
 /* ===== Notification Bell ===== */
+/* Nút chuông ở header: tròn 46px, nền xanh #2a9d8f, chuông trắng (3.3:1) */
 .bell-btn {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
   border-radius: 50%;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
+  border: none;
+  background: #2a9d8f;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  box-shadow: 0 2px 6px rgba(42, 157, 143, 0.3);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
-.bell-btn:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+.bell-btn:hover,
+.bell-btn.is-open {
+  background: #33b3a3;
+  color: #ffffff;
+}
+.bell-btn:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
+/* Chân hộp thông báo nhanh: xanh nhạt trung bình (sáng hơn header #1f8a7d) */
+.bell-dropdown-footer {
+  background: #c6ebe4;
+  border-top: 1px solid #b5e2d9;
+  /* Hộp cha có overflow: hidden + bo góc nên góc dưới khớp, không lòi nền trắng */
+}
+.bell-dropdown-footer a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+.bell-dropdown-footer a:hover {
+  background: #b5e2d9;
+  text-decoration: underline;
+}
+.bell-dropdown-footer a:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: -3px;
+}
+
+/* Số đếm chưa đọc: đỏ, viền trắng 2px, ở góc trên phải nút chuông */
 .bell-badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 18px;
-  height: 18px;
+  top: -3px;
+  right: -3px;
+  min-width: 20px;
+  height: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--color-accent);
+  background: #dc2626;
   color: #fff;
-  font-size: 0.68rem;
-  font-weight: 700;
+  box-shadow: 0 0 0 2px #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1665,9 +1770,15 @@ button {
     white-space: nowrap;
   }
 }
+/* Màn hẹp: thu nhỏ logo (ảnh đã gồm chữ) để đủ chỗ cho nút */
+@media (max-width: 640px) {
+  .public-nav-brand .app-logo {
+    height: 36px;
+  }
+}
 @media (max-width: 420px) {
-  .public-nav-brand .brand-name {
-    display: none;
+  .public-nav-brand .app-logo {
+    height: 30px;
   }
 }
 @media (max-width: 380px) {
@@ -1939,6 +2050,38 @@ button {
   .grid-3,
   .grid-4 {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Màn trung bình (còn sidebar cố định): thu hẹp thẻ để ô tìm kiếm đủ 260px */
+@media (max-width: 1100px) {
+  .topbar-user-card {
+    min-width: 0;
+    max-width: 220px;
+  }
+}
+
+/* Màn hẹp: ô tìm kiếm được co dưới 260px; thẻ người dùng chỉ còn avatar */
+@media (max-width: 720px) {
+  .topbar-search {
+    min-width: 0;
+  }
+  .topbar-right {
+    gap: 0.5rem;
+  }
+  .bell-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .topbar-user-card {
+    width: 56px;
+    min-width: 0;
+    max-width: none;
+    padding: 6px;
+    justify-content: center;
+  }
+  .topbar-user-card .user-meta {
+    display: none;
   }
 }
 
@@ -2562,9 +2705,11 @@ button {
 }
 .specialty-card-desc {
   margin: 0;
-  font-size: 0.86rem;
+  /* +1.5px so với cỡ cũ (0.86rem); luôn giữ chỗ đủ 2 dòng để các thẻ cao đều */
+  font-size: calc(0.86rem + 1.5px);
   line-height: 1.5;
-  color: var(--color-text-muted);
+  min-height: 3em;
+  color: var(--color-text-strong);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -2586,5 +2731,98 @@ button {
 }
 .home-quick-card-sub {
   font-size: 0.8rem;
-  color: var(--color-text-muted);
+  color: var(--color-text-strong);
+}
+
+/* ===== Trang Hỗ trợ & liên hệ (pages/patient/SupportPage.tsx) ===== */
+.support-grid {
+  align-items: stretch;
+}
+.support-grid > .info-card {
+  height: 100%;
+}
+.support-contact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.support-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.support-contact-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.support-contact-text {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.support-contact-label {
+  font-size: 0.78rem;
+  color: var(--color-text-subtle);
+}
+.support-contact-value {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+.support-contact-action {
+  flex-shrink: 0;
+}
+.support-link {
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+.support-link:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+.support-text {
+  margin: 0 0 0.75rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--color-text-strong);
+}
+.support-muted {
+  color: var(--color-text-subtle);
+}
+.support-bullets,
+.support-steps {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--color-text-strong);
+}
+.support-bullets li,
+.support-steps li {
+  margin-bottom: 0.3rem;
+}
+.support-test-card {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.support-footnote {
+  margin: 1.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-subtle);
+}
+.support-footnote a {
+  color: var(--color-primary-dark);
+  font-weight: 600;
 }

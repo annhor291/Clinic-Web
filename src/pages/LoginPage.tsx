@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import {
-  Activity,
   AlertCircle,
   ArrowLeft,
   Eye,
@@ -16,6 +15,7 @@ import { useToast } from "@/components/common/useToast";
 import { extractApiError, getHomeRouteByRole } from "@/utils/apiError";
 import { FlashBanner, useFlashMessage } from "@/components/common/FlashBanner";
 import { APP_NAME } from "@/config/brand";
+import { Logo } from "@/components/common/Logo";
 
 function isRouteAllowedForRole(
   path: string | undefined,
@@ -111,7 +111,7 @@ export function LoginPage() {
             fontSize: "1.25rem",
           }}
         >
-          <Activity size={24} /> {APP_NAME}
+          <Logo variant="dark" height={42} />
         </Link>
 
         <div style={{ maxWidth: 440 }}>

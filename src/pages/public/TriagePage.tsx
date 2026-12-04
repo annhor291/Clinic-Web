@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Activity, AlertCircle, ArrowLeft, Home, RotateCw } from "lucide-react";
+import { AlertCircle, ArrowLeft, Home, RotateCw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { patientService, type PatientProfile } from "@/api/patientService";
 import { triageService } from "@/api/triageService";
@@ -15,7 +15,7 @@ import type {
   TriageRequest,
   TriageResponse,
 } from "@/types/triage";
-import { APP_NAME_ACCENT, APP_NAME_LEAD } from "@/config/brand";
+import { Logo } from "@/components/common/Logo";
 
 type TriagePhase =
   | "LOADING_PROFILES"
@@ -309,12 +309,7 @@ export function TriagePage() {
               textDecoration: "none",
             }}
           >
-            <span className="brand-icon">
-              <Activity size={20} />
-            </span>
-            <span className="brand-name">
-              {APP_NAME_LEAD}<span>{APP_NAME_ACCENT}</span>
-            </span>
+            <Logo variant="light" height={42} />
           </Link>
 
           <Link to={homeUrl} className="btn btn-ghost btn-sm">

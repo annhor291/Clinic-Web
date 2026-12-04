@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity,
   Bell,
   Building2,
   CalendarCheck,
@@ -14,6 +13,7 @@ import {
   Home,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   Megaphone,
   Menu,
@@ -33,7 +33,7 @@ import { NotificationBell } from "@/components/common/NotificationBell";
 import { CompleteProfileModal } from "@/components/patient/CompleteProfileModal";
 import { getHomeRouteByRole, getRoleLabel } from "@/utils/apiError";
 import type { UserRole } from "@/types/common";
-import { APP_NAME_ACCENT, APP_NAME_LEAD } from "@/config/brand";
+import { Logo } from "@/components/common/Logo";
 
 interface NavItem {
   to: string;
@@ -124,6 +124,16 @@ function getMenuByRole(role?: string): NavGroup[] {
             to: "/account",
             label: "Tài khoản & Bảo mật",
             icon: <Settings size={18} />,
+          },
+        ],
+      },
+      {
+        title: "Hỗ trợ",
+        items: [
+          {
+            to: "/app/support",
+            label: "Hỗ trợ & liên hệ",
+            icon: <LifeBuoy size={18} />,
           },
         ],
       },
@@ -361,35 +371,23 @@ export function MainLayout() {
       {/* Sidebar */}
       <aside className={`app-sidebar ${sidebarOpen ? "open" : ""}`}>
         <div className="sidebar-brand-row">
+          {/* Logo bản dark (chữ sáng) trên nền sidebar xanh đậm */}
           <button
             type="button"
-            className="brand-logo-btn"
+            className="sidebar-logo"
             onClick={() => navigate(homePath)}
+            title="Về trang chủ"
           >
-            <span className="brand-icon">
-              <Activity size={20} />
-            </span>
-            <span className="brand-name">
-              {APP_NAME_LEAD}<span>{APP_NAME_ACCENT}</span>
-            </span>
+            <Logo variant="dark" height={42} />
           </button>
           <button
             type="button"
             className="icon-btn mobile-only"
             onClick={() => setSidebarOpen(false)}
+            aria-label="Đóng menu"
           >
             <X size={20} />
           </button>
-        </div>
-
-        <div className="sidebar-user-card">
-          <div className="user-avatar">
-            {displayName.charAt(0).toUpperCase()}
-          </div>
-          <div className="user-meta">
-            <div className="user-name">{displayName}</div>
-            <div className="user-role-tag">{getRoleLabel(user?.role)}</div>
-          </div>
         </div>
 
         <nav className="sidebar-nav">
@@ -445,14 +443,21 @@ export function MainLayout() {
             <NotificationBell />
             <button
               type="button"
-              className="topbar-profile-pill"
-              title={displayName}
+              className="topbar-user-card"
+              title={`${displayName} - ${getRoleLabel(user?.role)}`}
               onClick={() =>
                 navigate(user?.role === "PATIENT" ? "/profile" : homePath)
               }
             >
-              <span className="pill-dot" />
-              <span>{displayName}</span>
+              <span className="user-avatar" aria-hidden="true">
+                {displayName.charAt(0).toUpperCase()}
+              </span>
+              <span className="user-meta">
+                <span className="user-name">{displayName}</span>
+                <span className="user-role-tag">
+                  {getRoleLabel(user?.role)}
+                </span>
+              </span>
             </button>
           </div>
         </header>

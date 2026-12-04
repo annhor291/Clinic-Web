@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import {
-  Activity,
   AlertCircle,
   ArrowLeft,
   Eye,
@@ -14,6 +13,7 @@ import {
 import { authService } from "@/api/authService";
 import { extractApiError } from "@/utils/apiError";
 import { APP_NAME } from "@/config/brand";
+import { Logo } from "@/components/common/Logo";
 
 interface FieldErrors {
   email?: string;
@@ -111,7 +111,7 @@ export function RegisterPage() {
             fontSize: "1.25rem",
           }}
         >
-          <Activity size={24} /> {APP_NAME}
+          <Logo variant="dark" height={42} />
         </Link>
 
         <div style={{ maxWidth: 440 }}>

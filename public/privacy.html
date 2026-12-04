@@ -8,7 +8,8 @@
       name="description"
       content="Chính sách bảo mật của NUNU-Clinic, hệ thống đặt lịch khám trực tuyến."
     />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/nunu-clinic-icon.png" />
     <style>
       :root {
         --color-bg: #f7f6f2;
@@ -88,24 +89,12 @@
         color: var(--color-text);
         text-decoration: none;
       }
-      /* Logo giống sidebar của web: ô vuông teal + icon nhịp tim */
-      .brand-icon {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-        background: linear-gradient(
-          135deg,
-          var(--color-primary),
-          var(--color-primary-dark)
-        );
-        color: #fff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-      }
-      .brand-name span {
-        color: var(--color-primary);
+      /* Ảnh logo bản light (nền sáng), giữ tỉ lệ */
+      .brand-logo {
+        display: block;
+        height: 40px;
+        width: auto;
+        max-width: 100%;
       }
       .btn {
         display: inline-flex;
@@ -294,23 +283,14 @@
   <body>
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="/" aria-label="NUNU-Clinic - Trang chủ"
-          ><span class="brand-icon" aria-hidden="true"
-            ><svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path
-                d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"
-              /></svg></span
-          ><span class="brand-name">NUNU-<span>Clinic</span></span></a
-        >
+        <a class="brand" href="/" title="Trang chủ"
+          ><img
+            class="brand-logo"
+            src="/nunu-clinic-logo-light.png"
+            alt="NUNU Clinic"
+            width="204"
+            height="40"
+        /></a>
         <a class="btn btn-outline" href="/">Về trang chủ</a>
       </div>
     </header>

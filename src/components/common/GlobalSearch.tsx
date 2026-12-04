@@ -31,6 +31,12 @@ import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
 import { matchesSearch, normalizeSearchText } from "@/utils/searchText";
 import {
+  DATE_SEARCH_HINT,
+  matchesDateQuery,
+  parseDateQuery,
+  type DateQuery,
+} from "@/utils/dateQuery";
+import {
   APPOINTMENT_LIST_GROUPS,
   groupAppointmentsForList,
 } from "@/utils/appointmentBucket";
@@ -59,6 +65,12 @@ type SearchResult = {
 };
 
 type SearchGroup = { key: string; label: string; items: SearchResult[] };
+
+function formatDateQueryLabel(d: DateQuery): string {
+  const dd = String(d.day).padStart(2, "0");
+  const mm = String(d.month).padStart(2, "0");
+  return d.year != null ? `${dd}/${mm}/${d.year}` : `${dd}/${mm}`;
+}
 
 export function GlobalSearch() {
   const navigate = useNavigate();
@@ -109,6 +121,10 @@ export function GlobalSearch() {
     return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
 
+  // Từ khóa là một ngày hợp lệ (vd 6/12, 06/12/2026, 2026-12-06) thì lịch hẹn
+  // khớp theo ngày/tháng(/năm) chính xác thay vì "chứa chuỗi"
+  const dateQuery = useMemo(() => parseDateQuery(debounced), [debounced]);
+
   const groups = useMemo<SearchGroup[]>(() => {
     const q = normalizeSearchText(debounced);
     if (!q || !data) return [];
@@ -142,15 +158,25 @@ export function GlobalSearch() {
     );
     const appointmentItems = orderedAppointments
       .filter((a) =>
-        matchesSearch(
-          q,
-          a.bookingCode,
-          a.id != null ? `#${a.id}` : null,
-          a.doctorName,
-          a.specialtyName,
-          a.appointmentDate,
-          formatDateVN(a.appointmentDate, ""),
-        ),
+        dateQuery
+          ? // Ngày: so sánh số ngày/tháng(/năm), không so chuỗi con trên trường ngày
+            matchesDateQuery(dateQuery, a.appointmentDate) ||
+            matchesSearch(
+              q,
+              a.bookingCode,
+              a.id != null ? `#${a.id}` : null,
+              a.doctorName,
+              a.specialtyName,
+            )
+          : matchesSearch(
+              q,
+              a.bookingCode,
+              a.id != null ? `#${a.id}` : null,
+              a.doctorName,
+              a.specialtyName,
+              a.appointmentDate,
+              formatDateVN(a.appointmentDate, ""),
+            ),
       )
       .slice(0, MAX_PER_GROUP)
       .map<SearchResult>((a) => ({
@@ -199,7 +225,7 @@ export function GlobalSearch() {
       { key: "appointments", label: "Lịch hẹn của tôi", items: appointmentItems },
       { key: "profiles", label: "Hồ sơ", items: profileItems },
     ].filter((g) => g.items.length > 0);
-  }, [debounced, data]);
+  }, [debounced, data, dateQuery]);
 
   const flatResults = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
@@ -273,7 +299,7 @@ export function GlobalSearch() {
         ref={inputRef}
         type="search"
         className="topbar-search-input"
-        placeholder="Tìm bác sĩ, chuyên khoa để đặt khám..."
+        placeholder="Tìm bác sĩ, chuyên khoa, lịch hẹn..."
         value={query}
         role="combobox"
         aria-label="Tìm bác sĩ, chuyên khoa, lịch hẹn, hồ sơ"
@@ -317,7 +343,15 @@ export function GlobalSearch() {
               <Loader2 size={16} className="spin" /> Đang tải dữ liệu…
             </div>
           ) : groups.length === 0 ? (
-            pendingDebounce ? null : (
+            pendingDebounce ? null : dateQuery ? (
+              <div className="search-dropdown-state search-dropdown-date-empty">
+                <strong>
+                  Không có lịch hẹn nào của bạn vào ngày{" "}
+                  {formatDateQueryLabel(dateQuery)}.
+                </strong>
+                <span>{DATE_SEARCH_HINT}</span>
+              </div>
+            ) : (
               <div className="search-dropdown-state">
                 Không tìm thấy kết quả cho “{query.trim()}”
               </div>
@@ -355,6 +389,9 @@ export function GlobalSearch() {
                 })}
               </div>
             ))
+          )}
+          {dateQuery && !pendingDebounce && groups.length > 0 && (
+            <div className="search-dropdown-hint">{DATE_SEARCH_HINT}</div>
           )}
           <div className="search-dropdown-foot">
             Nhấn <kbd>Enter</kbd> để tìm bác sĩ theo “{query.trim()}” ·{" "}

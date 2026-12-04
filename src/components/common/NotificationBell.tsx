@@ -199,41 +199,11 @@ export function NotificationBell() {
         }
         aria-label="Thông báo"
         aria-expanded={open}
-        style={{
-          position: "relative",
-          width: 38,
-          height: 38,
-          borderRadius: "999px",
-          border: "1px solid var(--color-border)",
-          background: open ? "var(--color-surface-subtle)" : "#ffffff",
-          color: "var(--color-text)",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "pointer",
-          transition: "background 0.15s ease, border-color 0.15s ease",
-        }}
+        className={`bell-btn${open ? " is-open" : ""}`}
       >
-        <Bell size={18} />
+        <Bell size={21} />
         {unreadCount > 0 && (
-          <span
-            style={{
-              position: "absolute",
-              top: -4,
-              right: -4,
-              minWidth: 18,
-              height: 18,
-              padding: "0 4px",
-              borderRadius: 999,
-              background: "#dc2626",
-              color: "#ffffff",
-              fontSize: "0.68rem",
-              fontWeight: 800,
-              lineHeight: "18px",
-              textAlign: "center",
-              boxShadow: "0 0 0 2px #ffffff",
-            }}
-          >
+          <span className="bell-badge">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -428,27 +398,8 @@ export function NotificationBell() {
             )}
           </div>
 
-          <div
-            style={{
-              padding: "0.55rem 0.9rem",
-              borderTop: "1px solid var(--color-border)",
-              background: "var(--color-surface-subtle)",
-              textAlign: "center",
-            }}
-          >
-            <Link
-              to="/notifications"
-              onClick={() => setOpen(false)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                fontSize: "0.82rem",
-                fontWeight: 700,
-                color: "var(--color-primary-dark)",
-                textDecoration: "none",
-              }}
-            >
+          <div className="bell-dropdown-footer">
+            <Link to="/notifications" onClick={() => setOpen(false)}>
               Xem tất cả thông báo
               <ExternalLink size={13} />
             </Link>

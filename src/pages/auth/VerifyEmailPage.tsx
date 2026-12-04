@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  Activity,
   ArrowRight,
   CheckCircle2,
   RotateCcw,
@@ -10,6 +9,7 @@ import {
 import { authService } from "@/api/authService";
 import { extractApiError } from "@/utils/apiError";
 import { APP_NAME } from "@/config/brand";
+import { Logo } from "@/components/common/Logo";
 
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
@@ -65,7 +65,7 @@ export function VerifyEmailPage() {
             fontSize: "1.25rem",
           }}
         >
-          <Activity size={24} /> {APP_NAME}
+          <Logo variant="dark" height={42} />
         </Link>
 
         <div style={{ maxWidth: 440 }}>
