@@ -392,7 +392,8 @@ export function NotificationBell() {
                             width: 7,
                             height: 7,
                             borderRadius: "999px",
-                            background: "var(--color-primary)",
+                            // Chấm chưa đọc: cùng màu đỏ với huy hiệu số trên chuông
+                            background: "#dc2626",
                             flexShrink: 0,
                           }}
                         />

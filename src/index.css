@@ -770,12 +770,14 @@ button {
 .info-card-tone-unread .info-card-title {
   font-weight: 800;
 }
+/* Chấm chưa đọc: đỏ cùng màu huy hiệu số trên chuông (#dc2626), viền trắng
+   để nổi trên đầu thẻ xanh; kích thước giữ nguyên */
 .info-card-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 2px var(--color-accent);
+  background: #dc2626;
+  box-shadow: 0 0 0 2px #fff;
   flex-shrink: 0;
 }
 
