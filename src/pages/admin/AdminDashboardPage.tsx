@@ -449,16 +449,16 @@ export function AdminDashboardPage() {
               <table className="ui-table">
                 <thead>
                   <tr>
-                    <th>#</th>
+                    <th className="col-num">#</th>
                     <th>Bác sĩ</th>
                     <th>Chuyên khoa</th>
-                    <th style={{ textAlign: "right" }}>Số lượt khám</th>
+                    <th className="col-num">Số lượt khám</th>
                   </tr>
                 </thead>
                 <tbody>
                   {topDoctors.map((doc, idx) => (
                     <tr key={doc.doctorId ?? idx}>
-                      <td style={{ fontWeight: 700 }}>{idx + 1}</td>
+                      <td className="col-num" style={{ fontWeight: 700 }}>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>
                         <Stethoscope
                           size={14}
@@ -467,7 +467,7 @@ export function AdminDashboardPage() {
                         {doc.doctorName}
                       </td>
                       <td>{doc.specialtyName || "—"}</td>
-                      <td style={{ textAlign: "right", fontWeight: 700 }}>
+                      <td className="col-num" style={{ fontWeight: 700 }}>
                         {doc.totalAppointments}
                       </td>
                     </tr>

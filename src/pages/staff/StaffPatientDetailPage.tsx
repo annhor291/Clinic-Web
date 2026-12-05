@@ -197,8 +197,8 @@ export function StaffPatientDetailPage() {
                   <th>Mã đặt lịch</th>
                   <th>Ngày & Giờ</th>
                   <th>Bác sĩ</th>
-                  <th>Trạng thái</th>
-                  <th>Thanh toán</th>
+                  <th className="col-center">Trạng thái</th>
+                  <th className="col-center">Thanh toán</th>
                 </tr>
               </thead>
               <tbody>
@@ -214,10 +214,10 @@ export function StaffPatientDetailPage() {
                       {appt.endTime?.slice(0, 5)})
                     </td>
                     <td>{formatDoctorName(appt.doctorName)}</td>
-                    <td>
+                    <td className="col-center">
                       <AppointmentStatusBadge status={appt.status} />
                     </td>
-                    <td>
+                    <td className="col-center">
                       <PaymentStatusBadge appointment={appt} />
                     </td>
                   </tr>

@@ -9,9 +9,19 @@ import {
   type TimeSlotItem,
 } from "@/api/patientService";
 import { useToast } from "@/components/common/useToast";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+
+// BE /patients trả trang ({content,totalElements}) hoặc mảng
+function parsePatientPage(raw: unknown): { items: PatientProfile[]; total: number } {
+  if (Array.isArray(raw)) return { items: raw as PatientProfile[], total: raw.length };
+  const paged = raw as { content?: PatientProfile[]; totalElements?: number } | null;
+  const items = Array.isArray(paged?.content) ? paged.content : [];
+  return { items, total: paged?.totalElements ?? items.length };
+}
 
 function getTodayISO(): string {
   const now = new Date();
@@ -28,6 +38,12 @@ export function StaffBookAppointmentPage() {
   const [slots, setSlots] = useState<TimeSlotItem[]>([]);
 
   const [selectedPatientId, setSelectedPatientId] = useState("");
+  // Tìm bệnh nhân phía server (BE /patients?keyword: họ tên, SĐT, CCCD), debounce 300ms.
+  // Hồ sơ đang chọn được giữ lại trong danh sách dù không khớp từ khóa mới.
+  const [patientSearch, setPatientSearch] = useState("");
+  const debouncedPatientSearch = useDebouncedValue(patientSearch, 300);
+  const [patientTotal, setPatientTotal] = useState<number | null>(null);
+  const [selectedPatient, setSelectedPatient] = useState<PatientProfile | null>(null);
   const [selectedDoctorId, setSelectedDoctorId] = useState("");
   const [selectedDate, setSelectedDate] = useState(getTodayISO());
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
@@ -38,19 +54,38 @@ export function StaffBookAppointmentPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([
-      staffService.getPatients({ size: 200 }).catch(() => []),
-      patientService.getDoctors().catch(() => []),
-    ]).then(([patRaw, docList]) => {
-      const patList: PatientProfile[] = Array.isArray(patRaw)
-        ? patRaw
-        : Array.isArray((patRaw as { content?: PatientProfile[] })?.content)
-          ? (patRaw as { content: PatientProfile[] }).content
-          : [];
-      setPatients(patList);
-      setDoctors(docList);
-    });
+    patientService
+      .getDoctors()
+      .catch(() => [])
+      .then(setDoctors);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const keyword = debouncedPatientSearch.trim();
+    setPatientTotal(null);
+    staffService
+      .getPatients(keyword ? { keyword, size: 50 } : { size: 200 })
+      .then((raw) => {
+        if (!active) return;
+        const { items, total } = parsePatientPage(raw);
+        setPatients(items);
+        setPatientTotal(total);
+      })
+      .catch(() => {
+        if (!active) return;
+        setPatients([]);
+        setPatientTotal(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [debouncedPatientSearch]);
+
+  const patientOptions =
+    selectedPatient && !patients.some((p) => p.id === selectedPatient.id)
+      ? [selectedPatient, ...patients]
+      : patients;
 
   useEffect(() => {
     if (!selectedDoctorId || !selectedDate) {
@@ -112,20 +147,48 @@ export function StaffBookAppointmentPage() {
 
       <form className="ui-card" onSubmit={handleSubmit}>
         <div className="form-group">
-          <label className="form-label">1. Chọn bệnh nhân *</label>
+          <label className="form-label" htmlFor="book-patient-select">
+            1. Chọn bệnh nhân *
+          </label>
+          <ListSearch
+            value={patientSearch}
+            onChange={setPatientSearch}
+            placeholder="Tìm bệnh nhân theo họ tên, số điện thoại hoặc CCCD..."
+            label="Tìm hồ sơ bệnh nhân"
+            query={debouncedPatientSearch}
+            resultCount={patientTotal}
+          />
           <select
+            id="book-patient-select"
             required
             className="form-select"
+            style={{ marginTop: "0.25rem" }}
             value={selectedPatientId}
-            onChange={(e) => setSelectedPatientId(e.target.value)}
+            onChange={(e) => {
+              const id = e.target.value;
+              setSelectedPatientId(id);
+              setSelectedPatient(
+                patientOptions.find((p) => String(p.id) === id) ?? null,
+              );
+            }}
           >
-            <option value="">-- Chọn hồ sơ bệnh nhân --</option>
-            {patients.map((p) => (
+            <option value="">
+              {debouncedPatientSearch.trim()
+                ? "-- Chọn trong kết quả tìm kiếm --"
+                : "-- Chọn hồ sơ bệnh nhân --"}
+            </option>
+            {patientOptions.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.fullName} — SĐT: {p.phone}
               </option>
             ))}
           </select>
+          {patientTotal != null && patientTotal > patients.length && (
+            <p className="list-search-meta">
+              Đang hiện {patients.length}/{patientTotal} hồ sơ. Gõ họ tên, SĐT
+              hoặc CCCD để tìm đúng bệnh nhân.
+            </p>
+          )}
         </div>
 
         <div className="grid-2">

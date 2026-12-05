@@ -190,15 +190,22 @@ button {
   margin-bottom: 1.25rem;
 }
 
+/* Tên nhóm: nhãn (chip) nền sáng, chữ đen đậm — #111 trên #e3f4f1 ~17:1.
+   Chỉ là nhãn, không phải nút: không hover, con trỏ mặc định, không chọn chữ. */
 .nav-group-title {
+  display: inline-block;
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.3;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  /* Trắng mờ; 0.78 để chữ nhỏ vẫn đạt tương phản >= 4.5:1 trên nền gradient */
-  color: rgba(255, 255, 255, 0.78);
-  padding: 0 0.65rem;
-  margin-bottom: 0.4rem;
+  color: #111111;
+  background: #e3f4f1;
+  border-radius: 6px;
+  padding: 3px 10px;
+  margin: 0 0 0.35rem 0.4rem;
+  cursor: default;
+  user-select: none;
 }
 
 .nav-link {
@@ -246,16 +253,21 @@ button {
 /* Nút đăng xuất: nút đỏ bo góc, rộng gần hết sidebar, icon + chữ căn giữa */
 .nav-link.logout-btn {
   justify-content: center;
-  height: 46px;
+  height: 40px;
   margin-bottom: 0;
   padding: 0 1rem;
-  border-radius: 12px;
+  border-radius: 10px;
   /* Đỏ #cc0000, chữ trắng: #fff trên #cc0000 5.89:1, hover #b30000 7.20:1, active #990000 8.92:1 */
   background: #cc0000;
   color: #ffffff;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.nav-link.logout-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 .nav-link.logout-btn:hover {
   background: #b30000;
@@ -1314,6 +1326,25 @@ button {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
+}
+
+/* Tiêu đề cột và ô cùng căn lề + cùng padding ngang (1rem), trong cùng một <table>.
+   Mặc định căn trái (th mặc định của trình duyệt là căn giữa => gây lệch);
+   .col-num: số/tiền căn phải; .col-center: trạng thái/thao tác căn giữa. */
+.ui-table th,
+.ui-table td {
+  text-align: left;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.ui-table th.col-num,
+.ui-table td.col-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ui-table th.col-center,
+.ui-table td.col-center {
+  text-align: center;
 }
 
 .ui-table th {
@@ -3015,4 +3046,80 @@ button {
     min-width: 0;
     flex: 1 1 auto;
   }
+}
+
+/* ===== Ô tìm kiếm trong trang (ListSearch) ===== */
+/* KHÔNG đặt flex-basis mặc định: trong khối flex dọc (vd .form-group) flex-basis
+   trở thành CHIỀU CAO (từng gây khoảng trống ~280px). Chỉ giãn ngang khi nằm
+   trong hàng bộ lọc (.list-filter-row) hoặc có class .list-search-grow. */
+.list-search {
+  min-width: 0;
+}
+.list-filter-row > .list-search,
+.list-search.list-search-grow {
+  flex: 1 1 280px;
+}
+.list-search-box {
+  position: relative;
+}
+.list-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+.list-search-input.form-input {
+  padding-left: 38px;
+  padding-right: 38px;
+}
+/* Ẩn nút xóa mặc định của input type=search (đã có nút X riêng) */
+.list-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.list-search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.list-search-clear:hover {
+  background: var(--color-surface-subtle);
+  color: var(--color-text-strong);
+}
+.list-search-clear:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.list-search-meta {
+  margin-top: 0.3rem;
+  line-height: 1.3;
+  font-size: 0.82rem;
+  color: var(--color-text-subtle);
+}
+.list-search-meta:empty {
+  margin-top: 0;
+}
+.list-search-empty {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+/* Hàng bộ lọc: ô tìm kiếm + các select/ngày, tự xuống dòng khi hẹp */
+.list-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
 }

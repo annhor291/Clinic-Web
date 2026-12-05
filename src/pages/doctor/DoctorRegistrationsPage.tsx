@@ -240,7 +240,7 @@ export function DoctorRegistrationsPage() {
                 <th>Tuần bắt đầu</th>
                 <th>Các ngày & ca đăng ký</th>
                 <th>Thời gian gửi</th>
-                <th>Trạng thái duyệt</th>
+                <th className="col-center">Trạng thái duyệt</th>
                 <th>Lý do từ chối</th>
               </tr>
             </thead>
@@ -294,7 +294,7 @@ export function DoctorRegistrationsPage() {
                           ? new Date(reg.submittedAt).toLocaleString("vi-VN")
                           : "—"}
                       </td>
-                      <td>
+                      <td className="col-center">
                         <div>
                           <span
                             className={`ui-badge ${

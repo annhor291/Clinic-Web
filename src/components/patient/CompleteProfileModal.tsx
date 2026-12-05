@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { GuardianFieldsSection } from "@/components/patient/GuardianFieldsSection";
+import { validatePhone } from "@/components/patient/patientFormModel";
 import {
   isUnder14,
   normalizeNullableString,
@@ -82,8 +83,10 @@ export function CompleteProfileModal({
     if (!form.fullName.trim()) {
       errs.fullName = "Vui lòng nhập họ và tên.";
     }
-    if (!form.phone.trim()) {
-      errs.phone = "Vui lòng nhập số điện thoại.";
+    // Cùng quy tắc SĐT với form hồ sơ (patientFormModel.validatePhone)
+    const phoneError = validatePhone(form.phone);
+    if (phoneError) {
+      errs.phone = phoneError;
     }
     if (!form.dateOfBirth) {
       errs.dateOfBirth = "Vui lòng chọn ngày sinh.";

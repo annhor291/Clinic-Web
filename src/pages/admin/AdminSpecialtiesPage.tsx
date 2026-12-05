@@ -3,6 +3,9 @@ import { Edit3, Plus, Trash2, X } from "lucide-react";
 import { adminService } from "@/api/adminService";
 import { patientService, type SpecialtyItem } from "@/api/patientService";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { matchesSearch, normalizeSearchText } from "@/utils/searchText";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
@@ -11,6 +14,13 @@ export function AdminSpecialtiesPage() {
   const toast = useToast();
   const [items, setItems] = useState<SpecialtyItem[]>([]);
   const [loading, setLoading] = useState(true);
+  // Danh sách chuyên khoa tải đủ về FE => lọc phía FE (bỏ dấu)
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const searchQuery = normalizeSearchText(debouncedSearch);
+  const visibleItems = searchQuery
+    ? items.filter((sp) => matchesSearch(searchQuery, sp.name, sp.description))
+    : items;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SpecialtyItem | null>(null);
@@ -103,13 +113,24 @@ export function AdminSpecialtiesPage() {
         }
       />
 
+      <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
+        <ListSearch
+          value={search}
+          onChange={setSearch}
+          placeholder="Tìm theo tên hoặc mô tả chuyên khoa..."
+          label="Tìm chuyên khoa"
+          query={debouncedSearch}
+          resultCount={loading ? null : visibleItems.length}
+        />
+      </div>
+
       <div className="grid-3">
         {loading ? (
           <div className="ui-card">
             <div className="skeleton-line" style={{ height: 70 }} />
           </div>
         ) : (
-          items.map((sp) => (
+          visibleItems.map((sp) => (
             <div
               key={sp.id}
               className="ui-card"

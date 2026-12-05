@@ -122,16 +122,26 @@ export function isFormDirty(
 export const ADULT_IDENTITY_REQUIRED_MESSAGE =
   "Từ 14 tuổi cần có số định danh (9 hoặc 12 chữ số)";
 
+export const PHONE_FORMAT_MESSAGE =
+  "Số điện thoại gồm 10–11 chữ số và bắt đầu bằng 0";
+
+/** Kiểm tra SĐT dùng chung cho mọi form hồ sơ; trả về thông báo lỗi hoặc undefined. */
+export function validatePhone(phone: string): string | undefined {
+  const value = phone.trim();
+  if (!value) return "Vui lòng nhập số điện thoại";
+  if (!/^0\d{9,10}$/.test(value)) return PHONE_FORMAT_MESSAGE;
+  return undefined;
+}
+
 /** Quy tắc kiểm tra giữ nguyên như trước; chỉ gom về một chỗ cho hai form. */
 export function validatePatientForm(v: PatientFormValues): PatientFormErrors {
   const errs: PatientFormErrors = {};
   if (!v.fullName.trim()) {
     errs.fullName = "Vui lòng nhập họ và tên";
   }
-  if (!v.phone.trim()) {
-    errs.phone = "Vui lòng nhập số điện thoại";
-  } else if (!/^0\d{9,10}$/.test(v.phone.trim())) {
-    errs.phone = "Số điện thoại phải gồm 10–11 chữ số";
+  const phoneError = validatePhone(v.phone);
+  if (phoneError) {
+    errs.phone = phoneError;
   }
   if (!v.dateOfBirth) {
     errs.dateOfBirth = "Vui lòng chọn ngày sinh";

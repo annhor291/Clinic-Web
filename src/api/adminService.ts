@@ -272,6 +272,8 @@ export const adminService = {
   async getAuditLogs(params?: {
     actionType?: string;
     targetEntityType?: string;
+    // Tìm phía server: người thực hiện, hành động, đối tượng, mô tả
+    keyword?: string;
     page?: number;
     size?: number;
   }) {
@@ -282,6 +284,8 @@ export const adminService = {
   // ADM-07: Thanh toán & Hoàn tiền
   async getPayments(params?: {
     status?: string;
+    // Tìm phía server: mã giao dịch, mã đặt lịch, tên bệnh nhân
+    keyword?: string;
     page?: number;
     size?: number;
   }) {

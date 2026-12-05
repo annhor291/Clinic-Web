@@ -180,34 +180,40 @@ export function resolveNotificationTargetPath(
     }
   }
 
+  // Duyệt đăng ký ca / đơn nghỉ: CHỈ ADMIN. Lễ tân (nếu vẫn nhận thông báo cũ) => null:
+  // thông báo chỉ đánh dấu đã đọc, không dẫn tới trang 403.
   if (type === "REGISTRATION_SUBMITTED") {
-    if (normalizedRole === "RECEPTIONIST" || normalizedRole === "ADMIN") {
+    if (normalizedRole === "ADMIN") {
       return "/staff/registrations";
     }
+    return null;
   }
 
   if (type === "LEAVE_SUBMITTED") {
-    if (normalizedRole === "RECEPTIONIST" || normalizedRole === "ADMIN") {
+    if (normalizedRole === "ADMIN") {
       return "/staff/leave-requests";
     }
+    return null;
   }
 
   if (type === "REGISTRATION_APPROVED" || type === "REGISTRATION_REJECTED") {
     if (normalizedRole === "DOCTOR") {
       return "/doctor/registrations";
     }
-    if (normalizedRole === "RECEPTIONIST" || normalizedRole === "ADMIN") {
+    if (normalizedRole === "ADMIN") {
       return "/staff/registrations";
     }
+    return null;
   }
 
   if (type === "LEAVE_APPROVED" || type === "LEAVE_REJECTED") {
     if (normalizedRole === "DOCTOR") {
       return "/doctor/leave";
     }
-    if (normalizedRole === "RECEPTIONIST" || normalizedRole === "ADMIN") {
+    if (normalizedRole === "ADMIN") {
       return "/staff/leave-requests";
     }
+    return null;
   }
 
   if (item.appointmentId != null) {

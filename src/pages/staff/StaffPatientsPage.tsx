@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Edit3, Eye, Plus, Search, Trash2, X } from "lucide-react";
+import { Edit3, Eye, Plus, Trash2, X } from "lucide-react";
 import { staffService } from "@/api/staffService";
 import type { PatientProfile } from "@/api/patientService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+
+// BE POST /patients BẮT BUỘC ?userId= (hồ sơ phải gắn tài khoản) nhưng form này không có
+// chọn tài khoản => luôn lỗi 400. Tạm ẩn nút "Thêm bệnh nhân mới" cho mọi vai trò nhân sự
+// (giữ code để bật lại khi có luồng chọn tài khoản).
+const CAN_CREATE_PATIENT = false;
 
 const EMPTY_FORM: PatientProfile = {
   fullName: "",
@@ -22,8 +30,13 @@ const EMPTY_FORM: PatientProfile = {
 export function StaffPatientsPage() {
   const navigate = useNavigate();
   const toast = useToast();
+  // Xóa hồ sơ bệnh nhân: chỉ ADMIN (BE chặn lễ tân)
+  const { user } = useAuth();
+  const canDelete = user?.role?.toUpperCase() === "ADMIN";
 
   const [keyword, setKeyword] = useState("");
+  // Tìm phía server (BE /patients?keyword: họ tên, SĐT, CCCD), debounce 300ms
+  const debouncedKeyword = useDebouncedValue(keyword, 300);
   const [page, setPage] = useState(0);
   const [patients, setPatients] = useState<PatientProfile[]>([]);
   const [totalPages, setTotalPages] = useState(1);
@@ -46,8 +59,8 @@ export function StaffPatientsPage() {
     setErrorMsg(null);
     try {
       const raw = await staffService.getPatients({
-        keyword: keyword.trim() || undefined,
-        search: keyword.trim() || undefined,
+        keyword: debouncedKeyword.trim() || undefined,
+        search: debouncedKeyword.trim() || undefined,
         page,
         size: 15,
       });
@@ -70,7 +83,7 @@ export function StaffPatientsPage() {
     } finally {
       setLoading(false);
     }
-  }, [keyword, page]);
+  }, [debouncedKeyword, page]);
 
   useEffect(() => {
     fetchPatients();
@@ -161,12 +174,12 @@ export function StaffPatientsPage() {
     {
       key: "actions",
       header: "Thao tác",
-      align: "right",
+      align: "center",
       render: (r) => (
         <div
           style={{
             display: "flex",
-            justifyContent: "flex-end",
+            justifyContent: "center",
             gap: "0.35rem",
           }}
         >
@@ -184,13 +197,17 @@ export function StaffPatientsPage() {
           >
             <Edit3 size={14} /> Sửa
           </button>
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
-            onClick={() => setDeleteTarget(r)}
-          >
-            <Trash2 size={14} />
-          </button>
+          {canDelete && (
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              title="Xóa hồ sơ"
+              aria-label={`Xóa hồ sơ ${r.fullName}`}
+              onClick={() => setDeleteTarget(r)}
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
         </div>
       ),
     },
@@ -202,39 +219,27 @@ export function StaffPatientsPage() {
         eyebrow="Quản lý hồ sơ"
         title="Danh sách bệnh nhân"
         actions={
-          <>
+          CAN_CREATE_PATIENT ? (
             <button type="button" className="btn btn-primary-action" onClick={openCreate}>
               <Plus size={17} /> Thêm bệnh nhân mới
             </button>
-          </>
+          ) : undefined
         }
       />
 
       {/* Search */}
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
-        <div style={{ position: "relative" }}>
-          <Search
-            size={18}
-            style={{
-              position: "absolute",
-              left: 14,
-              top: "50%",
-              transform: "translateY(-50%)",
-              color: "var(--color-text-muted)",
-            }}
-          />
-          <input
-            type="text"
-            className="form-input"
-            style={{ paddingLeft: 42 }}
-            placeholder="Tìm theo tên bệnh nhân, số điện thoại hoặc CCCD..."
-            value={keyword}
-            onChange={(e) => {
-              setPage(0);
-              setKeyword(e.target.value);
-            }}
-          />
-        </div>
+        <ListSearch
+          value={keyword}
+          onChange={(v) => {
+            setPage(0);
+            setKeyword(v);
+          }}
+          placeholder="Tìm theo họ tên, số điện thoại hoặc CCCD bệnh nhân..."
+          label="Tìm hồ sơ bệnh nhân"
+          query={debouncedKeyword}
+          resultCount={loading || errorMsg ? null : totalElements}
+        />
       </div>
 
       <DataTable

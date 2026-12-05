@@ -227,31 +227,44 @@ function getMenuByRole(role?: string): NavGroup[] {
             ]),
       ],
     },
-    {
-      title: "Điều phối nhân sự",
-      items: [
-        {
-          to: "/staff/registrations",
-          label: "Duyệt đăng ký ca",
-          icon: <ClipboardCheck size={18} />,
+    // Duyệt đăng ký ca, duyệt đơn nghỉ, nhật ký lịch làm: CHỈ ADMIN (route cũng chỉ ADMIN).
+    // Lễ tân chỉ xem lịch làm việc bác sĩ.
+    isAdmin
+      ? {
+          title: "Điều phối nhân sự",
+          items: [
+            {
+              to: "/staff/registrations",
+              label: "Duyệt đăng ký ca",
+              icon: <ClipboardCheck size={18} />,
+            },
+            {
+              to: "/staff/leave-requests",
+              label: "Duyệt đơn nghỉ",
+              icon: <FileText size={18} />,
+            },
+            {
+              to: "/staff/schedules",
+              label: "Lịch làm việc BS",
+              icon: <CalendarDays size={18} />,
+            },
+            {
+              to: "/staff/work-audit",
+              label: "Nhật ký lịch làm",
+              icon: <FileClock size={18} />,
+            },
+          ],
+        }
+      : {
+          title: "Lịch bác sĩ",
+          items: [
+            {
+              to: "/staff/schedules",
+              label: "Lịch làm việc BS",
+              icon: <CalendarDays size={18} />,
+            },
+          ],
         },
-        {
-          to: "/staff/leave-requests",
-          label: "Duyệt đơn nghỉ",
-          icon: <FileText size={18} />,
-        },
-        {
-          to: "/staff/schedules",
-          label: "Lịch làm việc BS",
-          icon: <CalendarDays size={18} />,
-        },
-        {
-          to: "/staff/work-audit",
-          label: "Nhật ký lịch làm",
-          icon: <FileClock size={18} />,
-        },
-      ],
-    },
   ];
 
   if (r === "RECEPTIONIST") {

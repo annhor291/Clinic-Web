@@ -74,6 +74,8 @@ export const staffService = {
     patientId?: number | string;
     doctorId?: number | string;
     status?: string;
+    // Tìm phía server: mã đặt lịch, tên/SĐT bệnh nhân, tên bác sĩ, chuyên khoa
+    keyword?: string;
     page?: number;
     size?: number;
     // BE nhận sort = "<createdAt|appointmentTime|id>,<asc|desc>"; mặc định createdAt,desc
@@ -87,6 +89,7 @@ export const staffService = {
     if (params?.patientId) query.patientId = params.patientId;
     if (params?.doctorId) query.doctorId = params.doctorId;
     if (params?.status) query.status = params.status;
+    if (params?.keyword?.trim()) query.keyword = params.keyword.trim();
 
     if (params?.fromDate) {
       query.fromDate = params.fromDate;
@@ -167,12 +170,15 @@ export const staffService = {
   },
   async getAllRegistrations(params?: {
     status?: string;
+    // Tìm phía server theo tên bác sĩ
+    keyword?: string;
     page?: number;
     size?: number;
   }) {
     const res = await axiosClient.get("/work-schedule/registrations", {
       params: {
         status: params?.status || undefined,
+        keyword: params?.keyword?.trim() || undefined,
         page: params?.page ?? 0,
         size: params?.size ?? 15,
       },
@@ -195,12 +201,15 @@ export const staffService = {
   },
   async getAllLeaveRequests(params?: {
     status?: string;
+    // Tìm phía server theo tên bác sĩ
+    keyword?: string;
     page?: number;
     size?: number;
   }) {
     const res = await axiosClient.get("/work-schedule/leave-requests", {
       params: {
         status: params?.status || undefined,
+        keyword: params?.keyword?.trim() || undefined,
         page: params?.page ?? 0,
         size: params?.size ?? 15,
       },

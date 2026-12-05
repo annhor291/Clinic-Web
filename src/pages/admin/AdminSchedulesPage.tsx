@@ -4,6 +4,9 @@ import { adminService } from "@/api/adminService";
 import { staffService, type DoctorScheduleItem } from "@/api/staffService";
 import { patientService, type DoctorItem } from "@/api/patientService";
 import { useToast } from "@/components/common/useToast";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { matchesSearch, normalizeSearchText } from "@/utils/searchText";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
@@ -20,6 +23,21 @@ export function AdminSchedulesPage() {
   const [startTime, setStartTime] = useState("08:00");
   const [endTime, setEndTime] = useState("11:30");
   const [creating, setCreating] = useState(false);
+
+  // Lịch tuần được tải ĐỦ về FE (không phân trang BE) => lọc phía FE (bỏ dấu)
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const searchQuery = normalizeSearchText(debouncedSearch);
+  const visibleSchedules = searchQuery
+    ? schedules.filter((s) =>
+        matchesSearch(
+          searchQuery,
+          s.doctorName,
+          formatDoctorName(s.doctorName),
+          s.specialtyName,
+        ),
+      )
+    : schedules;
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -165,6 +183,17 @@ export function AdminSchedulesPage() {
         </div>
       </form>
 
+      <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
+        <ListSearch
+          value={search}
+          onChange={setSearch}
+          placeholder="Tìm ca làm việc theo tên bác sĩ hoặc chuyên khoa..."
+          label="Tìm ca làm việc theo bác sĩ"
+          query={debouncedSearch}
+          resultCount={loading ? null : visibleSchedules.length}
+        />
+      </div>
+
       <div className="table-card">
         <div className="table-responsive">
           <table className="ui-table">
@@ -173,8 +202,8 @@ export function AdminSchedulesPage() {
                 <th>Ngày làm việc</th>
                 <th>Bác sĩ</th>
                 <th>Khung giờ</th>
-                <th>Trạng thái</th>
-                <th style={{ textAlign: "right" }}>Thao tác</th>
+                <th className="col-center">Trạng thái</th>
+                <th className="col-center">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -184,8 +213,19 @@ export function AdminSchedulesPage() {
                     <div className="skeleton-line" style={{ height: 24 }} />
                   </td>
                 </tr>
+              ) : visibleSchedules.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    style={{ textAlign: "center", padding: "2rem" }}
+                  >
+                    {searchQuery
+                      ? `Không có ca làm việc nào phù hợp với “${debouncedSearch.trim()}”.`
+                      : "Chưa có ca làm việc nào trong tuần này."}
+                  </td>
+                </tr>
               ) : (
-                schedules.map((s) => {
+                visibleSchedules.map((s) => {
                   const isActive = s.active !== false;
                   return (
                     <tr key={s.id}>
@@ -196,7 +236,7 @@ export function AdminSchedulesPage() {
                           {s.startTime?.slice(0, 5)} – {s.endTime?.slice(0, 5)}
                         </span>
                       </td>
-                      <td>
+                      <td className="col-center">
                         <span
                           className={`ui-badge ${
                             isActive ? "ui-badge-teal" : "ui-badge-danger"
@@ -205,7 +245,7 @@ export function AdminSchedulesPage() {
                           {isActive ? "Đang hoạt động" : "Vô hiệu hóa"}
                         </span>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="col-center">
                         <div style={{ display: "inline-flex", gap: "0.4rem" }}>
                           {isActive ? (
                             <button

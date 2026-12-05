@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { RotateCcw, Search } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { adminService, type AdminPaymentItem } from "@/api/adminService";
-import { patientService } from "@/api/patientService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { TransactionStatusBadge } from "@/components/common/StatusBadge";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
@@ -13,8 +14,10 @@ export function AdminPaymentsPage() {
   const toast = useToast();
   const [payments, setPayments] = useState<AdminPaymentItem[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
-  const [txSearch, setTxSearch] = useState("");
-  const [isLookupMode, setIsLookupMode] = useState(false);
+  // Tìm phía server: GET /payments?keyword= (mã giao dịch, mã đặt lịch, tên bệnh nhân).
+  // Gộp ô "Tra cứu theo mã giao dịch" cũ vào đây (keyword đã bao gồm mã giao dịch).
+  const [keyword, setKeyword] = useState("");
+  const debouncedKeyword = useDebouncedValue(keyword, 300);
 
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -27,10 +30,10 @@ export function AdminPaymentsPage() {
   const loadPayments = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
-    setIsLookupMode(false);
     try {
       const raw = await adminService.getPayments({
         status: statusFilter || undefined,
+        keyword: debouncedKeyword.trim() || undefined,
         page,
         size: 15,
       });
@@ -53,45 +56,11 @@ export function AdminPaymentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, page]);
+  }, [statusFilter, debouncedKeyword, page]);
 
   useEffect(() => {
     loadPayments();
   }, [loadPayments]);
-
-  const handleLookupByCode = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = txSearch.trim();
-    if (!trimmed) {
-      setPage(0);
-      await loadPayments();
-      return;
-    }
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const one = await patientService.getPaymentByTransactionCode(trimmed);
-      setIsLookupMode(true);
-      setPayments([
-        {
-          id: one.id || 1,
-          transactionCode: one.transactionCode,
-          appointmentId: one.appointmentId,
-          amount: one.amount ?? 0,
-          status: one.status,
-          paymentMethod: one.gateway,
-          createdAt: one.createdAt,
-          paidAt: one.paidAt,
-        },
-      ]);
-      setTotalPages(1);
-      setTotalElements(1);
-    } catch (err) {
-      toast.error(extractApiError(err, "Không tìm thấy giao dịch với mã này."));
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleRetryRefund = async (payment: AdminPaymentItem) => {
     setRetryingId(payment.id);
@@ -150,6 +119,7 @@ export function AdminPaymentsPage() {
     {
       key: "amount",
       header: "Số tiền / Hoàn tiền",
+      align: "right",
       render: (p) => (
         <div>
           <div style={{ fontWeight: 700 }}>
@@ -168,6 +138,7 @@ export function AdminPaymentsPage() {
     {
       key: "status",
       header: "Trạng thái",
+      align: "center",
       render: (p) => <TransactionStatusBadge status={p.status} />,
     },
     {
@@ -190,7 +161,7 @@ export function AdminPaymentsPage() {
     {
       key: "actions",
       header: "Thao tác",
-      align: "right",
+      align: "center",
       render: (p) =>
         p.status?.toUpperCase() === "REFUND_FAILED" ? (
           <button
@@ -221,10 +192,21 @@ export function AdminPaymentsPage() {
             display: "flex",
             flexWrap: "wrap",
             gap: "0.75rem",
-            alignItems: "center",
-            justifyContent: "space-between",
+            alignItems: "flex-start",
           }}
         >
+          <ListSearch
+            value={keyword}
+            onChange={(v) => {
+              setPage(0);
+              setKeyword(v);
+            }}
+            placeholder="Tìm theo mã giao dịch, mã đặt lịch hoặc tên bệnh nhân..."
+            label="Tìm giao dịch"
+            className="list-search-grow"
+            query={debouncedKeyword}
+            resultCount={loading || errorMsg ? null : totalElements}
+          />
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             <select
               className="form-select"
@@ -245,38 +227,7 @@ export function AdminPaymentsPage() {
                 Lỗi hoàn tiền (REFUND_FAILED)
               </option>
             </select>
-
-            {isLookupMode && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  setTxSearch("");
-                  setPage(0);
-                  void loadPayments();
-                }}
-              >
-                Quay lại danh sách
-              </button>
-            )}
           </div>
-
-          <form
-            onSubmit={handleLookupByCode}
-            style={{ display: "flex", gap: "0.5rem" }}
-          >
-            <input
-              type="text"
-              className="form-input"
-              style={{ width: 260 }}
-              placeholder="Tra cứu theo mã giao dịch..."
-              value={txSearch}
-              onChange={(e) => setTxSearch(e.target.value)}
-            />
-            <button type="submit" className="btn btn-secondary btn-sm">
-              <Search size={15} /> Tra cứu
-            </button>
-          </form>
         </div>
       </div>
 

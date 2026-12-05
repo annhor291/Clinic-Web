@@ -3,7 +3,6 @@ import {
   KeyRound,
   Lock,
   Plus,
-  Search,
   Trash2,
   Unlock,
   UserCheck,
@@ -12,6 +11,8 @@ import {
 import { adminService, type AdminUserItem } from "@/api/adminService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError, getRoleLabel } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
@@ -20,6 +21,8 @@ export function AdminUsersPage() {
   const toast = useToast();
 
   const [keyword, setKeyword] = useState("");
+  // Tìm phía server (BE /users?keyword: tên đăng nhập, email), debounce 300ms
+  const debouncedKeyword = useDebouncedValue(keyword, 300);
   const [roleFilter, setRoleFilter] = useState("");
   const [page, setPage] = useState(0);
   const [users, setUsers] = useState<AdminUserItem[]>([]);
@@ -49,7 +52,7 @@ export function AdminUsersPage() {
     setLoading(true);
     try {
       const raw = await adminService.getUsers({
-        keyword: keyword.trim() || undefined,
+        keyword: debouncedKeyword.trim() || undefined,
         role: roleFilter || undefined,
         page,
         size: 15,
@@ -73,7 +76,7 @@ export function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [keyword, roleFilter, page, toast]);
+  }, [debouncedKeyword, roleFilter, page, toast]);
 
   useEffect(() => {
     fetchUsers();
@@ -264,6 +267,7 @@ export function AdminUsersPage() {
     {
       key: "status",
       header: "Trạng thái",
+      align: "center",
       render: (r) => {
         const isLocked = Boolean(r.locked || r.active === false);
         return (
@@ -278,7 +282,7 @@ export function AdminUsersPage() {
     {
       key: "actions",
       header: "Thao tác",
-      align: "right",
+      align: "center",
       render: (r) => {
         const isLocked = Boolean(r.locked || r.active === false);
         return (
@@ -347,31 +351,21 @@ export function AdminUsersPage() {
               flexWrap: "wrap",
               gap: "0.65rem",
               flex: 1,
+              alignItems: "flex-start",
             }}
           >
-            <div style={{ position: "relative", minWidth: 240, flex: 1 }}>
-              <Search
-                size={17}
-                style={{
-                  position: "absolute",
-                  left: 12,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  color: "var(--color-text-muted)",
-                }}
-              />
-              <input
-                type="text"
-                className="form-input"
-                style={{ paddingLeft: 38 }}
-                placeholder="Tìm theo tên hoặc email..."
-                value={keyword}
-                onChange={(e) => {
-                  setPage(0);
-                  setKeyword(e.target.value);
-                }}
-              />
-            </div>
+            <ListSearch
+              value={keyword}
+              onChange={(v) => {
+                setPage(0);
+                setKeyword(v);
+              }}
+              placeholder="Tìm theo tên đăng nhập hoặc email..."
+              label="Tìm tài khoản"
+              className="list-search-grow"
+              query={debouncedKeyword}
+              resultCount={loading ? null : totalElements}
+            />
 
             <select
               className="form-select"

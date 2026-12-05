@@ -14,9 +14,31 @@ import {
   type LinkedPatientProfile,
 } from "@/api/patientLinkService";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { matchesSearch, normalizeSearchText } from "@/utils/searchText";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+
+// Các trường dùng để tìm một cặp hồ sơ (cả hồ sơ A và B)
+function linkSearchFields(item: PatientLinkItem): (string | number | null | undefined)[] {
+  const fields: (string | number | null | undefined)[] = [item.id, `#${item.id}`];
+  for (const p of [item.patientA, item.patientB]) {
+    if (!p) continue;
+    fields.push(
+      p.fullName,
+      p.phone,
+      p.identityNumber,
+      p.identityCard,
+      p.cccd,
+      p.email,
+      p.contactEmail,
+      p.id,
+    );
+  }
+  return fields;
+}
 
 const TABS: Array<{ key: PatientLinkStatus; label: string }> = [
   { key: "SUSPECTED", label: "Chờ xử lý" },
@@ -150,6 +172,13 @@ export function StaffPatientLinksPage() {
   const [links, setLinks] = useState<PatientLinkItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // API trả ĐỦ danh sách theo trạng thái (không phân trang) => lọc phía FE (bỏ dấu)
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const searchQuery = normalizeSearchText(debouncedSearch);
+  const visibleLinks = searchQuery
+    ? links.filter((item) => matchesSearch(searchQuery, ...linkSearchFields(item)))
+    : links;
 
   const [pendingDecision, setPendingDecision] = useState<{
     link: PatientLinkItem;
@@ -353,6 +382,17 @@ export function StaffPatientLinksPage() {
         </div>
       )}
 
+      <div className="ui-card" style={{ marginBottom: "1rem" }}>
+        <ListSearch
+          value={search}
+          onChange={setSearch}
+          placeholder="Tìm theo họ tên, SĐT, CCCD hoặc email của một trong hai hồ sơ..."
+          label="Tìm cặp hồ sơ nghi trùng"
+          query={debouncedSearch}
+          resultCount={loading || errorMsg ? null : visibleLinks.length}
+        />
+      </div>
+
       {errorMsg && <div className="alert-banner alert-danger">{errorMsg}</div>}
 
       {loading ? (
@@ -375,9 +415,15 @@ export function StaffPatientLinksPage() {
           <h3>Không có liên kết hồ sơ nào trong mục này</h3>
           <p>Chọn tab khác hoặc bấm Làm mới để kiểm tra lại.</p>
         </div>
+      ) : visibleLinks.length === 0 ? (
+        <div className="ui-card state-box">
+          <GitCompare size={36} />
+          <h3>Không có kết quả cho “{debouncedSearch.trim()}”</h3>
+          <p>Thử họ tên, số điện thoại hoặc CCCD khác.</p>
+        </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          {links.map((item) => {
+          {visibleLinks.map((item) => {
             const rows = buildComparisonRows(item.patientA, item.patientB);
 
             return (

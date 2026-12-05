@@ -5,6 +5,8 @@ import {
   type SystemAuditLogItem,
 } from "@/api/adminService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
@@ -12,6 +14,9 @@ export function AdminAuditLogsPage() {
   const [targetEntityType, setTargetEntityType] = useState("");
   const [actionType, setActionType] = useState("");
   const [clientDateFilter, setClientDateFilter] = useState("");
+  // Tìm phía server: GET /audit-logs/search?keyword= (người thực hiện, hành động, đối tượng, mô tả)
+  const [keyword, setKeyword] = useState("");
+  const debouncedKeyword = useDebouncedValue(keyword, 300);
   const [page, setPage] = useState(0);
 
   const [logs, setLogs] = useState<SystemAuditLogItem[]>([]);
@@ -27,6 +32,7 @@ export function AdminAuditLogsPage() {
       const raw = await adminService.getAuditLogs({
         actionType: actionType || undefined,
         targetEntityType: targetEntityType || undefined,
+        keyword: debouncedKeyword.trim() || undefined,
         page,
         size: 20,
       });
@@ -49,7 +55,7 @@ export function AdminAuditLogsPage() {
     } finally {
       setLoading(false);
     }
-  }, [actionType, targetEntityType, page]);
+  }, [actionType, targetEntityType, debouncedKeyword, page]);
 
   useEffect(() => {
     fetchLogs();
@@ -122,7 +128,20 @@ export function AdminAuditLogsPage() {
       />
 
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
-        <div className="grid-3">
+        <div className="grid-4" style={{ alignItems: "start" }}>
+          <ListSearch
+            value={keyword}
+            onChange={(v) => {
+              setPage(0);
+              setKeyword(v);
+            }}
+            showLabel
+            label="Tìm kiếm"
+            placeholder="Người thực hiện, hành động, đối tượng, mô tả..."
+            query={debouncedKeyword}
+            resultCount={loading || errorMsg ? null : totalElements}
+          />
+
           <div className="form-group" style={{ marginBottom: 0 }}>
             <label className="form-label">Đối tượng</label>
             <select

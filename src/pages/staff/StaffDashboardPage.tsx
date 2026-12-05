@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { staffService } from "@/api/staffService";
+import { useAuth } from "@/contexts/AuthContext";
 import type { AppointmentItem } from "@/api/patientService";
 import {
   AppointmentStatusBadge,
@@ -26,6 +27,9 @@ function getTodayISO(): string {
 
 export function StaffDashboardPage() {
   const today = getTodayISO();
+  // Duyệt đăng ký ca / đơn nghỉ chỉ dành cho ADMIN: lễ tân không gọi API và không thấy 2 thẻ này
+  const { user } = useAuth();
+  const isAdmin = user?.role?.toUpperCase() === "ADMIN";
   const [todayAppts, setTodayAppts] = useState<AppointmentItem[]>([]);
   const [pendingRegCount, setPendingRegCount] = useState(0);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
@@ -35,8 +39,12 @@ export function StaffDashboardPage() {
     let active = true;
     Promise.all([
       staffService.getAppointments({ date: today, size: 50 }).catch(() => []),
-      staffService.getPendingRegistrations().catch(() => []),
-      staffService.getPendingLeaveRequests().catch(() => []),
+      isAdmin
+        ? staffService.getPendingRegistrations().catch(() => [])
+        : Promise.resolve([]),
+      isAdmin
+        ? staffService.getPendingLeaveRequests().catch(() => [])
+        : Promise.resolve([]),
     ])
       .then(([apptRaw, regs, leaves]) => {
         if (!active) return;
@@ -56,7 +64,7 @@ export function StaffDashboardPage() {
     return () => {
       active = false;
     };
-  }, [today]);
+  }, [today, isAdmin]);
 
   const pendingConfirmCount = todayAppts.filter(
     (a) => a.status?.toUpperCase() === "PENDING",
@@ -67,7 +75,11 @@ export function StaffDashboardPage() {
       <PageHeader
         eyebrow="Quầy tiếp đón & Điều phối"
         title={`Bảng điều khiển hôm nay (${today})`}
-        description="Tổng hợp hàng chờ khám trong ngày và các yêu cầu lịch làm việc cần xử lý"
+        description={
+          isAdmin
+            ? "Tổng hợp hàng chờ khám trong ngày và các yêu cầu lịch làm việc cần xử lý"
+            : "Tổng hợp hàng chờ khám trong ngày"
+        }
         actions={
           <>
             <Link to="/staff/appointments/new" className="btn btn-primary">
@@ -78,7 +90,10 @@ export function StaffDashboardPage() {
       />
 
       {/* KPI Cards */}
-      <div className="grid-4" style={{ marginBottom: "1.75rem" }}>
+      <div
+        className={isAdmin ? "grid-4" : "grid-2"}
+        style={{ marginBottom: "1.75rem" }}
+      >
         <Link
           to="/staff/appointments"
           className="ui-card ui-card-hover"
@@ -141,6 +156,8 @@ export function StaffDashboardPage() {
           </div>
         </Link>
 
+        {isAdmin && (
+        <>
         <Link
           to="/staff/registrations"
           className="ui-card ui-card-hover"
@@ -208,6 +225,8 @@ export function StaffDashboardPage() {
             {loading ? "..." : pendingLeaveCount}
           </div>
         </Link>
+        </>
+        )}
       </div>
 
       {/* Quick Links + Today Queue */}
@@ -251,8 +270,8 @@ export function StaffDashboardPage() {
                   <th>Bệnh nhân</th>
                   <th>Bác sĩ</th>
                   <th>Khung giờ</th>
-                  <th>Trạng thái</th>
-                  <th>Thanh toán</th>
+                  <th className="col-center">Trạng thái</th>
+                  <th className="col-center">Thanh toán</th>
                 </tr>
               </thead>
               <tbody>
@@ -276,10 +295,10 @@ export function StaffDashboardPage() {
                       {appt.startTime?.slice(0, 5)} –{" "}
                       {appt.endTime?.slice(0, 5)}
                     </td>
-                    <td>
+                    <td className="col-center">
                       <AppointmentStatusBadge status={appt.status} />
                     </td>
-                    <td>
+                    <td className="col-center">
                       <PaymentStatusBadge appointment={appt} />
                     </td>
                   </tr>

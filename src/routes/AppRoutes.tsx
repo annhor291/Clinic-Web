@@ -154,6 +154,14 @@ export function AppRoutes() {
             path="/staff/patient-links"
             element={<StaffPatientLinksPage />}
           />
+          <Route path="/staff/schedules" element={<StaffSchedulesPage />} />
+        </Route>
+      </Route>
+
+      {/* Điều phối lịch làm bác sĩ: CHỈ ADMIN (giữ đường dẫn /staff/...).
+          Lễ tân gõ URL trực tiếp => ProtectedRoute chuyển về /403. */}
+      <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
+        <Route element={<MainLayout />}>
           <Route
             path="/staff/registrations"
             element={<StaffRegistrationsPage />}
@@ -162,7 +170,6 @@ export function AppRoutes() {
             path="/staff/leave-requests"
             element={<StaffLeaveRequestsPage />}
           />
-          <Route path="/staff/schedules" element={<StaffSchedulesPage />} />
           <Route path="/staff/work-audit" element={<StaffWorkAuditPage />} />
         </Route>
       </Route>

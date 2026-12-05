@@ -157,7 +157,7 @@ export function DoctorLeavePage() {
                 <th>Thời gian nghỉ</th>
                 <th>Lý do</th>
                 <th>Ngày gửi</th>
-                <th>Trạng thái</th>
+                <th className="col-center">Trạng thái</th>
                 <th>Lý do từ chối</th>
               </tr>
             </thead>
@@ -200,7 +200,7 @@ export function DoctorLeavePage() {
                           ? new Date(item.submittedAt).toLocaleString("vi-VN")
                           : "—"}
                       </td>
-                      <td>
+                      <td className="col-center">
                         <div>
                           <span
                             className={`ui-badge ${

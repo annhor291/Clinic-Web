@@ -18,6 +18,8 @@ import {
   type DoctorItem,
 } from "@/api/patientService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
   AppointmentStatusBadge,
   PaymentStatusBadge,
@@ -58,6 +60,10 @@ export function StaffAppointmentsPage() {
   const [dateFilter, setDateFilter] = useState("");
   const [doctorIdFilter, setDoctorIdFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  // Tìm phía server: GET /appointments/search?keyword= (mã đặt lịch, tên/SĐT bệnh nhân,
+  // tên bác sĩ, chuyên khoa). Ô "Tra cứu theo mã đặt lịch" phía trên vẫn giữ (tra chính xác).
+  const [keyword, setKeyword] = useState("");
+  const debouncedKeyword = useDebouncedValue(keyword, 300);
   const [page, setPage] = useState(0);
 
   const [doctors, setDoctors] = useState<DoctorItem[]>([]);
@@ -94,6 +100,7 @@ export function StaffAppointmentsPage() {
         toDate: dateFilter ? `${dateFilter}T23:59:59` : undefined,
         doctorId: doctorIdFilter || undefined,
         status: statusFilter || undefined,
+        keyword: debouncedKeyword.trim() || undefined,
         page,
         size: 15,
         // Lịch mới tạo lên đầu (sắp xếp phía BE, đúng trên mọi trang)
@@ -119,7 +126,7 @@ export function StaffAppointmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [dateFilter, doctorIdFilter, statusFilter, page]);
+  }, [dateFilter, doctorIdFilter, statusFilter, debouncedKeyword, page]);
 
   useEffect(() => {
     void fetchAppointments();
@@ -230,7 +237,7 @@ export function StaffAppointmentsPage() {
       <div
         style={{
           display: "flex",
-          justifyContent: "flex-end",
+          justifyContent: "center",
           gap: "0.35rem",
           flexWrap: "wrap",
         }}
@@ -394,13 +401,14 @@ export function StaffAppointmentsPage() {
     {
       key: "status",
       header: "Trạng thái",
+      align: "center",
       render: (row) => (
         <div
           style={{
             display: "flex",
             flexDirection: "column",
             gap: 4,
-            alignItems: "flex-start",
+            alignItems: "center",
           }}
         >
           <AppointmentStatusBadge status={row.status} />
@@ -411,7 +419,7 @@ export function StaffAppointmentsPage() {
     {
       key: "actions",
       header: "Thao tác",
-      align: "right",
+      align: "center",
       render: renderRowActions,
     },
   ];
@@ -562,7 +570,21 @@ export function StaffAppointmentsPage() {
 
       {/* Filters */}
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
-        <div className="grid-4" style={{ alignItems: "end" }}>
+        <ListSearch
+          value={keyword}
+          onChange={(v) => {
+            setPage(0);
+            setKeyword(v);
+          }}
+          placeholder="Tìm theo mã đặt lịch, tên hoặc SĐT bệnh nhân, tên bác sĩ, chuyên khoa..."
+          label="Tìm lịch hẹn"
+          query={debouncedKeyword}
+          resultCount={loading || errorMsg ? null : totalElements}
+        />
+        <div
+          className="grid-4"
+          style={{ alignItems: "end", marginTop: "0.85rem" }}
+        >
           <div className="form-group" style={{ marginBottom: 0 }}>
             <label className="form-label">Ngày khám</label>
             <input
@@ -622,6 +644,7 @@ export function StaffAppointmentsPage() {
               setDateFilter("");
               setDoctorIdFilter("");
               setStatusFilter("");
+              setKeyword("");
               setPage(0);
             }}
           >

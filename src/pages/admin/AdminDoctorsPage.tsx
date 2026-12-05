@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Edit3, Plus, Power, PowerOff, X } from "lucide-react";
 import axios from "axios";
 import {
@@ -12,6 +12,9 @@ import {
   type SpecialtyItem,
 } from "@/api/patientService";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { matchesSearch, normalizeSearchText } from "@/utils/searchText";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import {
@@ -28,6 +31,9 @@ export function AdminDoctorsPage() {
   const [specialties, setSpecialties] = useState<SpecialtyItem[]>([]);
   const [doctorAccounts, setDoctorAccounts] = useState<AdminUserItem[]>([]);
   const [loading, setLoading] = useState(true);
+  // Tìm trong trang: danh sách đã tải ĐỦ mọi trang về FE nên lọc phía FE (bỏ dấu)
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingDoc, setEditingDoc] = useState<DoctorItem | null>(null);
@@ -78,6 +84,23 @@ export function AdminDoctorsPage() {
   );
   const availableDoctorAccounts = doctorAccounts.filter(
     (u) => !linkedUserIds.has(u.id),
+  );
+
+  const searchQuery = normalizeSearchText(debouncedSearch);
+  const visibleDoctors = useMemo(
+    () =>
+      searchQuery
+        ? doctors.filter((d) =>
+            matchesSearch(
+              searchQuery,
+              d.fullName,
+              formatDoctorName(d.fullName, d.title),
+              d.title,
+              d.specialtyName,
+            ),
+          )
+        : doctors,
+    [doctors, searchQuery],
   );
 
   const openCreate = () => {
@@ -189,6 +212,17 @@ export function AdminDoctorsPage() {
         }
       />
 
+      <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
+        <ListSearch
+          value={search}
+          onChange={setSearch}
+          placeholder="Tìm theo tên bác sĩ, học hàm/học vị hoặc chuyên khoa..."
+          label="Tìm bác sĩ"
+          query={debouncedSearch}
+          resultCount={loading ? null : visibleDoctors.length}
+        />
+      </div>
+
       <div className="table-card">
         <div className="table-responsive">
           <table className="ui-table">
@@ -196,10 +230,10 @@ export function AdminDoctorsPage() {
               <tr>
                 <th>Họ tên bác sĩ</th>
                 <th>Chuyên khoa</th>
-                <th>Kinh nghiệm</th>
-                <th>Phí khám</th>
-                <th>Trạng thái</th>
-                <th style={{ textAlign: "right" }}>Thao tác</th>
+                <th className="col-num">Kinh nghiệm</th>
+                <th className="col-num">Phí khám</th>
+                <th className="col-center">Trạng thái</th>
+                <th className="col-center">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -218,8 +252,17 @@ export function AdminDoctorsPage() {
                     Chưa có hồ sơ bác sĩ nào.
                   </td>
                 </tr>
+              ) : visibleDoctors.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    style={{ textAlign: "center", padding: "2rem" }}
+                  >
+                    Không có bác sĩ nào phù hợp với “{debouncedSearch.trim()}”.
+                  </td>
+                </tr>
               ) : (
-                doctors.map((d) => {
+                visibleDoctors.map((d) => {
                   const isActive = d.active !== false;
                   return (
                     <tr key={d.id}>
@@ -231,11 +274,11 @@ export function AdminDoctorsPage() {
                           {d.specialtyName || "—"}
                         </span>
                       </td>
-                      <td>{d.experienceYears ?? 0} năm</td>
-                      <td>
+                      <td className="col-num">{d.experienceYears ?? 0} năm</td>
+                      <td className="col-num">
                         {formatCurrency(d.consultationFee)}
                       </td>
-                      <td>
+                      <td className="col-center">
                         <span
                           className={`ui-badge ${
                             isActive ? "ui-badge-teal" : "ui-badge-danger"
@@ -244,7 +287,7 @@ export function AdminDoctorsPage() {
                           {isActive ? "Đang hoạt động" : "Vô hiệu hóa"}
                         </span>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="col-center">
                         <div style={{ display: "inline-flex", gap: "0.4rem" }}>
                           <button
                             type="button"

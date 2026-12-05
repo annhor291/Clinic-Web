@@ -6,6 +6,8 @@ import {
   type WorkRegistrationItem,
 } from "@/api/staffService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
@@ -58,12 +60,17 @@ export function StaffRegistrationsPage() {
   const [rejectReason, setRejectReason] = useState("");
   const [processing, setProcessing] = useState(false);
 
+  // Tìm phía server theo tên bác sĩ (keyword), kết hợp lọc trạng thái
+  const [keyword, setKeyword] = useState("");
+  const debouncedKeyword = useDebouncedValue(keyword, 300);
+
   const loadRegistrations = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
       const raw = await staffService.getAllRegistrations({
         status: statusFilter || undefined,
+        keyword: debouncedKeyword.trim() || undefined,
         page,
         size: 15,
       });
@@ -88,7 +95,7 @@ export function StaffRegistrationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, page]);
+  }, [statusFilter, debouncedKeyword, page]);
 
   useEffect(() => {
     loadRegistrations();
@@ -183,6 +190,7 @@ export function StaffRegistrationsPage() {
     {
       key: "status",
       header: "Trạng thái",
+      align: "center",
       render: (item) => {
         const st = item.status?.toUpperCase();
         return (
@@ -220,7 +228,7 @@ export function StaffRegistrationsPage() {
     {
       key: "actions",
       header: "Phê duyệt / Lý do từ chối",
-      align: "right",
+      align: "center",
       render: (item) =>
         item.status?.toUpperCase() === "PENDING" ? (
           <div style={{ display: "inline-flex", gap: "0.45rem" }}>
@@ -280,6 +288,20 @@ export function StaffRegistrationsPage() {
           </>
         }
       />
+
+      <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
+        <ListSearch
+          value={keyword}
+          onChange={(v) => {
+            setPage(0);
+            setKeyword(v);
+          }}
+          placeholder="Tìm đăng ký ca theo tên bác sĩ..."
+          label="Tìm đăng ký ca theo tên bác sĩ"
+          query={debouncedKeyword}
+          resultCount={loading || errorMsg ? null : totalElements}
+        />
+      </div>
 
       <DataTable
         columns={columns}

@@ -6,8 +6,11 @@ import {
   patientService,
   type DoctorItem,
 } from "@/api/patientService";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { formatDoctorName } from "@/utils/doctorName";
 import { formatDateVN } from "@/utils/formatDate";
+import { matchesSearch, normalizeSearchText } from "@/utils/searchText";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 export function StaffSchedulesPage() {
@@ -18,6 +21,20 @@ export function StaffSchedulesPage() {
   const [endDate, setEndDate] = useState(defaultWeek.endDate);
   const [schedules, setSchedules] = useState<DoctorScheduleItem[]>([]);
   const [loading, setLoading] = useState(true);
+  // Lịch trong khoảng ngày được tải ĐỦ về FE => lọc phía FE theo tên bác sĩ/chuyên khoa
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const searchQuery = normalizeSearchText(debouncedSearch);
+  const visibleSchedules = searchQuery
+    ? schedules.filter((s) =>
+        matchesSearch(
+          searchQuery,
+          s.doctorName,
+          formatDoctorName(s.doctorName),
+          s.specialtyName,
+        ),
+      )
+    : schedules;
 
   useEffect(() => {
     patientService
@@ -58,7 +75,17 @@ export function StaffSchedulesPage() {
       />
 
       <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
-        <div className="grid-3">
+        <div className="grid-4" style={{ alignItems: "start" }}>
+          <ListSearch
+            value={search}
+            onChange={setSearch}
+            showLabel
+            label="Tìm bác sĩ"
+            placeholder="Tên bác sĩ hoặc chuyên khoa..."
+            query={debouncedSearch}
+            resultCount={loading ? null : visibleSchedules.length}
+          />
+
           <div className="form-group" style={{ marginBottom: 0 }}>
             <label className="form-label">Bác sĩ</label>
             <select
@@ -107,6 +134,12 @@ export function StaffSchedulesPage() {
           <CalendarDays size={36} />
           <h3>Chưa có lịch làm việc trong khoảng thời gian này</h3>
         </div>
+      ) : visibleSchedules.length === 0 ? (
+        <div className="ui-card state-box">
+          <CalendarDays size={36} />
+          <h3>Không có kết quả cho “{debouncedSearch.trim()}”</h3>
+          <p>Thử tên bác sĩ hoặc chuyên khoa khác, hoặc đổi khoảng ngày.</p>
+        </div>
       ) : (
         <div className="table-card">
           <div className="table-responsive">
@@ -120,7 +153,7 @@ export function StaffSchedulesPage() {
                 </tr>
               </thead>
               <tbody>
-                {schedules.map((s) => (
+                {visibleSchedules.map((s) => (
                   <tr key={s.id}>
                     <td style={{ fontWeight: 700 }}>{formatDateVN(s.workDate)}</td>
                     <td>{formatDoctorName(s.doctorName, undefined, `BS. #${s.doctorId}`)}</td>

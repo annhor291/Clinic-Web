@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import { staffService, type LeaveRequestItem } from "@/api/staffService";
 import { DataTable, type ColumnDef } from "@/components/common/DataTable";
+import { ListSearch } from "@/components/common/ListSearch";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
@@ -35,12 +37,17 @@ export function StaffLeaveRequestsPage() {
   const [rejectReason, setRejectReason] = useState("");
   const [processing, setProcessing] = useState(false);
 
+  // Tìm phía server theo tên bác sĩ (keyword), kết hợp lọc trạng thái
+  const [keyword, setKeyword] = useState("");
+  const debouncedKeyword = useDebouncedValue(keyword, 300);
+
   const loadLeaveRequests = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
       const raw = await staffService.getAllLeaveRequests({
         status: statusFilter || undefined,
+        keyword: debouncedKeyword.trim() || undefined,
         page,
         size: 15,
       });
@@ -65,7 +72,7 @@ export function StaffLeaveRequestsPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, page]);
+  }, [statusFilter, debouncedKeyword, page]);
 
   useEffect(() => {
     loadLeaveRequests();
@@ -150,6 +157,7 @@ export function StaffLeaveRequestsPage() {
     {
       key: "status",
       header: "Trạng thái",
+      align: "center",
       render: (item) => {
         const st = item.status?.toUpperCase();
         return (
@@ -187,7 +195,7 @@ export function StaffLeaveRequestsPage() {
     {
       key: "actions",
       header: "Phê duyệt / Lý do từ chối",
-      align: "right",
+      align: "center",
       render: (item) =>
         item.status?.toUpperCase() === "PENDING" ? (
           <div style={{ display: "inline-flex", gap: "0.45rem" }}>
@@ -247,6 +255,20 @@ export function StaffLeaveRequestsPage() {
           </>
         }
       />
+
+      <div className="ui-card" style={{ marginBottom: "1.25rem" }}>
+        <ListSearch
+          value={keyword}
+          onChange={(v) => {
+            setPage(0);
+            setKeyword(v);
+          }}
+          placeholder="Tìm đơn nghỉ theo tên bác sĩ..."
+          label="Tìm đơn nghỉ theo tên bác sĩ"
+          query={debouncedKeyword}
+          resultCount={loading || errorMsg ? null : totalElements}
+        />
+      </div>
 
       <DataTable
         columns={columns}
