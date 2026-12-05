@@ -205,6 +205,7 @@ export function NotificationBell() {
       {open && (
         <div
           role="dialog"
+          className="bell-dropdown"
           aria-label="Danh sách thông báo nhanh"
           style={{
             position: "absolute",

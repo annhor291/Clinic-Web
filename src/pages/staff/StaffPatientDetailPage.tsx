@@ -131,26 +131,26 @@ export function StaffPatientDetailPage() {
         <div className="grid-2" style={{ gap: "0.85rem", fontSize: "0.92rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Calendar size={16} color="var(--color-primary)" />
-            <span>
+            <span style={{ minWidth: 0 }}>
               Ngày sinh:{" "}
               <strong>{patient.dateOfBirth?.slice(0, 10) || "—"}</strong>
             </span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Phone size={16} color="var(--color-primary)" />
-            <span>
+            <span style={{ minWidth: 0 }}>
               Điện thoại: <strong>{patient.phone || "—"}</strong>
             </span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Mail size={16} color="var(--color-primary)" />
-            <span>
+            <span style={{ minWidth: 0 }}>
               Email: <strong>{patient.email || "—"}</strong>
             </span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <MapPin size={16} color="var(--color-primary)" />
-            <span>
+            <span style={{ minWidth: 0 }}>
               Địa chỉ: <strong>{patient.address || "—"}</strong>
             </span>
           </div>

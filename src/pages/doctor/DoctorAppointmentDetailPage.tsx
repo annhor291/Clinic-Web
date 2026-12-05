@@ -230,7 +230,7 @@ export function DoctorAppointmentDetailPage() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
             gap: "1rem",
             padding: "1.15rem 0",
             borderBottom: "1px solid var(--color-border)",

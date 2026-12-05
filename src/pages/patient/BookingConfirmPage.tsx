@@ -419,7 +419,7 @@ export function BookingConfirmPage() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
             gap: "0.9rem",
             padding: "1rem",
             background: "var(--color-surface-subtle)",
