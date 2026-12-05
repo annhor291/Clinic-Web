@@ -14,17 +14,10 @@ import {
   subscribeUnreadCountSync,
   type NotificationItem,
 } from "@/service/notificationRealtime";
+import { formatDateTimeVN } from "@/utils/formatDate";
 
 function formatShortTime(iso?: string): string {
-  if (!iso) return "";
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return iso;
-  return dt.toLocaleString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-  });
+  return formatDateTimeVN(iso, "", false);
 }
 
 export function NotificationBell() {

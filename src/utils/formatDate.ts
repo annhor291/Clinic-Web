@@ -6,3 +6,20 @@ export function formatDateVN(value?: string | null, fallback = "—"): string {
   if (!m) return value;
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+// Ngày giờ hiển thị "dd/MM/yyyy HH:mm" (theo giờ của máy, như toLocaleString trước đây).
+// withYear = false => "dd/MM HH:mm" (dùng cho danh sách ngắn như chuông thông báo).
+export function formatDateTimeVN(
+  value?: string | null,
+  fallback = "—",
+  withYear = true,
+): string {
+  if (!value) return fallback;
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return value;
+  const date = `${pad2(dt.getDate())}/${pad2(dt.getMonth() + 1)}`;
+  const time = `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+  return withYear ? `${date}/${dt.getFullYear()} ${time}` : `${date} ${time}`;
+}

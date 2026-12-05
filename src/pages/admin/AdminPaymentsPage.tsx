@@ -9,6 +9,7 @@ import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 import { formatCurrency } from "@/utils/formatCurrency";
+import { formatDateTimeVN } from "@/utils/formatDate";
 
 export function AdminPaymentsPage() {
   const toast = useToast();
@@ -148,11 +149,11 @@ export function AdminPaymentsPage() {
         <div style={{ fontSize: "0.82rem" }}>
           <div>
             Tạo:{" "}
-            {p.createdAt ? new Date(p.createdAt).toLocaleString("vi-VN") : "—"}
+            {formatDateTimeVN(p.createdAt)}
           </div>
           {p.paidAt && (
             <div style={{ color: "var(--color-text-muted)" }}>
-              TT: {new Date(p.paidAt).toLocaleString("vi-VN")}
+              TT: {formatDateTimeVN(p.paidAt)}
             </div>
           )}
         </div>

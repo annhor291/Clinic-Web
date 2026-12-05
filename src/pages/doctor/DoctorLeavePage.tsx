@@ -4,7 +4,7 @@ import { doctorPortalService } from "@/api/doctorPortalService";
 import type { LeaveRequestItem } from "@/api/staffService";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
-import { formatDateVN } from "@/utils/formatDate";
+import { formatDateVN, formatDateTimeVN } from "@/utils/formatDate";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const LEAVE_TYPE_LABELS: Record<string, string> = {
@@ -197,7 +197,7 @@ export function DoctorLeavePage() {
                       <td>{item.reason}</td>
                       <td style={{ fontSize: "0.84rem" }}>
                         {item.submittedAt
-                          ? new Date(item.submittedAt).toLocaleString("vi-VN")
+                          ? formatDateTimeVN(item.submittedAt)
                           : "—"}
                       </td>
                       <td className="col-center">

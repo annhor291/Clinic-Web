@@ -8,7 +8,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
-import { formatDateVN } from "@/utils/formatDate";
+import { formatDateVN, formatDateTimeVN } from "@/utils/formatDate";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
 
 const LEAVE_TYPE_LABELS: Record<string, string> = {
@@ -126,7 +126,7 @@ export function StaffLeaveRequestsPage() {
             <div
               style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
             >
-              Gửi lúc: {new Date(item.submittedAt).toLocaleString("vi-VN")}
+              Gửi lúc: {formatDateTimeVN(item.submittedAt)}
             </div>
           )}
         </div>

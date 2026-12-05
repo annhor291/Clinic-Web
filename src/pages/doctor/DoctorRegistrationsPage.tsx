@@ -8,6 +8,7 @@ import type {
 import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatDateTimeVN } from "@/utils/formatDate";
 
 const DAYS_OF_WEEK = [
   { code: "MONDAY", label: "Thứ 2" },
@@ -291,7 +292,7 @@ export function DoctorRegistrationsPage() {
                       </td>
                       <td style={{ fontSize: "0.84rem" }}>
                         {reg.submittedAt
-                          ? new Date(reg.submittedAt).toLocaleString("vi-VN")
+                          ? formatDateTimeVN(reg.submittedAt)
                           : "—"}
                       </td>
                       <td className="col-center">

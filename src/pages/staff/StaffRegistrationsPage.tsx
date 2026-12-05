@@ -13,6 +13,7 @@ import { useToast } from "@/components/common/useToast";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatDateTimeVN } from "@/utils/formatDate";
 
 const DAY_LABELS: Record<string, string> = {
   MONDAY: "Thứ 2",
@@ -149,7 +150,7 @@ export function StaffRegistrationsPage() {
             <div
               style={{ fontSize: "0.78rem", color: "var(--color-text-muted)" }}
             >
-              Gửi lúc: {new Date(item.submittedAt).toLocaleString("vi-VN")}
+              Gửi lúc: {formatDateTimeVN(item.submittedAt)}
             </div>
           )}
         </div>

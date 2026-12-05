@@ -9,6 +9,7 @@ import { ListSearch } from "@/components/common/ListSearch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { extractApiError } from "@/utils/apiError";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatDateTimeVN } from "@/utils/formatDate";
 
 export function AdminAuditLogsPage() {
   const [targetEntityType, setTargetEntityType] = useState("");
@@ -71,7 +72,7 @@ export function AdminAuditLogsPage() {
       key: "time",
       header: "Thời gian",
       render: (r) =>
-        r.createdAt ? new Date(r.createdAt).toLocaleString("vi-VN") : "—",
+        formatDateTimeVN(r.createdAt),
     },
     {
       key: "entity",

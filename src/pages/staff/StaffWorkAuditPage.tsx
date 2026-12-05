@@ -4,6 +4,7 @@ import { DataTable, type ColumnDef } from "@/components/common/DataTable";
 import { extractApiError } from "@/utils/apiError";
 import { formatDoctorName } from "@/utils/doctorName";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatDateTimeVN } from "@/utils/formatDate";
 
 const WORK_AUDIT_ACTION_LABELS: Record<string, string> = {
   REGISTRATION_APPROVED: "Duyệt đăng ký tuần",
@@ -62,7 +63,7 @@ export function StaffWorkAuditPage() {
       key: "time",
       header: "Thời gian",
       render: (r) =>
-        r.performedAt ? new Date(r.performedAt).toLocaleString("vi-VN") : "—",
+        formatDateTimeVN(r.performedAt),
     },
     {
       key: "doctor",

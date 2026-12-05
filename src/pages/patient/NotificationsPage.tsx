@@ -29,22 +29,14 @@ import {
   type NotificationTypeMeta,
 } from "@/service/notificationRealtime";
 import { PageContainer, PageHeader } from "@/components/layout/PageLayout";
+import { formatDateTimeVN } from "@/utils/formatDate";
 
 // Phân trang thật từ BE: lần đầu 10 mục, mỗi lần "Xem thêm" thêm 5 mục.
 const INITIAL_PAGE_SIZE = 10;
 const LOAD_MORE_SIZE = 5;
 
 function formatDateTime(iso?: string): string {
-  if (!iso) return "";
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return iso;
-  return dt.toLocaleString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return formatDateTimeVN(iso, "");
 }
 
 function renderNotificationIcon(iconKey: NotificationTypeMeta["iconKey"]) {
