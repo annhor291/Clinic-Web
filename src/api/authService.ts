@@ -122,7 +122,8 @@ export const authService = {
 
   async resetPassword(token: string, newPassword: string) {
     const res = await axiosClient.post("/auth/reset-password", {
-      token,
+      // BE ResetPasswordRequest: { resetToken, newPassword }
+      resetToken: token,
       newPassword,
     });
     return res.data;
