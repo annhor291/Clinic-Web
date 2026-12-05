@@ -9,6 +9,7 @@ import {
   Lock,
   Mail,
 } from "lucide-react";
+import axios from "axios";
 import { authService } from "@/api/authService";
 import { useAuth, type User } from "@/contexts/AuthContext";
 import { useToast } from "@/components/common/useToast";
@@ -62,6 +63,8 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // BE trả errorCode EMAIL_NOT_VERIFIED (403) khi tài khoản chưa bấm liên kết xác minh
+  const [emailNotVerified, setEmailNotVerified] = useState(false);
 
   const toast = useToast();
 
@@ -84,12 +87,18 @@ export function LoginPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setEmailNotVerified(false);
     setLoading(true);
     try {
       const res = await authService.login({ email: email.trim(), password });
       login(res.token, res.refreshToken, res.user);
       redirectAfterLogin(res.user);
     } catch (err) {
+      setEmailNotVerified(
+        axios.isAxiosError(err) &&
+          (err.response?.data as { errorCode?: string } | undefined)
+            ?.errorCode === "EMAIL_NOT_VERIFIED",
+      );
       setErrorMsg(extractApiError(err, "Email hoặc mật khẩu không chính xác."));
     } finally {
       setLoading(false);
@@ -157,7 +166,20 @@ export function LoginPage() {
           {errorMsg && (
             <div className="alert-banner alert-danger">
               <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>{errorMsg}</span>
+              <span>
+                {errorMsg}
+                {emailNotVerified && (
+                  <span
+                    style={{
+                      display: "block",
+                      marginTop: "0.3rem",
+                      fontSize: "0.84rem",
+                    }}
+                  >
+                    Không thấy thư? Hãy kiểm tra cả thư mục Spam/Thư rác.
+                  </span>
+                )}
+              </span>
             </div>
           )}
 
@@ -306,6 +328,7 @@ export function LoginPage() {
               onSuccess={async (cred) => {
                 if (!cred.credential) return;
                 setErrorMsg(null);
+                setEmailNotVerified(false);
                 setLoading(true);
                 try {
                   const res = await authService.loginWithGoogle(
@@ -321,7 +344,10 @@ export function LoginPage() {
                   setLoading(false);
                 }
               }}
-              onError={() => setErrorMsg("Không thể kết nối xác thực Google.")}
+              onError={() => {
+                setEmailNotVerified(false);
+                setErrorMsg("Không thể kết nối xác thực Google.");
+              }}
             />
           </div>
 
