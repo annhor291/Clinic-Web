@@ -45,9 +45,13 @@ export function PatientProfileEditPage() {
   const isCreating = !loading && !profile?.id;
 
   const handleSaved = (saved: PatientProfile) => {
-    if (saved?.id) {
-      updateUser({ profileId: saved.id });
-    }
+    // Cập nhật luôn họ tên trong phiên đăng nhập để header và lời chào ở /app
+    // hiện tên mới ngay, không cần đăng nhập lại
+    const fullName = saved?.fullName?.trim();
+    updateUser({
+      ...(saved?.id ? { profileId: saved.id } : {}),
+      ...(fullName ? { username: fullName } : {}),
+    });
     // Đã lưu: không còn thay đổi chưa lưu → cho phép điều hướng
     guard.allowNavigation();
     // Thông báo hiển thị ở trang đích /profile (trang này tải lại hồ sơ mới từ BE)

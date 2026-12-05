@@ -90,7 +90,8 @@ export function ProfileForm({
       const saved = isEditing
         ? await patientService.updateMyProfile(payload)
         : await patientService.createMyProfile(payload);
-      onSaved(saved);
+      // BE có thể trả thiếu trường: lấy dữ liệu vừa gửi làm nền để nơi nhận luôn có họ tên mới
+      onSaved({ ...payload, ...(saved ?? {}) });
     } catch (err) {
       form.applyServerError(err, "Không thể lưu hồ sơ bệnh nhân.");
     } finally {

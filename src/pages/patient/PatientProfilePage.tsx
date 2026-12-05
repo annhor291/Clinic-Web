@@ -28,8 +28,16 @@ export function PatientProfilePage() {
       .then((data) => {
         if (!active) return;
         setProfile(data);
-        if (data?.id && user?.profileId !== data.id) {
-          updateUser({ profileId: data.id });
+        const fullName = data?.fullName?.trim();
+        if (
+          data?.id &&
+          (user?.profileId !== data.id ||
+            (fullName && user?.username !== fullName))
+        ) {
+          updateUser({
+            profileId: data.id,
+            ...(fullName ? { username: fullName } : {}),
+          });
         }
       })
       .catch((err) => {
@@ -47,7 +55,7 @@ export function PatientProfilePage() {
     return () => {
       active = false;
     };
-  }, [updateUser, user?.profileId]);
+  }, [updateUser, user?.profileId, user?.username]);
 
   const hasProfile = Boolean(profile?.id);
   const showGuardianWarning =
